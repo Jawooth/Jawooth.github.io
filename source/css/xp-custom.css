@@ -508,6 +508,11 @@ textarea.xp-ring-dim:focus-visible {
   transition: transform 0.2s, box-shadow 0.2s;
 }
 .xp-window:hover { box-shadow: var(--win-shadow-hover), var(--win-frame); }
+/* 拖动中的窗口（2026-11-09）：过渡必须归零 —— 上面那条 transition 里有
+   transform 0.2s，留一帧都会让拖动变成「拉橡皮筋」；user-select 关掉，
+   否则按住标题栏拖会把标题文字刷蓝。position/z-index 由脚本内联给，
+   这里只管手感。 */
+.xp-window.is-dragging { transition: none; user-select: none; }
 
 .xp-window-title {
   /* XP.css 原版 .title-bar：光泽蓝渐变 + 顶部 1px 高光边 + 深蓝文字投影 */

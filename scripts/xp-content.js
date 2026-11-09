@@ -1308,6 +1308,111 @@ routeJs(hexo, '/js/xp-win-actions.js', () => `
       e.preventDefault(); act(b);
     }
   });
+
+  /* 标题栏拖动窗口（2026-11-09，README 14.1 ① P1-5）。
+     为什么用 transform 而不是改 left/top：.xp-window 在便当格里是 grid item，
+     改 left/top 得先 position:relative，而 .content-container 本来就用 relative
+     做定位基准，混在一起会改包含块语义。transform 不参与 layout，拖走的窗口
+     在原位留下空洞 —— 这正是「窗口被挪开」该有的样子，双击即可复位。
+
+     四条硬约束：
+       1) 拖动期间必须摘掉 .xp-window 的 transition（transform 0.2s），
+          否则每一帧都在插值里，越拖越粘，手感像拉橡皮筋。
+       2) 水平整窗留在视口内（越界会让页面长出横向滚动条）；纵向只保证标题栏
+          不低于视口底 60px —— 拖出画外就再也抓不回来。
+       3) 触屏/无悬停设备直接不挂：拖窗会抢走滚动，而窗口在小屏本来就铺满。
+       4) 三个窗口按钮区不参与拖动（e.target.closest('.xp-window-btn') 提前 return）。
+     不做位置记忆：刷新回原位才像「页面」，记位置像「桌面」，而这里是前者。 */
+  (function dragWindows() {
+    if (!window.matchMedia || !window.matchMedia('(hover: hover)').matches) return;
+
+    var DEAD_ZONE = 3;   /* 点标题不产生位移的死区 */
+    var zTop = 500;
+    var active = null, initRect = null;
+    var startX = 0, startY = 0, baseX = 0, baseY = 0, moved = false;
+
+    /* 当前位移从 computed transform 里读，不自己记账 —— 双击复位后账会错 */
+    function offsetOf(el) {
+      var m = getComputedStyle(el).transform;
+      if (!m || m === 'none') return { x: 0, y: 0 };
+      var p = m.match(/matrix\(([^)]+)\)/);
+      if (!p) return { x: 0, y: 0 };
+      var v = p[1].split(',');
+      return { x: parseFloat(v[4]) || 0, y: parseFloat(v[5]) || 0 };
+    }
+
+    function put(el, x, y) {
+      el.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    }
+
+    function movable(win) {
+      return !!win && !win.classList.contains('is-minimized') &&
+        !win.classList.contains('is-maximized');
+    }
+
+    document.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      var t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest('.xp-window-btn')) return;
+      var title = t.closest('.xp-window-title');
+      if (!title) return;
+      var win = title.parentElement;
+      if (!movable(win)) return;
+
+      var o = offsetOf(win);
+      active = win;
+      initRect = win.getBoundingClientRect();
+      startX = e.clientX; startY = e.clientY;
+      baseX = o.x; baseY = o.y;
+      moved = false;
+      win.style.transition = 'none';
+      win.style.zIndex = ++zTop;
+      win.classList.add('is-dragging');
+      /* 阻止文本选中与图片拖影；标题栏里没有可交互元素，不会误伤 */
+      e.preventDefault();
+    });
+
+    document.addEventListener('pointermove', function (e) {
+      if (!active) return;
+      var dx = e.clientX - startX, dy = e.clientY - startY;
+      if (!moved && Math.abs(dx) + Math.abs(dy) < DEAD_ZONE) return;
+      moved = true;
+      var vw = document.documentElement.clientWidth;
+      var vh = document.documentElement.clientHeight;
+      /* 水平：整窗留在视口内。原以为「允许半个窗口拖出边界」更像桌面，实测不行 ——
+         transform 溢出的部分会计入 scrollable area，页面凭空多出一条横向滚动条，
+         整个版面能左右晃（1440 下 scrollWidth 从 1423 涨到 1590）。收益是「更真」，
+         代价是整页错位。窗口比视口还宽时（窄屏外壳）maxLeft 取 0，锁死不动也不会溢出。
+         垂直：只要求标题栏留 60px 在视口内 —— 整窗约束会让 900px 高的页面外壳
+         一步都移不动；多出来的高度只是让页面变长，滚一下就能看全。 */
+      var maxLeft = Math.max(0, vw - initRect.width);
+      var left = Math.min(Math.max(initRect.left + dx, 0), maxLeft);
+      var top = Math.min(Math.max(initRect.top + dy, 0), vh - 60);
+      put(active, baseX + (left - initRect.left), baseY + (top - initRect.top));
+    });
+
+    function release() {
+      if (!active) return;
+      active.style.transition = '';
+      active.classList.remove('is-dragging');
+      active = null; initRect = null; moved = false;
+    }
+    document.addEventListener('pointerup', release);
+    document.addEventListener('pointercancel', release);
+
+    /* 双击标题栏复位。顺带把 zIndex 也清掉，否则复位后还压着别的窗口。 */
+    document.addEventListener('dblclick', function (e) {
+      var t = e.target;
+      if (!t || !t.closest || t.closest('.xp-window-btn')) return;
+      var title = t.closest('.xp-window-title');
+      if (!title) return;
+      var win = title.parentElement;
+      if (!movable(win)) return;
+      win.style.transform = '';
+      win.style.zIndex = '';
+    });
+  })();
 })();
 `);
 hexo.extend.helper.register('xp_window_actions', () =>
