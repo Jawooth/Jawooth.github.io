@@ -88,6 +88,16 @@
    2026-10-22 像素风重设计：图案的真源移到 scripts/xp-icons.js（ASCII 8×8 点阵），
    颜色内联在 symbol 的 <rect fill> 里，CSS 不再负责上色（原 .xp-ic-* 规则已删）。
      · fill-path 走 currentColor → 深色模式下自动变浅色，不用写第二套配色
+   —— 这一段的注释闭合符原来丢了，导致下面的规则整段被吞进注释里，一起补回。 */
+
+/* sprite 容器必须真正隐藏（2026-11-08 查出的老问题）：
+   <symbol> 自己不画东西，但外面包的那个 <svg> 是个普通行内元素，不写尺寸就按
+   SVG 默认的 300×150 参与排版 —— 于是每页底部凭空多出 150px，文档被撑高
+   229px，滚到底看到的就是一段纯壁纸、后面啥也没有。原来注释里写的是「隐藏
+   <svg>」，但这条规则在样式迁移中丢了，只剩注释。
+   不用 display:none：个别浏览器会因此让 <use> 引用失效；绝对定位 + 零尺寸 +
+   裁切同样不占位，引用照常。 */
+#xp-icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 
 /* ============ 1) 设计令牌 ============ */
 :root {
@@ -124,12 +134,10 @@
   --lcd-xl: 15px;       /* 屏内：桌面当前歌词行 */
 
   /* XP 主色板 */
-  --xp-blue: #0058ee;
   --xp-blue-light: #3590f3;
   --xp-blue-dark: #003399;
   --xp-blue-border: #0054e3;
   --xp-hover: #316ac5;
-  --xp-bg: #ece9d8;
   --xp-status-done: #3f8f3f;
   /* 浅色下的「进行中」橙：必须压到这个深度才能在近白底上达到 4.5:1
      （原 #c07818 只有 3.5:1，角标文字读起来发虚）。深色模式另有更亮的一份。 */
@@ -192,17 +200,14 @@
      想换成别的颜色/大小，改下面这几个数就够了（浅色和深色各一份，
      深色那份在本节末尾的 html.dark 里）。
      · paper：纸面颜色（上下两个色做出纸的层次）
-     · fold：右下角卷起来那一小块纸（背面）的颜色，比纸面深一档
      · crease：卷角投在纸面上的那道细阴影
      · ink / ink-soft：字色（正文 / 出处）
      · shadow：把纸「抬起来」的投影 —— 便利贴没有描边，全靠它和纸色跟桌面区分
-     · w：便利贴宽度（占所在格子的比例，只作用于桌面端；窄屏是整行铺满）
      · min-h / max-h：高度随文字长短变化，但不会比 min-h 更矮，也不会比
        max-h 更高。max-h 必须小于右边「用户账户」窗口的高度，否则长句子会把
        便利贴撑得比它还高（实测用户账户窗口高约 205px，所以这里取 190px）。
        以后若改了头像尺寸或介绍文字行数，觉得高度不合适就调这两个数。 */
   --bubble-paper: linear-gradient(180deg, #fff8b5 0%, #f6e78a 100%);
-  --bubble-fold: #dfcc70;
   --bubble-crease: rgba(70, 52, 0, 0.18);
   --bubble-ink: #1a1508;
   /* 出处行的颜色（比正文淡一档）。
@@ -218,7 +223,6 @@
      就是账户卡最矮时的高度 —— 站主要求「便签高度不要超过账户卡」。
      改 .xp-bento 的行高/行距时这里要跟着改（首页 <style> 里有同名注释）。 */
   --bubble-bento-max: 210px;
-  --bubble-w: 95%;
 
   /* 站标（像素兔子，上红下黄渐变）—— 与浏览器标签页那个 favicon 是同一个图形。
      由 tools/images/make-favicon.py 生成 source/images/site-mark.svg，
@@ -230,7 +234,6 @@
 }
 
 html.dark {
-  --xp-bg: #2a2a3a;
   --xp-status-done: #7ed07e;
   --xp-status-doing: #f0b060;
   --xp-status-todo: #a6a6ba;
@@ -278,7 +281,6 @@ html.dark {
      改成「夜色便签」：低饱和蓝灰纸 + 淡青字，与深色壁纸同一色相家族，
      又保留便签"另一张纸"的质感；字色对比按 4.5:1 校过。 */
   --bubble-paper: linear-gradient(180deg, #2e3a55 0%, #232c42 100%);
-  --bubble-fold: #1c2436;
   --bubble-crease: rgba(0, 0, 0, 0.5);
   --bubble-ink: #cfe0f5;
   --bubble-ink-soft: #8ea6c4;
@@ -437,6 +439,20 @@ a { color: var(--text); text-decoration: none; cursor: pointer; }
   box-shadow: 0 0 0 3px rgba(53, 144, 243, 0.45);
 }
 html.dark :focus-visible { outline-color: #9cc2ff; }
+/* 焦点环「余辉」（2026-11-08 站主要求）：指针点过的输入框，1.2s 后由
+   /js/xp-focus.js 挂上 .xp-ring-dim，把这圈环淡掉 —— 否则搜索框点一下之后
+   蓝色虚线 + 光晕会一直挂着，看着像"没结束的选中态"。
+   ⚠ 只覆盖 :focus-visible 加的那两样（outline / box-shadow），不动输入框
+     自己的边框与底色；键盘一按，脚本会立刻摘掉这个类，环就回来。
+   按钮/链接不用这条 —— 脚本对它们直接 blur()，不改变任何外观。 */
+input.xp-ring-dim:focus,
+input.xp-ring-dim:focus-visible,
+textarea.xp-ring-dim:focus,
+textarea.xp-ring-dim:focus-visible {
+  outline-color: transparent;
+  box-shadow: none;
+  transition: outline-color 0.3s ease, box-shadow 0.3s ease;
+}
 
 .xp-window-btn,
 .xp-taskbar-item { cursor: default; }
@@ -514,6 +530,18 @@ html.dark :focus-visible { outline-color: #9cc2ff; }
   flex-shrink: 0;
 }
 .xp-window-title.compact { padding: 3px 6px; }
+/* 页面级标题栏（2026-11-08）：模板里 h1:true 的窗口会带上 .is-page-title。
+   以前页面主标题只有 16px 白字 —— 和正文同字号，比首页欢迎语（24px）还小，
+   从搜索结果/分享卡落进来第一眼找不到「这页讲什么」的锚点。
+   放大到 20px、标题栏 28→34px：仍保留 XP 标题栏的比例（XP 原版约 30px 条 +
+   13px 字），右侧 24px 窗口按钮在 34px 条里上下各余 5px，放得下。 */
+.xp-window-title.is-page-title { height: 34px; }
+.xp-window-title.is-page-title .xp-window-title-text { font-size: 20px; }
+/* 窄屏标题回 18px：390px 宽的标题栏放 20px 长标题会被省略号吃掉太多字。 */
+@media (max-width: 640px) {
+  .xp-window-title.is-page-title { height: 30px; }
+  .xp-window-title.is-page-title .xp-window-title-text { font-size: 18px; }
+}
 .xp-window-title-text { display: flex; align-items: center; gap: 3px; min-width: 0; }
 /* 标题栏小图标整体右移一点（2026-10-18 站主反馈离左边缘太近）；
    m00386：图标与文字等大（1.15em）且随 flex 居中，去掉旧的 -2px 基线补偿。
@@ -969,7 +997,7 @@ html.dark .profile-icon svg { filter: brightness(2.2); }
    .xp-bento > * > .xp-bubble（任何放进便当格的便利贴都被截成 95%），实测窄屏整行
    堆叠时便利贴比上下卡片各窄了 40px，左边缘对不齐 —— 而窄屏本来就不该收窄。 */
 /* ★ 2026-10-18：原来这里有一个 @media (min-width: 901px) 块，里面写
-   .bento-bubble > .xp-bubble { width: var(--bubble-w) }（95%）—— 已被下面的
+   .bento-bubble > .xp-bubble { width: 95% } —— 已被下面的
    width: 100% 覆盖，是死代码，而且整块只有这一条规则，删掉时漏了闭合花括号，
    导致后面所有 CSS 都落进这个媒体查询里（桌面没事，390px 整页塌成一列细条）。
    这里保留说明，不再开块。 */
@@ -1045,7 +1073,7 @@ html.dark .profile-icon svg { filter: brightness(2.2); }
   content: '';
   position: absolute;
   right: 0; bottom: 0;
-  /* ★ 2026-10-18：卷角原先用纯色 var(--bubble-fold) 填，本站便利贴纸面其实是
+  /* ★ 2026-10-18：卷角原先用纯色令牌填（该令牌 2026-11-08 已随死变量一起删），本站便利贴纸面其实是
      渐变（--bubble-paper），浅黄渐变的右下角比纯色亮得多，卷角就成了一块突兀的暗斑。
      改成「纸面渐变本身 + 一层淡色压暗」，颜色随深色模式一起走。 */
   background-image: linear-gradient(rgba(70, 52, 0, 0.14), rgba(70, 52, 0, 0.14)), var(--bubble-paper);
@@ -1714,7 +1742,11 @@ html.dark .mp4-autoplay-hint { background: #3a3320; color: #ffe6a7; border-color
    写死高度 + overflow:hidden 就是 2026-10 那次「卡片日期被截掉」的成因。 */
 .recent-works-strip {
   display: flex; gap: 12px; overflow-x: auto;
-  padding-bottom: 4px; align-items: stretch;
+  /* overflow-x: auto 会让浏览器把纵向也当成裁切上下文（CSS 规范：单轴设为
+     scroll/auto 时另一轴的 visible 会被计算成 auto）。卡片 hover 上浮 3px
+     （.recent-work-item:hover 的 translateY(-3px)）正好超出容器顶边被裁掉
+     一条（2026-11-08 站主发现），顶部补 3px 给上浮留出空间。 */
+  padding: 3px 0 4px; align-items: stretch;
 }
 .recent-work-item {
   /* 所有卡片（含末尾的「查看全部」）统一宽度 —— 原来第一张加 .featured 是 196px
@@ -1912,7 +1944,14 @@ html.dark .tag-life { --pill-fg: #8fe09a; }
      · 整窗高度 221 → 约 200px，且左下那块空白消失。
    窄容器（≤900px）下自动回落成单列，见下方媒体查询。 */
 .links-body {
-  display: flex; flex-wrap: wrap; align-items: flex-start;
+  display: flex; flex-wrap: wrap;
+  /* 2026-11-08 第三轮（站主「搜索框距窗顶的距离 = 距下方文字的距离」）：
+     上一版 align-items:center 让「关于」块相对致谢列垂直居中，副产品是文字
+     被推离搜索框 40+px，而搜索框距窗顶只有 6px —— 顶重脚轻。改回 stretch：
+     「关于」列撑满行高后，列内 space-between 把文字顶到搜索框正下方
+     （距顶 = 行距 = 12px），药丸沉到与致谢列表底边齐平 —— 上紧下齐，
+     16:36 投诉过的「左下空窗」不回潮。 */
+  align-items: stretch;
   /* 2026-11-07 站主「左侧标签与文字与窗口有一定间距」：这张窗的正文原来紧贴
      窗口内框（body 只有 compact-body 的 6px 外边距），搜索框和引文都顶到边上。
      补 12px 左侧内边距，让文字与标题栏的图标列有同一个视觉起点。
@@ -1920,13 +1959,63 @@ html.dark .tag-life { --pill-fg: #8fe09a; }
      这样无论致谢列长到多高，窗口里都不会剩一条空带。 */
   gap: 12px 22px; overflow-y: auto;
   align-content: space-between;
+  padding-top: 12px;  /* 实测窗口 body 自带 6px 内边距；补到 12px 才能与行距 12px 相等
+                         （站主要求「搜索框距窗顶 = 距下方文字」） */
   padding-left: 12px;
 }
 .links-col { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.about-col { flex: 1 1 300px; min-width: 240px; }
-.credits-col { flex: 1 1 360px; min-width: 240px; padding-left: 18px; border-left: 1px dashed var(--border); }
+/* 2026-11-08 随「带 4 再平衡」一起调：致谢列要装下双列清单（minmax 190px × 2 + 18 gap
+   ≈ 398px），basis 从 360px 提到 400px；关于列相应让位（300 → 270px），两列
+   内容高度才能对齐，通栏里不再有一列矮一截的洞。 */
+/* 2026-11-08 第三轮：关于列改 flex 纵向容器 + body 占满列高 + space-between ——
+   文字贴搜索框、药丸贴列底（见 .links-body 的注释）。 */
+.about-col { flex: 1 1 270px; min-width: 240px; display: flex; flex-direction: column; }
+/* 2026-11-08（第五轮）：站主要求「药丸距上方文字和窗口底部等距、且不要过宽」。
+   上一轮的 space-between 把药丸沉到与致谢列底边齐平；现在改 margin:auto——
+   列内剩余空间由上下两个 auto 外边距**均分**，文字→药丸 与 药丸→窗底
+   距离严格相等；内容溢出（窄屏）时 auto 外边距归零，不会把内容挤出窗体。
+   gap 同时归零：6px 的 gap 会全额加到上边一侧，破坏等距。 */
+.about-col .about-home-body { flex: 1 1 auto; gap: 0; }
+/* 2026-11-08（第六轮，站主「窗顶、搜索栏、文本、标签、窗底五段距离均相等」）：
+   前几轮的 flex 两层嵌套（外层排搜索行+内容行、内层排文本+药丸）在数学上
+   做不到五段全等 —— 两层的均分互相污染（12/12/50/50 就是这么来的）。
+   改成**单层 grid + 空隙行**：行模板 1fr auto 1fr auto 1fr auto 1fr，
+   搜索/文本/药丸各占一个 auto 行，四个 1fr 空行就是四段间距；
+   致谢列跨全部 7 行（grid-row: 1/8），它的高度撑起整窗 —— 富余高度
+   （致谢高 − 内容高）被四个 1fr 行**严格均分**，五段距离永远相等，
+   且致谢列增删条目时自动重排，无需再调。
+   「关于」列的两层包装盒用 display: contents 掏空（段落只有一条，
+   见 profile.yml about.paragraphs —— 若以后加到多条，多条 p 会挤进
+   同一 grid 单元互相重叠，届时要改成给每个 p 递增 grid-row）。
+   仅桌面（≥901px）启用：窄屏回落仍走下面基础规则里的 flex 纵向堆叠。
+   （药丸块在 grid 里是独立行盒，第五轮的 margin:auto 对 grid 项无效，
+   显式归零；宽度收窄的规则不受影响。） */
+@media (min-width: 901px) {
+  .links-body {
+    display: grid;
+    grid-template-columns: minmax(0, 27fr) minmax(0, 40fr);
+    grid-template-rows: 1fr auto 1fr auto 1fr auto 1fr;
+    gap: 0 22px;
+    align-items: start;
+    padding: 0 12px;
+  }
+  /* 搜索行只占左栏（2026-11-08 站主截图反馈）：上一版写的是 1 / -1（跨满两栏），
+     于是输入框拉到左栏右缘、搜索按钮却被推到整窗最右端，正好压在「致谢」列
+     的标题上方，看着像两个东西叠在一起。搜索属于左栏内容，就只在左栏里排队。 */
+  .links-col { grid-column: 1; grid-row: 2; }
+  .about-col,
+  .about-col .about-home-body { display: contents; }
+  .about-home-body > p { grid-column: 1; grid-row: 4; }
+  .about-home-meta { grid-column: 1; grid-row: 6; margin: 0; }
+  .credits-col { grid-column: 2; grid-row: 1 / 8; }
+}
+.credits-col { flex: 1 1 400px; min-width: 240px; padding-left: 18px; border-left: 1px dashed var(--border); }
 .credits-title { font-size: var(--fs-text); font-weight: bold; color: var(--text-heading); margin-bottom: 5px; display: flex; align-items: center; gap: 5px; }
-.credits-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(206px, 1fr)); gap: 2px 18px; }
+/* 2026-11-08：minmax 从 206px 降到 190px —— 通栏里的致谢列 ~400px 宽，190 × 2 + 18 gap
+   刚好排成双列（10 条 → 5 行），高度与「关于」列对齐；单列时它才是把整条带 4 撑高的那一个。
+   190px 比 2026-11-06 定的 206px 略窄，个别长说明（如「社交品牌图标」）可能折到第二行，
+   text-wrap: pretty 会把断行分匀 —— 改动后截图核过再定。 */
+.credits-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 2px 18px; }
 .credits-list li { font-size: var(--fs-text); color: var(--text); line-height: 1.45; display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .credits-list a { color: var(--link); text-decoration: none; font-weight: bold; flex: 0 0 auto; white-space: nowrap; }
 .credits-list a:hover { text-decoration: underline; }
@@ -2087,12 +2176,11 @@ html.dark .filter-pill { color: #d6e7ff; }
 .work-thumb img { width: 100%; height: auto; display: block; transition: transform 0.3s; }
 .work-card:hover .work-thumb img { transform: scale(1.03); }
 .work-card-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
-.work-card-title { margin: 0; font-size: var(--fs-text); line-height: 1.35; }
-/* 作品卡片标题右侧的加密锁（写了 password 的作品才有），
-   和杂谈卡片的 .xp-pin 同一套做法：靠右、不参与换行 */
-.work-card-title { display: flex; align-items: center; gap: 6px; }
+.work-card-title { margin: 0; font-size: var(--fs-text); line-height: 1.35; display: flex; align-items: center; gap: 6px; }
+/* 作品卡片的加密徽标（写了 password 的作品才有）与杂谈卡片同一套 .xp-mark；
+   标题链接吃掉剩余宽度，徽标跟在后面、不参与换行。 */
 .work-card-title a { flex: 1 1 auto; min-width: 0; }
-.work-card-title .xp-lock { margin-left: auto; flex: 0 0 auto; color: var(--text-muted); }
+.work-card-title .xp-mark { margin-left: 0; }
 .work-card-title a { color: var(--text-heading); text-decoration: none; }
 .work-card-title a:hover { text-decoration: underline; }
 /* 简介：front-matter 的 desc:，两行后截断（瀑布流卡片以图为主，简介不能喧宾夺主） */
@@ -2184,6 +2272,33 @@ html.dark .mini-stat strong { color: #9cc2ff; }
 .upcoming-icon { line-height: 1; }
 .upcoming-content p { margin: 0; font-size: var(--fs-text); color: var(--text-muted); }
 
+/* 创作中窗口的「真条目」形态（2026-11-08）：works-wip.yml 非空时 {% xp_wip %}
+   输出 .wip-list。占位（.upcoming-content）居中好看，清单则要顶格铺开 ——
+   用 :has 切换排布，模板里不用分叉。 */
+.works-upcoming .xp-window-body:has(.wip-list) { display: block; }
+.wip-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.wip-row { display: flex; flex-direction: column; gap: 6px; }
+.wip-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.wip-title { font-size: var(--fs-text); color: var(--text-heading); min-width: 0; word-break: break-word; }
+.wip-stage { margin-left: auto; flex: 0 0 auto; font-size: var(--fs-note); color: var(--text-muted); }
+.wip-pct { flex: 0 0 auto; font-size: var(--fs-note); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+/* 进度条沿用全站唯一的「进度」语言（阅读进度条那条绿渐变）；
+   凹槽用 XP 控件同款：深边 + 内阴影，视觉上是「陷进窗面里的一条槽」。 */
+.wip-bar {
+  height: 14px;
+  background: var(--surface-3);
+  border: 1px solid var(--btn-border);
+  border-radius: 2px;
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+}
+.wip-bar-fill {
+  height: 100%;
+  background: linear-gradient(to bottom, #7cfc00, #4caf50);
+  box-shadow: 0 0 4px rgba(124, 252, 0, 0.4);
+}
+html.dark .wip-bar { background: var(--surface-3); }
+
 /* ============ 9) 游戏 / 攻略 / 待办 / 关于 ============ */
 .app-card {
   position: relative;
@@ -2224,7 +2339,14 @@ html.dark .mini-stat strong { color: #9cc2ff; }
 /* 首页「关于本站」窗口（原「关于」页的内容，已整合到首页） */
 .about-home-body { display: flex; flex-direction: column; gap: 6px; }
 .about-home-body p { margin: 0; font-size: var(--fs-text); line-height: 1.75; color: var(--text); }
-.about-home-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+/* 2026-11-08：margin-top:6px → auto 0（上下自动外边距均分剩余空间，见
+   .about-col .about-home-body 的注释）；gap 8 → 6px。
+   药丸收窄（同日站主「不要过宽」）：本窗的 chip 用注脚字号（14px 走
+   --fs-note，不写死字面量、不进字号白名单），内边距 3px 10px → 2px 8px ——
+   它们是标签不是按钮，窄一点更贴「关于」栏的正文密度。只作用于本窗，
+   文章信息条的 .meta-chip 不受影响。 */
+.about-home-meta { display: flex; gap: 6px; flex-wrap: wrap; margin: auto 0; }
+.about-home-meta .meta-chip { padding: 2px 8px; font-size: var(--fs-note); }
 
 /* 邮箱弹窗（首页邮箱图标：填了多个地址时点开）
    用 position: fixed —— 用户账户窗口是 overflow: hidden，普通定位会被裁掉 */
@@ -2282,13 +2404,33 @@ html.dark .profile-email-pop .email-label { color: var(--link); background: rgba
    ⚠ 改大之前先想清楚：再大就超出舒适区了，收益是负的。 */
 .main:has(.xp-shell) { max-width: 1000px; }
 
+/* 外壳 + 侧栏的两列排布（2026-11-08）
+   ------------------------------------------------------------
+   以前侧栏是 .xp-shell-body 里的第二个 flex 子项，**在同一扇窗口里**：
+   一篇 224 字的短文，窗口被 6 个侧栏小窗拉到 1510px 高，正文下方空出 882px
+   纯白 —— 那一片没有任何内容，却带着窗口的白底和边框，看起来像「没加载完」。
+   现在把侧栏挪到窗口外面：
+     · 文章窗口的高度只由正文决定（正文 700px 就 700px）；
+     · 侧栏的每个 widget 本来就是 .xp-window（自带标题栏与投影），
+       单独摆在桌面上才符合「桌面上的窗口」这个隐喻 ——
+       窗口里再套窗口，恰恰是本文件 .post-related 那一节明确避免的画法。
+   列宽算式不变：1000（.main 上限）− 18（间距）− 292（侧栏）= 690，
+   减去边框 4 与内距 36 仍是 650px 正文列（约 40 字/行）。 */
+.xp-shell-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 292px;
+  gap: 18px;
+  align-items: start;
+  margin-top: 14px;
+}
+
 .content-container.xp-shell {
   background: var(--surface);
   border: 2px solid var(--xp-blue-border);
   border-radius: 8px 8px 0 0;
   box-shadow: var(--win-shadow);
   padding: 0;
-  margin-top: 14px;
+  margin-top: 0;              /* 外边距由 .xp-shell-wrap 统一给 */
   overflow: hidden;
   min-height: 50vh;
 }
@@ -2311,12 +2453,16 @@ html.dark .profile-email-pop .email-label { color: var(--link); background: rgba
 .post-info span { margin-right: 16px; }
 .post-info .icon { font-size: 12px; }
 
-/* 两栏主体 */
+/* 两栏主体：侧栏已经搬到 .xp-shell-wrap 的第二列（2026-11-08），
+   这里只剩主栏一个子项。保留 flex 是为了 .xp-shell-main 的 flex:1 与
+   ≤900px 那条「改纵向」的规则不失效（单栏页仍然走同一套模板）。 */
 .xp-shell-body { display: flex; align-items: flex-start; gap: 18px; padding: 16px 18px 22px; }
 .xp-shell-main { flex: 1 1 auto; min-width: 0; }
 .xp-aside {
-  flex: 0 0 292px; min-width: 0;
+  width: 100%; min-width: 0;
   display: flex; flex-direction: column; gap: 14px;
+  /* 长文章里跟着滚：.xp-shell-wrap 的高度是两列里较高的一列，
+     sticky 会在窗口到底之前一直把侧栏钉在视口顶部 14px 处。 */
   position: sticky; top: 14px;
 }
 
@@ -2342,6 +2488,11 @@ html.dark .profile-email-pop .email-label { color: var(--link); background: rgba
   padding-bottom: 5px;
   margin-top: 25px;
   color: var(--text-heading);
+  /* 2026-11-08：行高从继承的 1.15 放宽到 1.35。全局标题行高 1.15 是给
+     窗口标题栏那种「单行 + 写死高度」的 chrome 定的；正文里的 h2/h3 是会折行的
+     中文长标题，1.15 折行后上下两行贴在一起（24px 标题行距只有 27.6px，
+     两行像素字几乎咬住）。1.35 折行仍清晰，单行标题只是盒高多 5px，观感不变。 */
+  line-height: 1.35;
 }
 /* 深色下正文标题不走站点蓝，而是近白 #ddd（主题 night-node.styl 的既有行为）。
    它比 #9cc2ff 更压得住深色底，也让代码块旁边的标题不跟语法高亮抢色。 */
@@ -2636,18 +2787,48 @@ html.dark .xp-shell .post-content img { box-shadow: none; }
 .xp-post-card-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s; }
 .xp-post-card:hover .xp-post-card-cover img { transform: scale(1.04); }
 .xp-post-card-body { flex: 1 1 auto; min-width: 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
-.xp-post-card-title { margin: 0; font-size: var(--fs-text); color: var(--text-heading); display: flex; align-items: center; gap: 8px; }
+.xp-post-card-title { margin: 0; font-size: var(--fs-text); color: var(--text-heading); display: flex; align-items: center; gap: 6px; }
 .xp-post-card:hover .xp-post-card-title { text-decoration: underline; }
-/* 置顶标记：sticky 有值时卡片标题右侧的「到顶」箭头（琥珀色，深色模式自动换亮） */
-.xp-post-card-title .xp-pin { margin-left: auto; flex: 0 0 auto; color: var(--xp-status-doing); }
-.xp-pin svg { display: block; }
+/* 标题文字**不抢剩余宽度**（flex: 0 1 auto）：只有它不撑满，后面的徽标才会
+   紧跟着标题文字，而不是被推到卡片最右端 —— 2026-11-08 第一版写成 1 1 auto，
+   截图里「置顶」又回到了距标题 500px 的右边缘，等于白改。
+   标题过长时文字在这行内折行，徽标留在行尾，仍与标题同属一行。 */
+.xp-post-card-text { flex: 0 1 auto; min-width: 0; }
+.xp-post-card-title .xp-mark { margin-left: 0; }
 
-/* 加密标记：写了 password 的文章，标题右侧的锁（和置顶箭头同一套做法）。
-   两个标记同时存在时：锁排在箭头左边，且只有第一个用 margin-left:auto 把它俩一起顶到右边。 */
-.xp-post-card-title .xp-lock { margin-left: auto; flex: 0 0 auto; color: var(--text-muted); }
-.xp-post-card-title .xp-pin + .xp-lock,
-.xp-post-card-title .xp-lock + .xp-pin { margin-left: 0; }
-.xp-lock svg { display: block; }
+/* 置顶 / 加密：文字徽标（2026-11-08 重做，见 scripts/xp-content.js 的 pinMark/lockMark）。
+   旧版是两枚 16px 小图，还被 margin-left:auto 顶到 650px 宽卡片的右端 ——
+   离标题 500 多像素，孤零零一个红点/黄块，读不出含义，也不像"属性"。
+   新版既能读（「置顶」「加密」两个词），又贴着标题说话；观感与 .xp-chip 同源：
+   2px 圆角 + 1px 描边 + --fs-note 字号。颜色借状态色令牌，深色模式自动跟着走。
+   ⚠ 这里的 margin-left 只是「标题与徽标之间那一口气」，不要写成 auto ——
+     一旦 auto，徽标又会被推回卡片最右端，等于退回旧问题。
+   ⚠ 类名用 .xp-mark 而不是 .xp-badge：后者是本文件 3) 节早就有的通用小标签
+     （作品卡的「开发中」），同名会把那条规则的 display/padding/字号统统改掉。 */
+.xp-mark {
+  display: inline-flex; align-items: center; flex: 0 0 auto;
+  height: 18px; padding: 0 5px; margin-left: 6px;
+  border: 1px solid;
+  border-radius: 2px;
+  font-size: var(--fs-note);
+  line-height: 1;
+  white-space: nowrap;
+}
+.xp-post-card-title > .xp-mark:first-child,
+.xp-mark + .xp-mark { margin-left: 4px; }
+/* 置顶：暖橙。描边要够实（0.75 不透明度），否则在浅色卡片上会被读成
+   和日期/分类一样的中性徽章 —— 「置顶」是需要被认出来的一类状态，不是普通属性。 */
+.xp-mark-pin {
+  color: var(--xp-status-doing);
+  border-color: rgba(154, 92, 16, 0.75);
+  background: rgba(247, 146, 64, 0.16);
+}
+html.dark .xp-mark-pin { border-color: rgba(240, 176, 96, 0.5); background: rgba(240, 176, 96, 0.14); }
+.xp-mark-lock {
+  color: var(--text-sub);
+  border-color: var(--border);
+  background: var(--surface-2);
+}
 
 /* ---------- 相关文章（2026-11-05，位于文章页 .post-nav 之后） ----------
    刻意不用 .xp-window 外壳：文章页里已经有一个大窗口（正文外壳），
@@ -2698,14 +2879,11 @@ html.dark .xp-shell .post-content img { box-shadow: none; }
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
-.post-related-lock {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 4px;
-  color: var(--text-muted);
-  vertical-align: middle;
-}
-.post-related-lock svg { display: block; }
+/* 加密标记在「相关文章」列表里的落位（2026-11-08 换成 .xp-mark 文字徽标后）。
+   这一行是链接列表，行高比卡片标题紧，徽标默认按基线对齐会往上飘一截，
+   所以往下压 2px；左边距比卡片标题略小，因为它紧跟在标题文字后面，
+   不需要跟日期分栏较劲。 */
+.post-related-link .xp-mark { margin-left: 5px; vertical-align: -2px; }
 html.dark .post-related-link { color: var(--link); }
 
 /* ---------- 点赞（本地点赞，数据只存访客自己的浏览器） ---------- */
@@ -2877,11 +3055,25 @@ html.dark .xp-toc a.current { color: var(--link); border-left-color: var(--link)
    宽度跟着内容列走，规则与上面的 .xp-page-player 完全一致（含 :has 那条），
    这样它和下方的播放器左右边缘对齐、和上方内容也对齐。 */
 .xp-browse-bar {
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
-  margin: 18px auto 0;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px;
+  /* 宽度贴着内容走、整条居中（2026-11-08 实测）：/games/ 的内容列 1240px，
+     铺满时右边空掉 800px，只剩一条灰带子；fit-content（= max-content 与可用
+     宽度取小）在窄屏仍会正常换行，不会溢出。 */
+  width: fit-content;
+  margin: 14px auto 0;
+  padding: 4px 6px;
   max-width: 100%;
+  /* 给它一个容器再谈排版（2026-11-08）：原来只有一排光按钮悬浮在壁纸上，
+     与上下两个窗口都没有关系，看着像没做完。现在收成一条工具条：灰面、
+     一圈描边、左对齐，前面带「前往」二字。 */
+  background: var(--face);
+  border: 1px solid var(--border);
+  border-radius: 3px;
 }
-.content-container:has(.xp-index-page) .xp-browse-bar { max-width: 900px; }
+.xp-browse-label {
+  font-size: var(--fs-note); color: var(--text-muted);
+  padding: 0 2px 0 1px;
+}
 /* 当前页压暗、不响应 hover：仍然可点（点一下等于刷新），但视觉上不像
    「下一个目的地」。样式挂在 aria-current 上，不与语义分家。 */
 .xp-browse-bar .xp-btn[aria-current='page'] { opacity: 0.55; }
@@ -2950,6 +3142,10 @@ html.dark .xp-toc a.current { color: var(--link); border-left-color: var(--link)
    仍在舒适区；比原来多出的 900~1000px 这段会从「有侧栏」变「无侧栏」，
    是站主看 960px 与 880px 对比后拍板的取舍。 */
 @media (max-width: 900px) {
+  /* 两列回到单列：外壳在上、侧栏在下（DOM 顺序即视觉顺序）。
+     2026-11-08 随 .xp-shell-wrap 一起加 —— 侧栏以前在 .xp-shell-body 里，
+     靠 flex-direction:column 落到底部，现在它已经是网格的第二列了。 */
+  .xp-shell-wrap { grid-template-columns: minmax(0, 1fr); }
   /* 改纵向之后，父容器的 align-items: flex-start（为横向两栏准备的）会让子项
      **按内容宽度收缩**而不是占满整行 —— 实测主内容只剩 231px，右边空出 139px，
      整个密码界面看起来又窄又偏左（2026-10-14 站主在手机上发现）。
@@ -3019,6 +3215,45 @@ html.dark .xp-readbar-fill {
   font-family: var(--font-ui);
 }
 .xp-taskbar-left { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+
+/* 快速启动栏（2026-11-08）：「开始」右边那排小图标，XP 的默认配置。
+   加它的理由不是复古 —— 顶部导航删掉后，桌面端进入任一栏目的唯一入口
+   是「开始」菜单，首访者会看着一个桌面不知道点哪里。
+   分隔线把「开始」与快捷方式分开（XP 里是一条浅色竖线）。
+   24px 是可点尺寸下限（与 .xp-window-btn / .xp-tray-btn 同一口径），
+   任务栏 32/36px 高，24px 的方块上下各留 4~6px。 */
+.xp-quicklaunch {
+  display: flex; align-items: center; gap: 2px;
+  margin-left: 2px; padding-left: 6px;
+  border-left: 1px solid rgba(255, 255, 255, 0.35);
+}
+.xp-quick-item {
+  display: flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px;
+  border-radius: 2px;
+  color: #fff; text-decoration: none;
+}
+/* 悬停/按下用**暗底 + 白色内描边**，不能用浅色高亮底（2026-11-08 站主截图实证）：
+   调色板的盘面是纯白（icon-palette 的 fill="#ffffff"），浅色高亮一叠上去，
+   白盘面与浅蓝底糊成一片，只剩灰色轮廓和几个小色点 —— 看起来就是"图标没了"。
+   而且它偏偏发生在你要点它的那一刻（悬停）。
+   改成 rgba(0,0,0,.16) 压深底色：白盘面立刻显出来，同时用 1px 白色内描边
+   给出"这颗被指到了"的提示，不依赖底色明暗。按下态再压深一档。 */
+.xp-quick-item:hover {
+  background: rgba(0, 0, 0, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+.xp-quick-item:active {
+  background: rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+}
+.xp-quick-item:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.xp-quick-item svg { display: block; }
+/* 窄屏让位：390px 下「开始 + 4 个快捷方式 + 当前页 + 托盘」挤不下，
+   而手机端本来就有开始菜单可用（手指点「开始」比点 24px 小图标更稳）。 */
+@media (max-width: 640px) {
+  .xp-quicklaunch { display: none; }
+}
 /* 「开始」按钮的绿色：顶色 #3a8f3a 配白字只有 4.06:1，悬停色 #4aaf4a 更只有 2.79:1，
    2026-11-02 一起压深：顶色 #328230（4.80:1）、悬停 #358235（4.78:1）。
    按下态那三档本来就是深色，不动。 */
@@ -3054,6 +3289,53 @@ html.dark .xp-readbar-fill {
   color: #000;
 }
 html.dark .xp-taskbar-item.active { background: linear-gradient(to bottom, #4a5a78 0%, #3a4660 50%, #2f3a50 100%); color: #e8e8ee; }
+/* 任务栏窗口按钮（2026-11-08）：中间那一格接上了 XP 行为 —— 窗口最小化后
+   摘掉 .active（读作「按下去/没激活」），点它还原；窗口在桌面时点它 = 最小化。
+   以前 cursor:default 是纯摆设时代的遗留，现在是真按钮了。 */
+.xp-taskbar-item { cursor: pointer; }
+.xp-taskbar-item:not(.active) {
+  background: var(--face);
+  color: var(--text-muted);
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.35);
+}
+.xp-taskbar-item:focus-visible { outline: 2px solid var(--focus-ring, #0054e3); outline-offset: -2px; }
+/* 托盘气球通知（2026-11-08）：XP 气球 toast，指向任务栏右下角托盘。
+   浅黄底是它跨越深浅两套模式的身份色（真 XP 的气球在 Luna 里也不随主题变），
+   黑字对比 17:1，深色壁纸下照样成立。淡入淡出走 opacity，位移只有 4px——
+   reduced-motion 时全部去掉，只做显隐。 */
+.xp-balloon {
+  position: fixed;
+  right: 10px;
+  bottom: calc(var(--taskbar-height) + 10px);
+  max-width: 300px;
+  background: #ffffe1;
+  color: #1a1a1a;
+  border: 1px solid #1a1a1a;
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+  padding: 10px 30px 10px 12px;
+  z-index: 9998;                    /* 任务栏(9999)之下、内容之上 */
+  font-size: var(--fs-note);
+  line-height: 1.55;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.xp-balloon.show { opacity: 1; transform: none; }
+.xp-balloon[hidden] { display: none; }
+.xp-balloon-text { margin: 0; }
+.xp-balloon-close {
+  position: absolute; top: 4px; right: 4px;
+  width: 18px; height: 18px;
+  border: 1px solid #767676; border-radius: 2px;
+  background: #ffffe1; color: #1a1a1a;
+  font-size: 12px; line-height: 1; cursor: pointer;
+  padding: 0;
+}
+.xp-balloon-close:hover { background: #ffe8a3; }
+@media (prefers-reduced-motion: reduce) {
+  .xp-balloon { transition: none; transform: none; }
+}
 .xp-taskbar-icon { flex-shrink: 0; }
 .xp-taskbar-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .xp-taskbar-right {
@@ -3479,6 +3761,23 @@ html.xp-glitching::after {
 @media (max-width: 640px) {
   .xp-bento { grid-template-columns: minmax(0, 1fr); }
   .xp-bento > * { grid-column: 1 / -1 !important; grid-row: span 1 !important; }
+  /* 手机单列的先后顺序（2026-11-08 站主批准）：
+     以前 DOM 顺序是 便利贴→账户→播放器+汁本+详细属性→最近作品→最新文章→…
+     实测 390px 下要滚过 1108px（约 1.3 屏）的「自我介绍 + 数据彩蛋」才见到第一条内容。
+     现在用 order 把两个内容窗提到最前：便利贴→账户→最近作品→最新文章→
+     播放器(汁本/详细属性跟在一起)→标签云→小站数据→快速导航→通栏。
+     只在 ≤640px 生效：641–900px 的平板仍是两列并排，改 order 会把配对的
+     半宽格子拆散（grid 的 order 只影响放置顺序，列位置是写死的）。
+     桌面端完全不受影响 —— 桌面的浏览路径本来就是「先扫格子再深入」。 */
+  .bento-bubble   { order: 1; }
+  .bento-profile  { order: 2; }
+  .bento-recent   { order: 3; }
+  .bento-articles { order: 4; }
+  .bento-music    { order: 5; }
+  .bento-tags     { order: 6; }
+  .bento-stats    { order: 7; }
+  .bento-nav      { order: 8; }
+  .bento-links    { order: 9; }
   /* ★ 2026-10-18：轨道从 12 栏改成单栏后，卡里的窗口如果还带着
      「配平后的 100% 宽度」，就会按旧的计算宽度溢出到屏幕右侧（390px 实测可见
      卡片右边被切断）。这里把宽度交还给 flex 的 stretch。 */
@@ -3839,10 +4138,28 @@ pre *, code * {
 .bento-music   { grid-column: 10 / 13; grid-row: span 6; }
 .bento-recent  { grid-column: 1 / 10;  grid-row: span 2; }
 .bento-articles{ grid-column: 1 / 4;   grid-row: span 2; }
-.bento-tags    { grid-column: 4 / 7;   grid-row: span 2; }
+/* 标签云窗：**高度随内容**（2026-11-08 第八轮，站主要求回滚）。
+   第七轮为了消掉同行 104px 的凹口，把它改成撑满横带、窗内用行距和页脚分掉富余；
+   站主看后否掉了这一版 —— 标签少的时候窗里行与行之间空得太开，反而比窗外留白
+   更扎眼。现在回到 align-self:start：窗高跟着药丸长，多出来的高度留在窗外（桌面）。
+   ⚠ 别再为了"三窗底边齐平"把它拉满：行距被撑开是更显眼的毛病。 */
+.bento-tags    { grid-column: 4 / 7;   grid-row: span 2; align-self: start; }
 .bento-stats   { grid-column: 7 / 10;  grid-row: span 2; }
-.bento-nav     { grid-column: 1 / 4;   grid-row: span 2; }
+/* 带 4（2026-11-08 站主选「再平衡 + 露桌面」方案）：两窗不再按内容收缩得太碎。
+   2026-11-08 第七轮修订：横带高度由通栏（搜索/关于/致谢，221px）决定，
+   而快速导航只有 186px —— 左下角留了 36px 的台阶，和第三带刚修完的凹陷是
+   同一个毛病（同一横带里只有一窗短一截）。导航本来就是四个等分瓦片，
+   让它撑满（.bento-nav 的 stretch + 瓦片 1fr）比留台阶干净：瓦片从 70px
+   长到 ~87px，图标与文字仍然居中，不会显空。通栏仍按内容高度。 */
+.bento-nav     { grid-column: 1 / 4;   grid-row: span 2; align-self: stretch; }
 .bento-links   { grid-column: 4 / 13;  grid-row: span 2; }
+.bento-nav > .xp-window { height: 100%; display: flex; flex-direction: column; }
+.bento-nav .xp-window-body { flex: 1 1 auto; min-height: 0; }
+
+/* 2026-11-08 第八轮：这一节（整窗撑满 + 行距均分 + 窗底页脚）已按站主要求整体删除。
+   原因只留一句：标签少的时候窗内行距被撑开，比窗外留白更扎眼。想再试对齐底边，
+   先换别的办法（例如让同带的两窗也收到内容高度），不要再动行距。 */
+
 
 /* 便利贴：格子高度不再强制拉满（★ 2026-10-18 第六轮：站主再报「下半张纸空一片」）。
    原来 align-self:stretch 把格子拉到与账户卡同高，格内 .xp-bento > * 是 flex，

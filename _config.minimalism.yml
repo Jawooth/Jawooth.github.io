@@ -56,11 +56,10 @@ articles_category: 文章
 articles_per_page: 10
 
 # 文章目录（TOC）
-# 主题 post.ejs 会对所有页面输出目录，页面缺少 page.ejs 时会回落到文章模板，
-# 导致首页/作品页把卡片标题当成小标题收进目录、并在 >=1400px 时多出一条 200px 的目录列。
-# 内容页的 XP 窗口外壳尚未提供目录样式，因此先全局关闭；将来要开，请同时启用
-# source/css/xp-custom.css 里 ".top-div / .top-box" 的 XP 样式。
-toc: false
+# 主题自带的那套目录已被 scripts/xp-content.js 的 xp_widget_toc 取代 —— 模板里
+# 只调用它一个，没有任何地方读这里的 toc 键，2026-11-08 随死配置一起删除。
+# （历史包袱留一句：主题 post.ejs 曾对所有页面输出目录，导致首页/作品页把卡片标题
+#   当小标题收进目录、并在 >=1400px 多出一条 200px 目录列。别再打开它。）
 
 # 深色主题
 dark_theme:
@@ -146,13 +145,3 @@ image:
 cdn:
   enable: false
   provider: jsdelivr
-
-# 搜索
-search:
-  enable: false
-  type: algolia
-  placeholder: 输入关键词搜索...
-  algolia:
-    appID: ''
-    apiKey: ''
-    indexName: ''

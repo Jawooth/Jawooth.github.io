@@ -82,6 +82,17 @@
 <% } %>
 <meta charset="utf-8" >
 
+<% /* 托盘气球通知的数据（2026-11-08）：最近 90 天文章的 ISO 时间戳，逗号分隔、
+      新的在前。运行期由任务栏脚本与 localStorage 的上次访问时间比较
+      （见 scripts/xp-taskbar.js 的 balloonInit）。逗号串而不是 JSON ——
+      content 属性里塞双引号要转义，没必要。 */ %>
+<% const _xpNewPosts = site.posts.data
+      .filter(function (p) { return p.date.valueOf() > Date.now() - 90 * 24 * 3600 * 1000; })
+      .map(function (p) { return p.date.toISOString(); })
+      .sort()
+      .reverse(); %>
+<meta name="xp-new-posts" content="<%= _xpNewPosts.join(',') %>">
+
 <!-- 站点名拼进标题：主题原本算了 pageTitle 却没用，导致每个标签页标题都只是「首页」 -->
 <title><%= pageTitle %></title>
 <meta name="keywords" content="<%= keyWords %>">

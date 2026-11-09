@@ -20,6 +20,10 @@
                站内标题栏的 span 是 XP 视觉用的，不是真正的文档标题；没有它，
                页面大纲会退回到 display:none 的「我的小站」（见 navigation_bar.ejs）。
                首页那些装饰性小窗口不传 h1，避免把每个小格子都标记成页面标题。
+               同时给标题栏加 .is-page-title（2026-11-08）：真正承载页面标题的窗口
+               字号放大一档（16→20px），让「这一页讲什么」在视觉上压得住正文；
+               传 h1 的都是内容页（文章/列表/归档/标签/普通页），
+               首页便当格里的小窗不传，保持 16px 的「系统 chrome」观感。
 
   ⚠ 坑（2026-10-18 踩过）：把标题写成「图标 + 文字」后，个别窗口标题
     （详细属性、喵计次！）自己仍手写内联 <svg>，显得和别的窗口不齐 ——
@@ -48,7 +52,7 @@
     ? '<svg class="inline-icon" width="' + _size + '" height="' + _size +
       '" aria-hidden="true"><use href="#icon-' + _icon + '"/></svg>'
     : '';
-%>    <div class="xp-window-title<%- _compact %>">
+%>    <div class="xp-window-title<%- _compact %><%- _h1 ? ' is-page-title' : '' %>">
 <% if (_h1) { %>      <h1 class="xp-sr-only"><%- rawTitle %></h1>
 <% } %>      <span class="xp-window-title-text post-title-text<%- _cls %>"><%- _iconHtml %><%- rawTitle %></span>
 <% if (_buttons) { %>      <%- xp_bullet() %>

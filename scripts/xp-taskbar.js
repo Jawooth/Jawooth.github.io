@@ -27,9 +27,12 @@ const SITE_TITLE = (hexo.config && hexo.config.title) || '我的小站';
    ★ 2026-10-22 像素风重设计：图案不再手写 <path>/<rect>，改由 scripts/xp-icons.js
      的 ASCII 16×16 点阵统一供给（与窗口标题图标同一份画的真源；16×16 在 16px
      显示尺寸下 1 格 = 1 物理像素）。
-     nav-home/nav-guides/nav-archives/nav-thanks/icon-fallback 为导航专属；
-     icon-palette/icon-post/icon-gamepad/icon-wrench 与窗口标题图标共用同一张画；
-     托盘四件（开始/音量×2/日夜/关机）也从库里取（tray-* 图案）。 */
+     nav-home/nav-archives/nav-thanks/icon-fallback 为导航专属；
+     icon-palette/icon-post/icon-gamepad 与窗口标题图标共用同一张画；
+     托盘四件（开始/音量×2/日夜/关机）也从库里取（tray-* 图案）。
+
+     ★ 2026-11-08 删掉 /tools/ 与 /guides/ 两条：这两页已改成 post-hide.js 生成的
+       裸 meta refresh 跳转页，不渲染任务栏，「给当前页认路」的前提不存在了。 */
 const { pixelGlyph, GLYPHS: PIX_GLYPHS } = require('./xp-icons');
 
 /* 从点阵库取图案；缺图案直接抛错 —— 宁可构建期炸，也别上线后画出空白图标。 */
@@ -42,12 +45,9 @@ const START_ICONS = {
   '/': pixOrThrow('nav-home'),               /* 橙墙小屋（像素） */
   '/works/': pixOrThrow('icon-palette'),     /* 调色板，与窗口标题同一张画 */
   /* 「文章」：蓝头纸 —— 导航把「文章」和「杂谈」合并成了「文字」（见
-     _config.minimalism.yml 里 Essays: /blog/ 那段），这张纸**挪给「文字」用**。
-     /guides/ 现在只是一张跳转页，留个图标是给任务栏「当前页面」认路的。 */
+     _config.minimalism.yml 里 Essays: /blog/ 那段），这张纸**挪给「文字」用**。 */
   '/blog/': pixOrThrow('icon-post'),         /* 蓝头纸，与窗口标题 icon-post 同一张画 */
   '/games/': pixOrThrow('icon-gamepad'),     /* 像素手柄 */
-  '/tools/': pixOrThrow('icon-wrench'),      /* 斜扳手 */
-  '/guides/': pixOrThrow('nav-guides'),      /* 气泡（跳转页认路用） */
   '/archives/': pixOrThrow('nav-archives'),  /* 档案盒 */
   /* 致谢页（/thanks/）不在导航里，所以不会出现在开始菜单；但任务栏的
      "当前页面"图标要认它，否则会退化成兜底的文档图标（2026-10-15 补）。 */
@@ -91,10 +91,60 @@ function buildStartItems() {
   }).join('\n');
 }
 
+/* 把「路由输出路径」和「菜单里的 URL」归一成同一种写法，好比较。
+   两种来源的形态不一样：
+     · 菜单：/works/（带首尾斜杠）
+     · 路由：works/index.html（无首尾斜杠，带 index.html）
+   归一后都是 /works/。空值一律归一成 ''，这样「没有路径」不会误伤菜单第一项。 */
+function normalizeRoutePath(p) {
+  let s = String(p || '').trim();
+  if (!s) return '';
+  s = s.split('?')[0].split('#')[0].replace(/index\.html$/, '');
+  if (s.charAt(0) !== '/') s = '/' + s;
+  if (s.charAt(s.length - 1) !== '/') s += '/';
+  return s;
+}
+
+/* 快速启动栏（2026-11-08）—— 任务栏「开始」右边那排小图标，XP 的默认配置里
+   就有（Quick Launch）。本站加它的理由不是复古，是修理一个真问题：
+   顶部导航删掉以后，桌面端进入任一栏目的**唯一**入口是「开始」菜单，
+   首访者看着一个桌面却不知道该点哪里。单栏页那条 .xp-browse-bar 是同一
+   问题的补丁，但只在单栏页存在。
+   图标与开始菜单同一份 START_ICONS，名字同一份 menu 配置 —— 不新建真源。
+   2026-11-08 站主要求把「首页」也放进来（原来我跳过了它，理由是「开始」和
+   当前页按钮都能回首页）；现在按菜单原顺序取前 5 项，首页排头，
+   整排读起来就是一条完整的栏目导航。
+   最多 5 个：再多任务栏会在 900px 宽就挤到当前页按钮。
+
+   ★ 2026-11-08 第二批：**当前所在栏目的图标不出现**（站主截图指出首页会出现
+     两个「首页」——左边快速启动一个、右边窗口按钮一个）。判据是构建期就知道的
+     路由路径，不是运行时 window.location，所以不会有「先显示再消失」的闪动：
+     这条过滤发生在 after_render:html（其 locals 带输出路径），HTML 出门时就
+     已经是 4 个图标了。补位规则：先剔除当前项、再取前 5 —— 菜单以后加项时
+     这一排仍然是满的，而不是缺一个。 */
+function buildQuickLaunch(currentPath) {
+  const menu = themeMenu();
+  const entries = Object.keys(menu)
+    .map((k) => menu[k])
+    .filter((it) => it && it.url && it.name);
+  const cur = normalizeRoutePath(currentPath);
+  const picks = entries.filter((it) => normalizeRoutePath(it.url) !== cur).slice(0, 5);
+  if (!picks.length) return '';
+  const items = picks.map((it) => {
+    const url = String(it.url);
+    const glyph = START_ICONS[url] || START_ICON_FALLBACK;
+    const ext = it.External === true ? ' target="_blank" rel="noopener"' : '';
+    return '<a class="xp-quick-item" href="' + url + '" title="' + String(it.name) +
+      '" aria-label="' + String(it.name) + '"' + ext + '>' +
+      '<svg viewBox="0 0 16 16" width="1.3em" height="1.3em" aria-hidden="true">' + glyph + '</svg></a>';
+  }).join('');
+  return '    <div class="xp-quicklaunch" role="group" aria-label="快速启动">' + items + '</div>\n';
+}
+
 // ---------------------------------------------------------------- 任务栏 HTML
 /* ⚠ 是函数不是常量：里面的 ${buildStartItems()} 要读主题配置（menu），
    而常量会在模块加载时就把值定死 —— 那时配置还是空的（见上面的说明）。 */
-function taskbarHTML() {
+function taskbarHTML(currentPath) {
   return `
 <!-- 阅读进度条（2026-11-05）。贴在窗口最顶端、任务栏之外的一条 3px 细线。
      放在这里而不是文章模板里：任务栏脚本每页都注入，而进度条只需要 DOM
@@ -104,16 +154,26 @@ function taskbarHTML() {
   <div class="xp-readbar-fill" id="xpReadFill"></div>
 </div>
 <!-- XP 底部任务栏 -->
+<!-- 托盘气球通知（2026-11-08）：回访提示。逻辑在下面 balloonInit()；
+     默认 hidden，只有「上次访问之后有新文章且没提示过」才会显示。 -->
+<div class="xp-balloon" id="xpBalloon" role="status" aria-live="polite" hidden>
+  <button type="button" class="xp-balloon-close" id="xpBalloonClose" aria-label="关闭通知">×</button>
+  <p class="xp-balloon-text" id="xpBalloonText"></p>
+</div>
 <div class="xp-taskbar">
   <div class="xp-taskbar-left">
     <button class="xp-start-btn" id="xpStartBtn" type="button" title="开始菜单" aria-haspopup="true" aria-expanded="false" aria-controls="xpStartMenu">
       <svg class="xp-start-icon" viewBox="0 0 16 16" width="1.2em" height="1.2em" aria-hidden="true"><g>${pixOrThrow('tray-start')}</g></svg>
       <span class="xp-start-text">开始</span>
     </button>
-  </div>
+${buildQuickLaunch(currentPath)}  </div>
 
   <div class="xp-taskbar-center">
-    <div class="xp-taskbar-item active" id="xpTaskbarItem">
+    <!-- 2026-11-08：这一格从摆设升级成真的「窗口按钮」（XP 核心行为）——
+         窗口最小化后摘掉 .active，点它还原；窗口在桌面时点它 = 最小化。
+         行为在下面 taskItemToggle()，状态同步在 xp-content.js 的 syncPageWin()。 -->
+    <div class="xp-taskbar-item active" id="xpTaskbarItem" role="button" tabindex="0"
+         aria-label="窗口按钮：点击最小化或还原当前页面窗口">
       <!-- 图标内容由 setCurrentPage() 按当前页面的 URL 从 START_ICONS 取，
            与开始菜单里那一项**同一个图标**（2026-10-15 站主要求两处对应）。
            这里先放兜底的文档图标：JS 跑起来前的一瞬间、或 JS 被禁用时也说得过去。 -->
@@ -187,6 +247,14 @@ function buildPageTitles() {
 
 /* 关机彩蛋的文案：全部读 _config.yml 的 shutdown: 段（站主改文案不用进 JS）。
    任何一项没配都有内置兜底，所以删掉整段配置也不会把彩蛋弄坏。 */
+function balloonCfg() {
+  const c = (hexo.config && hexo.config.balloon) || {};
+  const num = (v, dflt) => (Number(v) >= 0 ? Number(v) : dflt);
+  return {
+    enabled: c.enabled === undefined ? true : (c.enabled === true || c.enabled === 'true'),
+    delayMs: num(c.delay_ms, 1200),
+  };
+}
 function shutdownText() {
   const c = (hexo.config && hexo.config.shutdown) || {};
   const str = (v, dflt) => (v === undefined || v === null || v === '') ? dflt : String(v);
@@ -304,6 +372,95 @@ return `
     if (iconEl) iconEl.innerHTML = PAGE_ICONS[path] || PAGE_ICON_FALLBACK;
   }
   setCurrentPage();
+
+  // ========== 任务栏窗口按钮（2026-11-08）==========
+  /* 中间那一格本来就是「当前页面的窗口按钮」，以前只是个摆设。现在接上 XP 行为：
+     · 窗口被最小化（任务栏项会由 xp-content.js 的 syncPageWin 摘掉 .active）→ 点它还原 + 滚动到位；
+     · 窗口在桌面 → 点它 = 最小化（XP 的招牌交互，还原入口和最小化入口是同一个）。
+     只联动「页面级窗口」（正文外壳 .content-container 与 404 弹窗）；
+     首页便当格小窗不参与 —— 最小化它们没有意义，还会把状态搅乱。
+     状态同步（act/closeWindow → 任务栏）在 xp-content.js；这里是反向的点击入口。 */
+  var taskItem = document.getElementById('xpTaskbarItem');
+  function taskItemToggle() {
+    var min = document.querySelector('.content-container.is-minimized') ||
+              document.querySelector('.xp-page-fullwidth .xp-window.is-minimized');
+    if (min) {
+      min.classList.remove('is-minimized');
+      taskItem.classList.add('active');
+      try { min.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+      if (window.xpBeep) window.xpBeep('open');
+      return;
+    }
+    var open = document.querySelector('.content-container:not(.is-minimized):not([data-xp-closed])');
+    if (open) {
+      open.classList.add('is-minimized');
+      taskItem.classList.remove('active');
+      if (window.xpBeep) window.xpBeep('close');
+    }
+  }
+  if (taskItem) {
+    taskItem.addEventListener('click', taskItemToggle);
+    taskItem.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); taskItemToggle(); }
+    });
+  }
+
+  // ========== 托盘气球通知（2026-11-08）==========
+  /* 回访提示：上次访问之后有新文章时，任务栏右上方浮一个 XP 气球，6 秒自散。
+     数据来源是构建期注入 <meta name="xp-new-posts"> 的最近 90 天文章时间戳
+     （见 themes/minimalism/layout/includes/head.ejs）；比较对象是 localStorage
+     的上次访问时间 —— 静态站没有推送，这里只服务「回访」场景：
+     首次来访只记账不提示，手机上整段跳过（任务栏太挤，气球会压内容）。
+     节流：同一篇最新文章只提示一次（xp-balloon-seen），关掉/点掉都算看过。 */
+  (function balloonInit() {
+    var BALLOON_ON = ${balloonCfg().enabled};
+    var BALLOON_DELAY = ${balloonCfg().delayMs};
+    if (!BALLOON_ON) return;
+    var KEY_LAST = 'xp-last-visit', KEY_SEEN = 'xp-balloon-seen';
+    var meta = document.querySelector('meta[name="xp-new-posts"]');
+    var dates = meta ? String(meta.getAttribute('content') || '').split(',').filter(Boolean) : [];
+    var nowIso = new Date().toISOString();
+    var last = '';
+    try { last = localStorage.getItem(KEY_LAST) || ''; } catch (e) {}
+    /* 先记账：无论这次是否真的弹、宽度够不够，本次都算「访问过」。 */
+    try { localStorage.setItem(KEY_LAST, nowIso); } catch (e) {}
+    if (!dates.length || !last || !(dates[0] > last)) return;
+    try { if (localStorage.getItem(KEY_SEEN) === dates[0]) return; } catch (e) {}
+    try { if (!window.matchMedia('(min-width: 901px)').matches) return; } catch (e) {}
+    var bal = document.getElementById('xpBalloon');
+    var txt = document.getElementById('xpBalloonText');
+    if (!bal || !txt) return;
+    var latest = dates[0];
+    var n = 0;
+    for (var i = 0; i < dates.length; i++) if (dates[i] > last) n++;
+    var timer = null, shown = false;
+    function markSeen() { try { localStorage.setItem(KEY_SEEN, latest); } catch (e) {} }
+    function hide() {
+      if (!shown) return;
+      shown = false;
+      bal.classList.remove('show');
+      clearTimeout(timer);
+      window.setTimeout(function () { bal.hidden = true; }, 260);   /* 等淡出走完再藏 */
+      markSeen();
+    }
+    function arm(ms) { clearTimeout(timer); timer = window.setTimeout(hide, ms); }
+    txt.textContent = '自你上次来访，多了 ' + n + ' 篇新文章。点击查看归档。';
+    window.setTimeout(function () {
+      bal.hidden = false;
+      window.requestAnimationFrame(function () { bal.classList.add('show'); });
+      shown = true;
+      markSeen();
+      arm(6000);
+    }, BALLOON_DELAY);
+    bal.addEventListener('mouseenter', function () { clearTimeout(timer); });
+    bal.addEventListener('mouseleave', function () { arm(2500); });
+    bal.addEventListener('click', function (e) {
+      var close = (e.target && e.target.closest) ? e.target.closest('.xp-balloon-close') : null;
+      if (close) { e.stopPropagation(); hide(); return; }
+      hide();
+      window.location.href = '/archives/';
+    });
+  })();
 
   // ========== 开始菜单 ==========
   var startBtn = document.getElementById('xpStartBtn');
@@ -493,6 +650,7 @@ return `
      两层开关：托盘静音按钮优先，其次 _config.yml 的 shutdown.sound（构建期注入）。 */
   var audioCtx = null;
   var SOUND_ON = ${shutdownText().sound};   /* _config.yml 的 shutdown.sound（构建期注入） */
+  var lastWinKind = '', lastWinAt = 0;      /* 窗口开合音的节流记账 */
   function beep(kind) {
     if (muted || !SOUND_ON) return;       /* 托盘静音或配置关了，都不出声 */
     try {
@@ -531,9 +689,34 @@ return `
           o.connect(g); g.connect(ctx.destination);
           o.start(s); o.stop(s + 0.24);
         });
+      } else if (kind === 'open' || kind === 'close') {
+        /* 窗口开合音（2026-11-08）：单音短促上/下滑，比错误音轻一个量级
+           （音量 0.08 vs 错误音的 0.13），不至于每次最小化都「咚」一下。
+           150ms 节流：连点最小化/还原不会连响成一串。 */
+        var nowAt = Date.now();
+        if (kind === lastWinKind && nowAt - lastWinAt < 150) return;
+        lastWinKind = kind; lastWinAt = nowAt;
+        var wo = ctx.createOscillator();
+        var wg = ctx.createGain();
+        wo.type = 'sine';
+        if (kind === 'open') {
+          wo.frequency.setValueAtTime(520, t);
+          wo.frequency.exponentialRampToValueAtTime(880, t + 0.07);
+        } else {
+          wo.frequency.setValueAtTime(660, t);
+          wo.frequency.exponentialRampToValueAtTime(330, t + 0.09);
+        }
+        wg.gain.setValueAtTime(0.0001, t);
+        wg.gain.exponentialRampToValueAtTime(0.08, t + 0.012);
+        wg.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+        wo.connect(wg); wg.connect(ctx.destination);
+        wo.start(t); wo.stop(t + 0.14);
       }
     } catch (e) { /* 音频不可用就算了，别把彩蛋搞挂 */ }
   }
+  /* 暴露给窗口动作脚本（xp-content.js 的最小化/还原/关闭）与任务栏窗口按钮。
+     静音与 SOUND_ON 两层门禁在 beep 内部，调用方不用关心。 */
+  window.xpBeep = beep;
 
   /* ========== 色散故障（两个"幕"共用，所以定义在这一层） ==========
      ⚠ 作用域教训：stopGlitch 最初定义在 shutdownSequence 内部，
@@ -727,10 +910,13 @@ hexo.extend.generator.register('xpjs_taskbar', () => {
   return [{ path: 'js/xp-taskbar.js', data: content }];
 });
 
-hexo.extend.filter.register('after_render:html', (str) => {
+/* 第二个参数 locals 是页面渲染上下文（Hexo 把 after_render:html 别名成
+   _after_html_render，调用处传的是 args: [locals]，见 dist/hexo/index.js）。
+   快速启动栏要靠它的 path 判断「当前是哪个栏目」，从而不重复显示当前页图标。 */
+hexo.extend.filter.register('after_render:html', (str, locals) => {
   if (!str || str.indexOf('</body>') < 0) return str;
   const ver = taskbarJsVer ? `?v=${taskbarJsVer}` : '';
-  return str.replace('</body>', taskbarHTML() + `\n<script src="/js/xp-taskbar.js${ver}" defer></script>\n</body>`);
+  return str.replace('</body>', taskbarHTML(locals && locals.path) + `\n<script src="/js/xp-taskbar.js${ver}" defer></script>\n</body>`);
 });
 
 /* ---------------------------------------------------------------- 图标标签（README 第 14 节） */

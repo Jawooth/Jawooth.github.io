@@ -69,15 +69,15 @@ layout: xp-page
 
 <!-- 创作中：2026-11-06 站主要求与其它窗口统一 —— 去掉了虚线外框、橙色标题栏
      与半透明，也去掉了内容里的「进行中」角标（标题已经写着「创作中」，
-     角标是同一句话的第二次说法）。现在它只是一扇普通窗口。 -->
+     角标是同一句话的第二次说法）。现在它只是一扇普通窗口。
+     内容由 {% xp_wip %} 生成（2026-11-08）：数据在 source/_data/works-wip.yml，
+     一条 = title / stage / percent；清单空着就显示原来的铅笔占位，
+     想公开进度时往那个 yml 里加条目即可，不用改这里。 -->
 <div class="works-item works-upcoming">
 <div class="xp-window">
 <%- include('./includes/xp-window-title', { title='创作中', icon='clock' }) %>
 <div class="xp-window-body">
-<div class="upcoming-content">
-<div class="upcoming-icon"><svg width="32" height="32" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-pencil"/></svg></div>
-<p>下一幅作品正在酝酿中，敬请期待……</p>
-</div>
+{% xp_wip %}
 </div>
 </div>
 </div>

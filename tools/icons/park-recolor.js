@@ -31,22 +31,17 @@ const TINT = {
   'icon-compass':     ['w', 'w'],      // 白色线条（m00789：与 chart 同为蓝底标题栏图标 → 整体白，emit WHITE_LINE 染白）
   'icon-search':      ['w', 'w'],      // 白色线条（m00789：蓝底标题栏用 → 整体白）
   'icon-clock':       ['y', 'r'],      // 黄钟红针（原蓝框 → 黄，蓝底区分）
-  'icon-image':       ['y', 'e'],      // 黄框绿山（原天蓝 → 黄）
   'icon-lock':        ['y', 'G'],      // 金锁（原银灰，蓝底更显）
   'icon-calendar':    ['r', 'w'],      // 红顶白面
   'icon-copy':        ['g', 'o'],      // 灰纸橙影（原蓝影 → 橙）
   'icon-warn':        ['y', 'r'],      // 黄底红叹号
   'icon-critical':    ['r', 'y'],      // 红框黄叹号
-  'icon-pin':         ['r', 'w'],      // 红图钉
   'icon-fallback':    ['G', 'w'],      // 灰问号
-  'icon-book':        ['o', 's'],      // 橙书米页
-  'icon-bulb':        ['y', 'w'],      // 黄灯白光
   'icon-notepad':     ['y', 'w'],      // 黄便签
   'icon-pencil':      ['o', 'y'],      // 橙杆黄芯
   'icon-palette':     ['y', 'r'],      // 调色板多彩点
   // 导航
   'nav-home':         ['r', 'b'],      // 红屋顶蓝门
-  'nav-guides':       ['o', 's'],      // 橙书
   'nav-archives':     ['e', 'w'],      // 绿箱白盖（m00604：与 post/palette 橙黄族区分）
   'nav-thanks':       ['r', 'o'],      // 红心橙芯
   'nav-folder':       ['y', 's'],      // 黄夹
@@ -65,9 +60,6 @@ const TINT = {
   'icon-media-next':  ['n', 'N'],
   'icon-media-list':  ['n', 'N'],
   'icon-media-link':  ['n', 'N'],
-  'icon-media-expand':['n', 'N'],
-  'icon-media-collapse': ['n', 'N'],
-  'icon-media-eye':   ['n', 'N'],
   'icon-media-dice':  ['n', 'N'],
   // 社交（2026-11-05 站主要求与播放器「相同颜色」：原本 b 浅蓝，改成与媒体组
   // 一致的站内 XP 深蓝 n/N。simple-icons 品牌组不读这张表，改色见 social-native.js）
@@ -97,9 +89,6 @@ const TINT = {
   'icon-gamepad':     ['c', 'G'],      // 天蓝壳；十字/圆键与外线同色 G（m00789）
   'icon-duck':        ['y', 'w'],      // 黄鸭（m00789：汁本计数器窗口标题）
   'icon-wrench':      ['g', 'o'],      // 浅银扳手橙钉（m00604：钉与壳区分度）
-  'icon-game-guide':  ['b', 'r'],      // 手柄红点
-  'icon-art-guide':   ['y', 'r'],      // 色卡多彩
-  'icon-tech-guide':  ['e', 'o'],      // 绿 cpu 橙芯
   'icon-menu':        ['G', 'w'],
   'icon-close':       ['G', 'w'],
   'icon-arrow-left':  ['b', 'w'],

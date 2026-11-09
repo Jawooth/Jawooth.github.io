@@ -2,23 +2,26 @@
   单个标签页（/tags/xxx/）
   ------------------------------------------------------------------
   与杂谈列表页共用卡片流与侧栏，只是标题与数据源不同。
+  2026-11-08：侧栏移到窗口外面，与文章页同一套结构。
 %><%- include('./includes/header') %>
 
-  <div class="content-container xp-shell">
-    <%- include('./includes/xp-window-title', { title: '标签 · ' + page.tag, h1: true }) %>
+  <div class="xp-shell-wrap">
+    <div class="content-container xp-shell">
+      <%- include('./includes/xp-window-title', { title: '标签 · ' + page.tag, h1: true }) %>
 
-    <div class="post-info">
-      <span><i class="icon icon-pricetags-outline"></i> 共 <%= page.posts ? page.posts.length : 0 %> 篇</span>
-      <a class="xp-chip" href="/tags/">全部标签</a>
-    </div>
-
-    <div class="xp-shell-body">
-      <div class="xp-shell-main">
-        <%- xp_post_cards(page.posts) %>
+      <div class="post-info">
+        <span><i class="icon icon-pricetags-outline"></i> 共 <%= page.posts ? page.posts.length : 0 %> 篇</span>
+        <a class="xp-chip" href="/tags/">全部标签</a>
       </div>
 
-      <%- include('./includes/xp-aside', { page: page, isPost: false }) %>
+      <div class="xp-shell-body">
+        <div class="xp-shell-main">
+          <%- xp_post_cards(page.posts) %>
+        </div>
+      </div>
     </div>
+
+    <%- include('./includes/xp-aside', { page: page, isPost: false }) %>
   </div>
 
 <%- include('./includes/footer') %>

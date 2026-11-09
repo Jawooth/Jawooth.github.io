@@ -28,7 +28,8 @@ const path = require('path');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const PORT_FILE = path.join(__dirname, '..', '..', '.edge-audit', 'port.txt');
+const AUDIT_DIR = path.join(__dirname, '..', '..', '.edge-audit');
+const PORT_FILE = path.join(AUDIT_DIR, 'port.txt');
 
 function readPort() {
   if (!fs.existsSync(PORT_FILE)) {
@@ -39,9 +40,76 @@ function readPort() {
   return p;
 }
 
+/* ---- 端口自愈（2026-11-09）--------------------------------------------
+ * 症状：审计脚本报「CDP 没连上（端口 9635）」，而 Edge 实际在 9864 上监听。
+ * 根因是 port.txt 这个**单点**：它是唯一真源，写失败或写了旧值，连的人就瞎。
+ * start-edge.ps1 那边已改成按真实监听端口回写，并额外在 profile 目录里留一份
+ * `cdp-port.txt`（那个目录是本次运行新建的，几乎不可能写失败）。
+ * 这里再加一层兜底：端口文件指的地方答不通，就自己去找。
+ * 顺序 = port.txt → 各 profile 里的 cdp-port.txt（新→旧）→ 扫 9600-9899。
+ * 只在正常路径失效时才走到后两步，代价可接受。 */
+
+function readPortQuiet(file) {
+  try {
+    const p = parseInt(fs.readFileSync(file, 'utf8').trim(), 10);
+    return p > 0 ? p : 0;
+  } catch (_) { return 0; }
+}
+
+async function answers(port) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 700);
+  try {
+    const r = await fetch(`http://127.0.0.1:${port}/json/version`, { signal: ctl.signal });
+    return r.ok;
+  } catch (_) {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function scanPorts(from, to, concurrency) {
+  const step = concurrency || 40;
+  for (let start = from; start <= to; start += step) {
+    const batch = [];
+    for (let p = start; p < start + step && p <= to; p++) batch.push(p);
+    const hits = await Promise.all(batch.map(async (p) => ((await answers(p)) ? p : 0)));
+    const found = hits.find((p) => p > 0);
+    if (found) return found;
+  }
+  return 0;
+}
+
+async function resolvePort() {
+  const cached = readPortQuiet(PORT_FILE);
+  if (cached && (await answers(cached))) return cached;
+
+  let dirs = [];
+  try {
+    dirs = fs.readdirSync(AUDIT_DIR, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name)
+      .sort()
+      .reverse();
+  } catch (_) { /* 目录不在就算了 */ }
+  for (const name of dirs) {
+    const p = readPortQuiet(path.join(AUDIT_DIR, name, 'cdp-port.txt'));
+    if (p && (await answers(p))) return p;
+  }
+
+  const p = await scanPorts(9600, 9899, 40);
+  if (p) {
+    try { fs.writeFileSync(PORT_FILE, String(p), 'ascii'); } catch (_) { /* 只影响下次启动速度 */ }
+    return p;
+  }
+  throw new Error('CDP 没连上：port.txt / profile 记录 / 9600-9899 扫描都没找到在跑的 Edge。' +
+    '先跑 tools/check/start-edge.ps1');
+}
+
 /** 连上已在跑的无头 Edge。 */
 async function attach(port) {
-  const p = port || readPort();
+  const p = port || await resolvePort();
   let target = null;
   for (let i = 0; i < 20; i++) {
     try {
@@ -128,4 +196,4 @@ async function shot(b, file, fullPage) {
   return file;
 }
 
-module.exports = { attach, goto, evaluate, viewport, shot, readPort, sleep };
+module.exports = { attach, goto, evaluate, viewport, shot, readPort, resolvePort, sleep };

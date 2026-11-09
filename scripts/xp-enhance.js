@@ -419,6 +419,61 @@ const LIKE_DRIVER = `
 hexo.extend.injector.register('body_end', '<script src="/js/xp-like.js" defer></script>', 'default');
 routeJs(hexo, '/js/xp-like.js', () => LIKE_DRIVER);
 
+/* ---------------------------------------------------------- 2b-2. 焦点环余辉 */
+/* 2026-11-08 站主要求：「选中某项后出现的框选效果（搜索框、深浅色切换等）
+   要能自己恢复，而不是只能点别处才恢复」。
+   现状：鼠标点按钮时浏览器一般不给 :focus-visible，但**文本输入框无论怎么聚焦
+   都匹配 :focus-visible**，于是搜索框点一下之后那圈蓝色虚线 + 光晕会一直挂着；
+   深浅色按钮在部分浏览器/部分时序下也会留环。读者看到的是一个"没结束的选中态"。
+
+   做法（只在指针交互后生效，键盘用户完全不受影响）：
+     · pointerdown 记下「这次是鼠标/触摸」；
+     · focusin 时如果是指针触发的，1.2s 后把环收掉 ——
+       按钮/链接直接 blur()（不改变任何外观），输入类只加 .xp-ring-dim 淡掉环、
+       **保持焦点**（否则读者在想输入什么时会被抢走光标）；
+     · 任何 keydown 立刻取消计时并去掉 .xp-ring-dim —— 键盘一动手，环就回来；
+     · focusout / 再点别处照旧清除。
+   计时 1.2s：短于一秒会显得"没选中"，长了又像卡住；1.2s 足够看清楚是哪个控件。 */
+const FOCUS_FADE_DRIVER = `
+(function () {
+  if (window.__XP_FOCUS_FADE__) return;
+  window.__XP_FOCUS_FADE__ = true;
+  var DELAY = 1200;
+  var byPointer = false;
+  var timer = null;
+  var dimmed = null;
+
+  function undim() {
+    if (dimmed) dimmed.classList.remove('xp-ring-dim');
+    dimmed = null;
+  }
+  function stop() { clearTimeout(timer); undim(); }
+
+  document.addEventListener('pointerdown', function () { byPointer = true; }, true);
+  document.addEventListener('keydown', function () { byPointer = false; stop(); }, true);
+  document.addEventListener('focusout', stop, true);
+
+  document.addEventListener('focusin', function (e) {
+    var el = e.target;
+    if (!el || !el.matches || el === document.body) return;
+    if (!byPointer) return;              /* 键盘 Tab 来的焦点：环要一直亮着 */
+    stop();
+    timer = setTimeout(function () {
+      if (el !== document.activeElement) return;
+      var tag = (el.tagName || '').toLowerCase();
+      if (el.isContentEditable || tag === 'input' || tag === 'textarea') {
+        el.classList.add('xp-ring-dim');
+        dimmed = el;                     /* 输入类：只淡环，不抢焦点 */
+      } else {
+        el.blur();
+      }
+    }, DELAY);
+  }, true);
+})();
+`;
+hexo.extend.injector.register('body_end', '<script src="/js/xp-focus.js" defer></script>', 'default');
+routeJs(hexo, '/js/xp-focus.js', () => FOCUS_FADE_DRIVER);
+
 /* ---------------------------------------------------------- 2c. 加密提示文字 */
 /* hexo-blog-encrypt 用 <label>（绝对定位 + 透明度动画）当**框内**占位文字，
    但它自带 padding: 8px 0，和本站把输入框固定成 30px 的规则冲突 ——

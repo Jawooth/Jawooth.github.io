@@ -378,6 +378,46 @@ function todoMini(limit) {
    待办清单现在只出现在杂谈页一处，显示全部条目并按 进行中 → 待做 → 已完成 排序。
 */
 
+/* 「创作中」窗口（2026-11-08）。数据在 source/_data/works-wip.yml，格式见该文件注释：
+     - title: 作品名（必填）  stage: 阶段说明（可选）  percent: 0-100（可选）
+   列表为空 / 缺文件 → 回落到原来的占位（铅笔 + 「正在酝酿中」）。
+   占位和真条目共用一扇窗口：有真进度才替换占位，绝不硬凑内容 ——
+   这个原则和 index.md「详细属性」窗那次翻车（拿无关链接填空）是同一条。 */
+function wipBlock() {
+  const raw = dataFile('works-wip');
+  const items = Array.isArray(raw)
+    ? raw.filter((x) => x && String(x.title || '').trim())
+    : [];
+  if (!items.length) {
+    return oneLine(
+      `<div class="upcoming-content">` +
+      `<div class="upcoming-icon"><svg width="32" height="32" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-pencil"/></svg></div>` +
+      `<p>下一幅作品正在酝酿中，敬请期待……</p>` +
+      `</div>`
+    );
+  }
+  const rows = items.map((x) => {
+    const title = esc(String(x.title).trim());
+    const stage = esc(String(x.stage || '').trim());
+    const pct = Math.max(0, Math.min(100, parseInt(x.percent, 10) || 0));
+    return (
+      `<li class="wip-row">` +
+      `<div class="wip-head"><span class="wip-title">${title}</span>` +
+      (stage ? `<span class="wip-stage">${stage}</span>` : '') +
+      (pct ? `<span class="wip-pct">${pct}%</span>` : '') +
+      `</div>` +
+      (pct
+        ? `<div class="wip-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"` +
+          ` aria-valuenow="${pct}" aria-label="${title} 完成度">` +
+          `<div class="wip-bar-fill" style="width:${pct}%"></div></div>`
+        : '') +
+      `</li>`
+    );
+  }).join('');
+  return oneLine(`<ul class="wip-list">${rows}</ul>`);
+}
+
+
 /* 小游戏 / 小工具卡片。只看某一组时会 'game' 成 'tool'， 026-10-14，    游戏与工具拆成两个独立页面，各自只显示自己那一组；不传就两组都出）。
 */
 /* 卡片的三个输出模式（2026-10-18，站主要求 PC 端两个窗口并排），      xp_apps game             → 小游戏卡片（旧写法，等价了 cards，      xp_apps cards tool       → 只有卡片：由模板自己包进左右两个窗口里      xp_apps pane  game     → 一整块「窗口 + 卡片区」的容器，                            游戏页左栏放 game、工具页左栏改 tool，                            两页右边各放自己的兄弟窗口。
@@ -1008,6 +1048,7 @@ function excerptOf(post, len) {
   return text.length > len ? text.slice(0, len) + '…' : text;
 }
 
+/* 字数徽标：卡片流与文章页 .post-info 共用。 */
 function wordChip(ctx, post) {
   try {
     const wc = hexo.extend.helper.get('wordcount');
@@ -1181,9 +1222,28 @@ routeJs(hexo, '/js/xp-win-actions.js', () => `
     var t = win.querySelector('.xp-window-title-text, .xp-window-title');
     return (t && t.textContent || '').trim() || '窗口';
   }
+  /* 页面级窗口判定（2026-11-08，随任务栏窗口按钮一起加）：
+     只有正文外壳（.content-container）和 404 弹窗（.xp-page-fullwidth 里那扇）
+     会在任务栏上留「窗口按钮」；首页便当格小窗、侧栏卡不参与 ——
+     最小化它们没有意义，还会把任务栏状态搅乱。 */
+  function isPageWin(win) {
+    return win.classList.contains('content-container') || !!win.closest('.xp-page-fullwidth');
+  }
+  /* 窗口状态 → 任务栏项：最小化/已关闭时摘掉 .active（读作「没激活」），
+     还原时加回。任务栏那一格的点击入口在 xp-taskbar.js 的 taskItemToggle()。 */
+  function syncPageWin(win) {
+    if (!isPageWin(win)) return;
+    var item = document.getElementById('xpTaskbarItem');
+    if (!item) return;
+    var gone = win.hasAttribute('data-xp-closed') || win.classList.contains('is-minimized');
+    item.classList.toggle('active', !gone);
+  }
+
   function closeWindow(win) {
     if (win.hasAttribute('data-xp-closed')) return;
     win.setAttribute('data-xp-closed', '1');
+    syncPageWin(win);
+    if (window.xpBeep) window.xpBeep('close');
     var chip = document.createElement('button');
     chip.type = 'button';
     chip.className = 'xp-restore-chip';
@@ -1197,6 +1257,8 @@ routeJs(hexo, '/js/xp-win-actions.js', () => `
     chip.addEventListener('click', function () {
       win.removeAttribute('data-xp-closed');
       chip.remove();
+      syncPageWin(win);
+      if (window.xpBeep) window.xpBeep('open');
     });
     restoreBar().appendChild(chip);
   }
@@ -1225,7 +1287,12 @@ routeJs(hexo, '/js/xp-win-actions.js', () => `
     var win = windowOf(btn);
     if (!win) return;
     var a = btn.getAttribute('data-action');
-    if (a === 'min') win.classList.toggle('is-minimized');
+    if (a === 'min') {
+      win.classList.toggle('is-minimized');
+      syncPageWin(win);
+      /* 窗口开合音（2026-11-08）：合成音、零文件；静音/配置门禁在 xpBeep 内部。 */
+      if (window.xpBeep) window.xpBeep(win.classList.contains('is-minimized') ? 'close' : 'open');
+    }
     else if (a === 'max') win.classList.toggle('is-maximized');
     else if (a === 'close') closeWindow(win);
   }
@@ -1245,6 +1312,7 @@ routeJs(hexo, '/js/xp-win-actions.js', () => `
 `);
 hexo.extend.helper.register('xp_window_actions', () =>
   '<script src="/js/xp-win-actions.js" defer></script>');
+
 hexo.extend.helper.register('xp_widget_browse', () => widget('浏览', oneLine(
   `<div class="quick-nav-grid">` +
   `<a class="nav-tile" href="/blog/"><span>全部文章</span></a>` +
@@ -1301,7 +1369,12 @@ function browseBarHtml(path) {
     return `<a class="xp-btn xp-btn-small" href="${url}"` +
       (isCur ? ' aria-current="page"' : '') + `>${name}</a>`;
   });
-  return oneLine(`<nav class="xp-browse-bar" aria-label="站内导航">${links.join('')}</nav>`);
+  /* 前面加一个「前往」标签：这排按钮原来是六个光按钮直接飘在壁纸上，没有容器
+     也没有说明，读起来像没做完。加一个引导词后它自己就说得清是干什么的
+     （2026-11-08 站主截图反馈「裸按钮」）。 */
+  return oneLine(
+    `<nav class="xp-browse-bar" aria-label="站内导航"><span class="xp-browse-label">前往</span>${links.join('')}</nav>`
+  );
 }
 
 hexo.extend.helper.register('xp_browse_bar', function () {
@@ -1332,24 +1405,16 @@ hexo.extend.helper.register('xp_widget_toc', function (content) {
 /* 「相关文章」helper（按同分类 / 同标签打分）已按站主要求删除：文章底部只留    上一篇 / 下一篇（按时间的相邻两篇，模板里直接用 page.prev / page.next 渲染）。    想要找回这段逻辑，看 git 历史即可。
 */
 
-/* 置顶标记：front matter 里 sticky 有值就在卡片标题右侧画一个「到顶」箭头。    纯静态字符串（无用户数据），颜色交给 CSS 的 .xp-pin 控制。
-*/
-const pinMark = () => (
-  '<span class="xp-pin" title="置顶" aria-label="置顶">' +
-  '<svg width="1.15em" height="1.15em" viewBox="0 0 16 16" aria-hidden="true" focusable="false">' +
-  '<use href="#icon-pin"/>' +
-  '</svg></span>'
-);
+/* 置顶 / 加密：文字徽标（2026-11-08 站主截图反馈后重做）。
+   旧做法是两枚 16px 的小图（IconPark 图钉 + 挂锁）：在 650px 宽的卡片里被
+   margin-left:auto 顶到最右端，离标题 500 多像素，孤零零一个红点/黄块，
+   既读不出含义也不像"属性"，读者得靠悬停才知道是什么。
+   现在改成标签式徽标「置顶」「加密」：紧跟标题文字，和 .xp-chip 同一套观感
+   （2px 圆角、1px 描边、--fs-note 字号），一眼能读；颜色仍借用状态色令牌，
+   深色模式自动跟着走，不需要第二套规则的硬编码色值。 */
+const pinMark = () => '<span class="xp-mark xp-mark-pin" title="置顶">置顶</span>';
 
-/* 加密标记：front matter 里写了 password 的文章，在标题右侧画一个锁。    和置顶箭头同一套做法（点阵图案 + 交给 CSS 定位），
-   两个都出现时并排显示（见 .xp-pin/.xp-lock 的 margin）。
-*/
-const lockMark = () => (
-  '<span class="xp-lock" title="需要密码" aria-label="需要密码">' +
-  '<svg width="1.15em" height="1.15em" viewBox="0 0 16 16" aria-hidden="true" focusable="false">' +
-  '<use href="#icon-lock"/>' +
-  '</svg></span>'
-);
+const lockMark = () => '<span class="xp-mark xp-mark-lock" title="需要密码">加密</span>';
 
 /* 一篇文章是否加密（hexo-blog-encrypt 认的就是 front matter 的 password，
 */
@@ -1464,7 +1529,9 @@ function likeKey(post) {
 
 hexo.extend.helper.register('xp_like', function (post) { return likeBlock(post); });
 
-/* 文章卡片流（杂谈列表页 / 标签页共用） */
+/* 文章卡片流（杂谈列表页 / 标签页共用）：封面 + 标题 + 两行摘要 + 徽标。
+   标题与置顶/加密徽标放在同一个 flex 行里：标题文字进 .xp-post-card-text，
+   徽标紧跟其后（不再用 margin-left:auto 顶到卡片最右端）。 */
 hexo.extend.helper.register('xp_post_cards', function (posts) {
   const list = q2a(posts);
   if (!list.length) return '<p class="xp-empty">这里还没有文章</p>';
@@ -1474,7 +1541,7 @@ hexo.extend.helper.register('xp_post_cards', function (posts) {
       `<a class="xp-post-card" href="${href(p.path)}">` +
       (cover ? `<span class="xp-post-card-cover"><img src="${esc(cover)}" alt="${esc(p.title)}" loading="lazy" decoding="async" width="480" height="320"></span>` : '') +
       `<span class="xp-post-card-body">` +
-      `<h2 class="xp-post-card-title">${esc(p.title)}${lockMarkIf(p)}${p.sticky ? pinMark() : ''}</h2>` +
+      `<h2 class="xp-post-card-title"><span class="xp-post-card-text">${esc(p.title)}</span>${p.sticky ? pinMark() : ''}${lockMarkIf(p)}</h2>` +
       `<span class="xp-post-card-excerpt">${esc(excerptOf(p, 96))}</span>` +
       `<span class="xp-post-card-meta">` +
       `<span class="xp-chip">${fmtDate(p)}</span>` +
@@ -1776,10 +1843,13 @@ function relatedPosts(page, limit) {
 
   const items = scored.slice(0, n).map((it) => {
     const p = it.post;
-    /* 加密文章给个锁提示，别让读者点进去才发现要密码 */
+    /* 加密文章给个锁提示，别让读者点进去才发现要密码。
+       ★ 2026-11-08：原来这里用 sprite 里的小金锁（#icon-lock），是列表页那套
+         旧图标；同一批改造里「置顶/加密」已经统一成 .xp-mark 文字徽标，
+         站主截图指出此处仍是旧图 —— 换成同一枚徽标，全站加密标记只有一种长相。
+         徽标放在链接**内部**：点标题和点徽标是同一个动作，不用把点击区切成两块。 */
     const lock = p.password
-      ? '<span class="post-related-lock" title="需要密码" aria-label="需要密码">' +
-        '<svg width="1em" height="1em" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><use href="#icon-lock"></use></svg></span>'
+      ? '<span class="xp-mark xp-mark-lock" title="需要密码">加密</span>'
       : '';
     /* ⚠ 这里不能用模板的 date() 辅助函数：Hexo 把 date 注入 EJS 的 locals，
        但 scripts/ 下的 IIFE 作用域里根本没有它（本文件自己只有 href/esc/json/
@@ -1839,6 +1909,9 @@ registerTag('xp_apps', (args) => {
   return appsCards(a[0]);
 });
 registerTag('xp_work_gallery', () => workGallery());
+/* {% xp_wip %} —— 作品页「创作中」窗口的内容（source/_data/works-wip.yml）。
+   空列表时输出原占位，所以模板里不需要写两套。 */
+registerTag('xp_wip', () => wipBlock());
 
 /* 文章页标题栏右侧的装饰按钮（`_ ▣ ×`）——模板里用 xp_bullet() 取。    （这里原来还注册过一一 xp_todo_mini：待办窗口改用 index.ejs 直接谢 xp_widget_todo()
      之后它就没有调用方了，已删。） */

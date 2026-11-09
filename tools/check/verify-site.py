@@ -865,7 +865,8 @@ else:
     FS_LITERAL_OK = {
         "12px",   # .post-info .icon：跟正文 16px 里的图标对齐，是图标不是文字
         "17px",   # 个人面板正文（@container 里那套 21/22/26 之一，随容器缩放）
-        "20px",   # .xp-duck-count 的 .huge 档（鸭子计数的装饰数字）
+        "18px",   # .xp-window-title.is-page-title 的 ≤640px 档（页面标题窄屏回 18px，桌面 20px 也在表外下面登记）
+        "20px",   # .xp-duck-count 的 .huge 档（鸭子计数的装饰数字）；2026-11-08 起也是页面级标题栏（.is-page-title）的桌面字号
         "21px", "22px", "24px", "26px",   # 个人面板标题、统计数字、鸭子计数分档
         "40px", "44px", "52px",           # 鸭子计数与 404 图标的展示字号
         "0", "1em", "0.8em", "inherit", "revert",

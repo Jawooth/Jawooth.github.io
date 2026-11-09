@@ -41,8 +41,6 @@ function stripFill(body) {
 const FILL_CLOSED = new Set([
   'icon-pencil',      // 笔杆
   'icon-tag',         // 旗形签
-  'icon-image',       // 照片外框
-  'nav-guides',       // 摊开的书页×2
   'icon-clipboard',   // 板身（无 Z 的开放轮廓，特判注入）
 ]);
 /* clipboard 板身识别串（d 固定不变，只匹配前缀） */
@@ -154,9 +152,8 @@ for (const id of order) {
   }
   out[id] = tintBodyless(body, main);
 }
-/* 特例覆盖：开始徽标（四色方块）与绘画（彩色调色盘）为自绘 */
+/* 特例覆盖：开始徽标（四色方块）为自绘 */
 out['tray-start'] = START_LOGO;
-out['icon-art-guide'] = PALETTE_DISH;
 
 /* 兔子站标（用户 m02795：withicons:rabbit-solid 剪影——去掉五官子路径，
    纯色朱红 #E54E1F 填充。24 空间单 path → scale(2) 到 48，居中微调 translate。 */
@@ -165,7 +162,7 @@ out['icon-art-guide'] = PALETTE_DISH;
   out['icon-user'] = `<g transform="scale(2)"><path fill="#E54E1F" fill-rule="evenodd" d="${D_MAIN}"/></g>`;
 }
 
-/* 调色板卡片（用户 m02437：「绘画」瓦片图标要像彩色调色盘）——与 icon-art-guide 同款自绘调色盘 */
+/* 调色板卡片（用户 m02437：「绘画」瓦片图标要像彩色调色盘）——复用上面那套自绘调色盘 */
 out['icon-palette'] = PALETTE_DISH;
 
 /* 自绘扳手（用户 m00710：IconPark 'tool' 源是单 path，辅色无处落色 → 自绘

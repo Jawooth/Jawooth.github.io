@@ -3,34 +3,37 @@
   ------------------------------------------------------------------
   /archives/、/archives/2026/、/categories/xxx/ 都走这个模板。
   时间线由 includes/xp-timeline.ejs 渲染。
+  2026-11-08：侧栏移到窗口外面，与文章页同一套结构。
 %><%- include('./includes/header') %>
 
-  <div class="content-container xp-shell">
-    <%
-      /* 三种归档入口共用一个模板，标题文本只有这一处不同。
-         动态部分（category名）自己转义后再拼，因为要走 titleHtml 通道。 */
-      const esc = (s) => String(s == null ? '' : s)
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-      let archiveTitle;
-      if (page.category) { archiveTitle = '分类 · ' + esc(page.category); }
-      else if (page.year && page.month) { archiveTitle = '归档 · ' + page.year + ' 年 ' + page.month + ' 月'; }
-      else if (page.year) { archiveTitle = '归档 · ' + page.year + ' 年'; }
-      else { archiveTitle = '归档'; }
-    %>
-    <%- include('./includes/xp-window-title', { titleHtml: archiveTitle, h1: true }) %>
+  <div class="xp-shell-wrap">
+    <div class="content-container xp-shell">
+      <%
+        /* 三种归档入口共用一个模板，标题文本只有这一处不同。
+           动态部分（category名）自己转义后再拼，因为要走 titleHtml 通道。 */
+        const esc = (s) => String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        let archiveTitle;
+        if (page.category) { archiveTitle = '分类 · ' + esc(page.category); }
+        else if (page.year && page.month) { archiveTitle = '归档 · ' + page.year + ' 年 ' + page.month + ' 月'; }
+        else if (page.year) { archiveTitle = '归档 · ' + page.year + ' 年'; }
+        else { archiveTitle = '归档'; }
+      %>
+      <%- include('./includes/xp-window-title', { titleHtml: archiveTitle, h1: true }) %>
 
-    <div class="post-info">
-      <span><i class="icon icon-calendar-outline"></i> 共 <%= page.posts ? page.posts.length : 0 %> 篇</span>
-    </div>
-
-    <div class="xp-shell-body">
-      <div class="xp-shell-main">
-        <%- include('./includes/xp-timeline', { page: page }) %>
+      <div class="post-info">
+        <span><i class="icon icon-calendar-outline"></i> 共 <%= page.posts ? page.posts.length : 0 %> 篇</span>
       </div>
 
-      <%- include('./includes/xp-aside', { page: page, isPost: false }) %>
+      <div class="xp-shell-body">
+        <div class="xp-shell-main">
+          <%- include('./includes/xp-timeline', { page: page }) %>
+        </div>
+      </div>
     </div>
+
+    <%- include('./includes/xp-aside', { page: page, isPost: false }) %>
   </div>
 
 <%- include('./includes/footer') %>
