@@ -224,8 +224,8 @@
      改 .xp-bento 的行高/行距时这里要跟着改（首页 <style> 里有同名注释）。 */
   --bubble-bento-max: 210px;
 
-  /* 站标（像素兔子，上红下黄渐变）—— 与浏览器标签页那个 favicon 是同一个图形。
-     由 tools/images/make-favicon.py 生成 source/images/site-mark.svg，
+  /* 站标（正脸兔 icon-user）—— 与浏览器标签页那个 favicon 是同一个图形。
+     由 tools/icons/emit-favicon.js 生成 source/images/site-mark.svg，
      这里只在「空状态」里当装饰用（见 .xp-empty）。 */
   --site-mark: url("/images/site-mark.svg");
   --mark-size: 28px;
@@ -464,7 +464,7 @@ textarea.xp-ring-dim:focus-visible {
 }
 
 /* 空状态（内容未上线时的诚实表达，替代假装可点的 href="#"）
-   + 站标：像素兔子（与 favicon 同一个图形，透明 SVG，见 tools/images/make-favicon.py）。
+   + 站标：正脸兔（与 favicon 同一个图形，透明 SVG，见 tools/icons/emit-favicon.js）。
    站标只在「这里真的什么都没有」时出现 —— 有内容时它不抢戏。
    ⚠ .xp-empty 自己没有 background，这里给它加的 background-image 不会被覆盖；
       若以后给 .xp-empty 补背景色，要写成 background-color 才不冲突。
@@ -3788,6 +3788,8 @@ html.xp-glitching::after {
   .bento-stats    { order: 7; }
   .bento-nav      { order: 8; }
   .bento-links    { order: 9; }
+  /* 单列堆叠没有同行邻窗，标签云随便长（页面变长而已）—— 桌面端那份 261px
+     封顶包在 min-width:641 里（见 .bento-tags 注释），这里天然不生效，无需覆盖。 */
   /* ★ 2026-10-18：轨道从 12 栏改成单栏后，卡里的窗口如果还带着
      「配平后的 100% 宽度」，就会按旧的计算宽度溢出到屏幕右侧（390px 实测可见
      卡片右边被切断）。这里把宽度交还给 flex 的 stretch。 */
@@ -4148,12 +4150,29 @@ pre *, code * {
 .bento-music   { grid-column: 10 / 13; grid-row: span 6; }
 .bento-recent  { grid-column: 1 / 10;  grid-row: span 2; }
 .bento-articles{ grid-column: 1 / 4;   grid-row: span 2; }
-/* 标签云窗：**高度随内容**（2026-11-08 第八轮，站主要求回滚）。
-   第七轮为了消掉同行 104px 的凹口，把它改成撑满横带、窗内用行距和页脚分掉富余；
-   站主看后否掉了这一版 —— 标签少的时候窗里行与行之间空得太开，反而比窗外留白
-   更扎眼。现在回到 align-self:start：窗高跟着药丸长，多出来的高度留在窗外（桌面）。
-   ⚠ 别再为了"三窗底边齐平"把它拉满：行距被撑开是更显眼的毛病。 */
+/* 标签云窗：**高度随内容，但封顶**（2026-11-09 方案 A，站主拍板）。
+   历史教训（2026-11-08 第八轮，站主要求回滚）：第七轮为了消掉同行 104px 的凹口，
+   把它改成撑满横带、窗内用行距和页脚分掉富余；站主看后否掉了 —— 标签少的
+   时候窗里行与行之间空得太开，反而比窗外留白更扎眼。所以窗高仍然跟着药丸长，
+   ⚠ 别再为了"三窗底边齐平"把它拉满：行距被撑开是更显眼的毛病。
+   封顶解决的是另一个问题（2026-11-09 实测）：标签云跨的两条网格行由邻窗内容
+   （最新文章 5 条 / 小站数据 5 行）定高，1280/1440/1600 三档实测都稳定 261px；
+   药丸超过约 13 个后云窗越过 261 → 两条行被撑高 → 邻窗（默认 stretch）跟着
+   长高、窗内出现空带（16 个药丸实测 304px，28 个 533px）。封顶后：13 个以内
+   与原先像素级一致（max-height 不碰更矮的内容）；超出后邻窗一个像素不动，
+   药丸在窗内滚（XP 资源管理器的原生行为），全量标签另有 /tags/ 总页兜底。
+   ★ 261 是「最新文章 / 小站数据」的内容高，改那两块（条数、行距）时要跟着核。
+   ≤640 单列堆叠不存在拉伸，那边放开封顶。 */
 .bento-tags    { grid-column: 4 / 7;   grid-row: span 2; align-self: start; }
+/* .xp-window 本就是 flex 列（:506），窗体 flex:1 —— 补 min-height:0 才压得进
+   max-height（flex 子项默认 min-height:auto），滚动条出在窗体里、标题栏不动。
+   ⚠ 必须包在 min-width 里而不是写成基础规则：本节在文件后部（~4160 行），
+   源码顺序会压过前面 ≤640 块里的任何覆盖 —— 写成基础规则会让单列也被封顶
+   （390px 实测复现过）。 */
+@media (min-width: 641px) {
+  .bento-tags .xp-window      { max-height: 261px; }
+  .bento-tags .xp-window-body { min-height: 0; overflow-y: auto; }
+}
 .bento-stats   { grid-column: 7 / 10;  grid-row: span 2; }
 /* 带 4（2026-11-08 站主选「再平衡 + 露桌面」方案）：两窗不再按内容收缩得太碎。
    2026-11-08 第七轮修订：横带高度由通栏（搜索/关于/致谢，221px）决定，
