@@ -150,9 +150,10 @@ for rel in ["works/index.html", "games/index.html", "guides/index.html"]:
     if 'class="post-detail"' in s or 'class="post-content"' in s:
         fail("%s 出现了文章结构，说明 layout 不是 xp-page" % rel)
 
-# 单栏页的页面内出口（2026-11-08，README 14.1 ②）：这五页没有侧栏、没有「浏览」卡，
+# 单栏页的页面内出口（2026-11-08，README 14.1 ②）：这几页没有侧栏、没有「浏览」卡，
 # xp_browse_bar 是它们唯一的页面内导航。丢了的话访客看完只能靠任务栏的开始菜单。
-for rel in ["works/index.html", "tags/index.html", "categories/index.html",
+# 2026-11-09：/categories/ 总页删除（README 14.3），从这份名单里去掉。
+for rel in ["works/index.html", "tags/index.html",
             "games/index.html", "thanks/index.html"]:
     s = read(rel)
     if not s:
@@ -160,7 +161,7 @@ for rel in ["works/index.html", "tags/index.html", "categories/index.html",
     if 'class="xp-browse-bar"' not in s:
         fail("%s 缺少站内导航条 xp-browse-bar" % rel)
     elif 'aria-current="page"' not in s and rel != "thanks/index.html":
-        # /thanks/ 不在导航条目里（它不是分区），允许没有当前项；其余四页必须有
+        # /thanks/ 不在导航条目里（它不是分区），允许没有当前项；其余三页必须有
         fail("%s 的导航条没有标当前页（aria-current）" % rel)
 
 # /todo/ 页已按站主要求删除（待办清单只保留在杂谈页一处）
@@ -229,12 +230,17 @@ if "xp-timeline-year" not in arc:
 if 'class="xp-aside"' not in arc:
     fail("归档页缺少侧栏")
 
-for rel in ["tags/index.html", "categories/index.html"]:
+for rel in ["tags/index.html"]:
     s = read(rel)
     if not s:
         fail("缺少索引页：%s" % rel)
     elif "xp-index-item" not in s:
         fail("%s 没有渲染索引条目" % rel)
+
+# 反向断言：/categories/ 总页 2026-11-09 删除（README 14.3）。它最容易「复活」的方式
+# 不是有人手写回来，而是 public/ 里留了上次构建的残骸 —— Hexo 不会删掉不再生成的路由。
+if os.path.exists(os.path.join(ROOT, "public", "categories", "index.html")):
+    fail("产物里又出现了 /categories/ 总页（已删除，README 14.3）—— 先 hexo clean 再构建")
 
 # 作品页：瀑布流画廊（栏目 / 筛选 / 卡片只含 封面/标题/简介/标签，点卡片直接进详情页）
 # 2026-10-18 瀑布流改版：时间轴分期、data-work、works-bodies.json 已随「就地展开全文」下线。

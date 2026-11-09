@@ -151,12 +151,9 @@ function allTags() {
     .map((x) => x.t);
 }
 
-function allCategories() {
-  /* 同上：加一个确定的排序，保证每次构建结果一自 */
-  return q2a(hexo.database.model('Category').find({}, { lean: false }))
-    .filter((c) => c.length)
-    .sort((a, b) => (b.length - a.length) || String(a.name).localeCompare(String(b.name), 'zh'));
-}
+/* allCategories() 2026-11-09 删除：唯一调用方是 /categories/ 总页与首页「分类」
+   统计行，两者一起撤掉了。分类数据本身还在（front-matter 的 categories 不动），
+   取名字走下面这个 catsOf。重新需要「全部分类」列表时再写回来。 */
 
 const catsOf = (post) => q2a(post.categories).map((c) => c.name);
 const tagsOf = (post) => q2a(post.tags).map((t) => t.name);
@@ -208,7 +205,6 @@ function num(key) {
        不含作品（作品有自己的作品页），所以这里要跟列表一样排掉作品。 */
     case 'essays': return essayPosts().length;
     case 'tags': return allTags().length;
-    case 'categories': return allCategories().length;
     case 'works': return workPosts().length;
     case 'workcats': return workCategories().length;
     case 'months': return new Set(allPosts().map((p) => p.date.format('YYYY-MM'))).size;
@@ -258,10 +254,12 @@ function statRows() {
     { cls: 'done', label: '文字', key: 'essays', href: '/blog/' },
     { cls: 'todo', label: '待办', key: 'todo_todo', href: '/blog/#xp-todo' },
     /* 2026-11-05 站主「小站数据这块有点空」：原来只有三行，261px 高的卡片里
-       只用了 87px，下面 130px 全是空白。补三行把同样的口径铺满 ——
-       标签 / 分类 / 归档都是站内已有的索引页，点进去都有东西，不是凑数。 */
+       只用了 87px，下面 130px 全是空白。补两行把同样的口径铺满 ——
+       标签 / 归档都是站内已有的索引页，点进去都有东西，不是凑数。
+       2026-11-09：分类那一行撤掉，/categories/ 总页同时删除（见 README 14.3）——
+       分类轴与分区重复，总页 5 行全是别的页面已有的列表。分类**子页**还在，
+       文章页 meta 里的「作品 › 角色设计」照旧可点，删的只是那个索引入口。 */
     { cls: 'info', label: '标签', key: 'tags', href: '/tags/' },
-    { cls: 'info', label: '分类', key: 'categories', href: '/categories/' },
     { cls: 'info', label: '归档', key: 'months', href: '/archives/' }
   ];
   return oneLine(rows.map((r) => (
@@ -1423,7 +1421,6 @@ hexo.extend.helper.register('xp_widget_browse', () => widget('浏览', oneLine(
   `<a class="nav-tile" href="/blog/"><span>全部文章</span></a>` +
   `<a class="nav-tile" href="/archives/"><span>归档</span></a>` +
   `<a class="nav-tile" href="/tags/"><span>标签</span></a>` +
-  `<a class="nav-tile" href="/categories/"><span>分类</span></a>` +
   `<a class="nav-tile" href="/works/"><span>作品</span></a>` +
   `</div>`
 )));
@@ -1438,7 +1435,7 @@ hexo.extend.helper.register('xp_widget_browse', () => widget('浏览', oneLine(
    · 为什么不做一条「可见的顶部导航」：XP 的 chrome 就是任务栏，顶部导航条是这套
      视觉隐喻里不存在的东西（主题原有那套隐藏顶栏 11-03 才随瘦身删掉，别再请回来）。
    所以补的是「页面内的出口」，不是「第二条主导航」：条目跟任务栏菜单同序
-   （首页/绘画/文字/游戏/归档），末尾补两个索引页（标签/分类）。
+   （首页/绘画/文字/游戏/归档），末尾补一个索引页（标签）。
 
    当前页用 aria-current="page" 标出来而不是藏掉 —— 藏掉的话「我在哪」就没了；
    这条链在五个页面上的位置固定，一页少一项反而像漏渲染。 */
@@ -1446,7 +1443,9 @@ hexo.extend.helper.register('xp_widget_browse', () => widget('浏览', oneLine(
 /* 条目**与开始菜单同源**（_config.minimalism.yml 的 menu）：菜单加减项，这条自动跟，
    不会出现「开始菜单有了、导航条没有」的两张皮。menu 读取必须发生在渲染时（函数，
    不能是模块加载期的常量）—— 那时主题配置才合并好，同 xp-taskbar.js 的 themeMenu()。
-   末尾补两个菜单里没有的索引页（标签/分类），站内找东西常用。 */
+   末尾补一个菜单里没有的索引页（标签），站内找东西常用。
+   2026-11-09：分类那一条随 /categories/ 总页一起撤了（分类轴与分区重复，
+   见 README 14.3）；分类子页仍可由文章 meta 进入，这里不再单列。 */
 function browseItems() {
   const menu = (hexo.theme.config && hexo.theme.config.menu) || {};
   const items = Object.keys(menu)
@@ -1456,7 +1455,7 @@ function browseItems() {
       const url = String(it.url);
       return [url.endsWith('/') || url.includes('.') ? url : url + '/', String(it.name)];
     });
-  return items.concat([['/tags/', '标签'], ['/categories/', '分类']]);
+  return items.concat([['/tags/', '标签']]);
 }
 
 /* 路由 path（'works/index.html'）→ 目录段（'/works/'）。首页没有目录段，回 '/'。
@@ -1659,7 +1658,10 @@ hexo.extend.helper.register('xp_post_cards', function (posts) {
   return oneLine(`<div class="xp-card-list">${cards.join('')}</div>`);
 });
 
-/* 标签 / 分类索引页（同时注册成 helper 一 markdown 标签，两处复用同一份实现）。    两类页面结构相同，只差数据源（allTags / allCategories），抽成一个函数。
+/* 标签索引页（同时注册成 helper 与 markdown 标签）。
+   2026-11-09：分类索引撤了（/categories/ 总页删除，见 README 14.3），
+   indexGridHtml 只剩标签一个调用者；countOf 参数留着，将来加别的索引页
+   不必再改签名。
 */
 function indexGridHtml(items, emptyText, countOf) {
   if (!items.length) return `<p class="xp-empty">${emptyText}</p>`;
@@ -1676,16 +1678,8 @@ function tagIndexHtml() {
   return indexGridHtml(allTags(), '还没有标签', tagPublicCount);
 }
 
-function categoryIndexHtml() {
-  /* allCategories 已按「篇数降度 + 名字」排好，这里保持旧的纯篇数降序语也 */
-  const cats = allCategories().slice().sort((a, b) => b.length - a.length);
-  return indexGridHtml(cats, '还没有分类');
-}
-
 hexo.extend.helper.register('xp_tag_index', () => tagIndexHtml());
-hexo.extend.helper.register('xp_category_index', () => categoryIndexHtml());
 registerTag('xp_tag_index', () => tagIndexHtml());
-registerTag('xp_category_index', () => categoryIndexHtml());
 
 /* ---------------------------------------------------------------- 身份信息（profile.yml，
 */

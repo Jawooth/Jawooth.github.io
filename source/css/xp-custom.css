@@ -1298,7 +1298,7 @@ html.dark .mp4-progress-bar { background: #b8b8c0; border-color: #222; }
 
      · .is-card  首页便当格 .bento-music、列表页/文章页侧栏首卡 —— 竖排
                  （品牌条 / 深色屏（封面+歌名）/ 进度 / 按钮）
-     · .is-bar   单栏页（/tags/ /categories/ /thanks/ /404）底部一条 —— 横排
+     · .is-bar   单栏页（/tags/ /thanks/ /404）底部一条 —— 横排
 
    随之取消的四套交互：拖动（2026-11-02 已取消）、隐藏、折叠、调节大小。
    所以这里没有 position:fixed、没有 z-index，也没有 .mp4-collapsed /
@@ -1856,6 +1856,11 @@ html.dark .article-link:hover .article-title { color: #9cc2ff; }
    下面留 70 多 px 空白。让 grid 撑满 body 剩余高度、行高按 1fr 平分 ——
    磁贴自己变大填满，而不是在底下留一条空带。 */
 .quick-nav-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 8px; flex: 1 1 auto; }
+/* 侧栏「浏览」卡：默认 3 列在这里排不齐。2026-11-09 之前是 5 块瓦片（3+2，右下空一格），
+   分类那一块随 /categories/ 总页一起撤掉后变 4 块 —— 3 列会排成 3+1，右边空两格，
+   比原来更难看。侧栏宽度放 2 列正合适（瓦片 87px → 134px，「全部文章」也放得下），
+   4 块正好 2×2，不留空。首页「快速导航」另有 .bento-nav 的 2 列覆盖，互不影响。 */
+.xp-aside .quick-nav-grid { grid-template-columns: repeat(2, 1fr); }
 .nav-tile {
   display: flex; flex-direction: column; align-items: center; gap: 3px;
   padding: 10px 4px;
@@ -3033,7 +3038,7 @@ html.dark .xp-toc a.current { color: var(--link); border-left-color: var(--link)
 /* 标签 / 分类索引页容器 */
 .xp-index-page { max-width: 900px; margin: 0 auto; }
 
-/* 单栏页（/tags/、/categories/、/thanks/、404）底部的播放器条。
+/* 单栏页（/tags/、/thanks/、404）底部的播放器条。
    这些页既没有侧栏也没有便当格，播放器只能排在内容之后；
    宽度对齐 .xp-index-page（900px），与上面最后一个窗口留 18px。
    /thanks/ 与 404 是 xp-page-fullwidth（1440px 容器），这条会居中回 900px，
@@ -3042,7 +3047,7 @@ html.dark .xp-toc a.current { color: var(--link); border-left-color: var(--link)
 .xp-page-player:last-child { margin-bottom: 0; }
 /* ★ 2026-11-05 站主「/works/ 这个播放器有点奇怪，能和其他地方统一吗」：
    原来写死 max-width:900px 居中，于是：
-   · /tags/ /categories/（内容列 .xp-index-page 本来就是 900px）⇒ 播放器贴边，看着正常；
+   · /tags/（内容列 .xp-index-page 本来就是 900px）⇒ 播放器贴边，看着正常；
    · /works/ /games/ /thanks/ 404（.xp-page-fullwidth，内容 1363px）⇒ 播放器缩成一条
      900px 的窄条飘在通栏卡片下面，左右各空 230px，和上面那排边缘完全不对齐 ——
      这就是「奇怪」的来源。
@@ -3119,7 +3124,7 @@ html.dark .xp-toc a.current { color: var(--link); border-left-color: var(--link)
   .post-nav-spacer { display: none; }
 }
 
-/* 索引页（/tags/ 与 /categories/）*/
+/* 索引页（/tags/）。/categories/ 总页 2026-11-09 删除，见 README 14.3 */
 .xp-index-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .xp-index-item {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
