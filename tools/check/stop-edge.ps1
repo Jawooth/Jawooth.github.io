@@ -29,15 +29,18 @@ if ($procs) {
   Write-Output "no audit edge running"
 }
 
-# Reclaim disk. Every audit run gets a fresh profile (~500 MB) under
+# Reclaim disk. Every audit run gets a fresh profile (~250-500 MB) under
 # .edge-audit\, and nothing used to delete them -- the folder had grown to
-# 72 dirs / 13 GB by 2026-11-08. Keep the 3 newest, drop the rest.
+# 72 dirs / 13 GB by 2026-11-08. Keep only the newest one, drop the rest
+# (was 3 until 2026-11-09: three idle profiles still cost ~500 MB and nothing
+# ever reads an old profile -- cdp.js only needs the port file of the run that
+# is starting).
 # Deliberately here and not in start-edge.ps1: at this point no Edge holds these
 # directories, and starting an audit stays fast. Locked leftovers are skipped.
 $auditRoot = Join-Path $root '.edge-audit'
 $prune = Get-ChildItem $auditRoot -Directory -ErrorAction SilentlyContinue |
   Sort-Object Name -Descending |
-  Select-Object -Skip 3
+  Select-Object -Skip 1
 foreach ($d in $prune) {
   Remove-Item $d.FullName -Recurse -Force -ErrorAction SilentlyContinue
 }
