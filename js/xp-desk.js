@@ -22,7 +22,7 @@
     layer.className = 'xp-boot';
     layer.setAttribute('aria-hidden', 'true');
     layer.innerHTML =
-      '<p class="xp-boot-title">' + "我的小站" + '</p>' +
+      '<p class="xp-boot-title">' + "Jawoo" + '</p>' +
       '<p class="xp-boot-sub">正在启动… 点一下跳过</p>' +
       '<div class="xp-boot-bar"><i></i><i></i><i></i></div>';
     document.body.appendChild(layer);

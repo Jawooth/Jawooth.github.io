@@ -144,4 +144,8 @@
     document.addEventListener(ev, reset, { passive: true });
   });
   reset();
+
+  /* 关机面板的「待机」直接调这里（2026-12-17）：show() 原本只在闲置计时到点时
+     从内部 fire() 调用。vme50 / 点关机都不经过闲置逻辑，需要显式入口。 */
+  window.XP_SCREENSAVER_SHOW = show;
 })();

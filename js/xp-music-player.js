@@ -9,7 +9,7 @@
   var S = 'xp_music_state_v1';        /* 主状态：index/progress/playing/order */
   var SS = S + '_s';                  /* 老版本的大小档位键，仅用于清理，不再读写 */
   /* ---- 顺序 / 随机播放（2026-10-21 改造，设计说明见 initPlayer 顶部） ---- */
-  var mode = 'random';        /* random = 每轮重洗 · list = 按 yml 原始顺序 */
+  var mode = 'random';        /* random = 每轮重洗 · order = 按 yml 原始顺序 · one = 单曲循环 */
   var randKeys = [];          /* 随机档的排列（曲目键数组） */
   var origKeys = [];          /* yml 原始顺序（曲目键数组） */
   var failed = {};            /* 本次会话里加载失败的曲目键 —— 自动跳歌时跳过 */
@@ -243,6 +243,10 @@
     if (!box) return;
     var cells = box.children;
     var pre = cur < 0;
+    /* 横条形态只显示当前这一句（.mp4-screen-h .mp4-lyric:not(.is-cur){display:none}）。
+       前奏时一个 is-cur 都没有 ⇒ 五格全被隐藏、歌词区高度塌成 0，屏里只剩歌名。
+       给容器挂个 is-pre，让 CSS 把第一格（前奏铺的就是开头第一句）放出来。 */
+    box.classList.toggle('is-pre', pre);
     var song = songs[index];
     var trans = (song && TL[trackId(song)]) || null;
     for (var k = 0; k < cells.length; k++) {
@@ -394,36 +398,6 @@
     setTimeout(marquee, 0);
   }
 
-  /* ---- 动态 favicon（2026-11-14）：播放态在标签页图标上盖一枚音符 ----
-     canvas 现画 32×32 的 XP 蓝底白音符（像素方块笔触，与站标同一家族），
-     暂停恢复原 <link rel="icon"> 的 href。换页/刷新自然回落原图，无状态残留。
-     画不出（老浏览器没有 canvas / 拿不到 link）就静默跳过，不影响播放。 */
-  var favLink = null, favOrig = null;
-  function setFavicon(playing) {
-    try {
-      if (!favLink) {
-        favLink = document.querySelector('link[rel="icon"]') ||
-                  document.querySelector('link[rel="shortcut icon"]');
-        if (!favLink) return;
-        favOrig = favLink.getAttribute('href') || '';
-      }
-      if (!playing) { favLink.href = favOrig; return; }
-      var c = document.createElement('canvas');
-      c.width = 32; c.height = 32;
-      var g = c.getContext && c.getContext('2d');
-      if (!g) return;
-      g.fillStyle = '#3a6ea5'; g.fillRect(0, 0, 32, 32);
-      g.fillStyle = '#ffffff';
-      /* 像素八分音符：头（两块叠出椭圆感）+ 竖杆 + 右飘的旗 */
-      g.fillRect(6, 22, 8, 4);
-      g.fillRect(4, 24, 8, 4);
-      g.fillRect(12, 6, 4, 18);
-      g.fillRect(16, 6, 6, 4);
-      g.fillRect(20, 8, 4, 4);
-      favLink.href = c.toDataURL('image/png');
-    } catch (e) { /* favicon 出问题不配连累播放 */ }
-  }
-
   function setPlaying(playing) {
     isPlaying = playing;
     if (playing) hideAutoplayHint();
@@ -442,12 +416,6 @@
        内层 .retro-mp4-player 给 :not(.is-playing) 的闪烁规则用。 */
     var box2 = btn && btn.closest ? btn.closest('.retro-mp4-player') : null;
     if (box2) box2.classList.toggle('is-playing', !!playing);
-    setFavicon(!!playing);   /* 2026-11-14：标签页音符盖标（见 setFavicon 注释） */
-    /* 2026-11-14 方案C：把播放态广播给任务栏托盘的「继续播放」chip
-       （scripts/xp-taskbar.js 的 trayMusic 监听 xp-music 事件）。 */
-    try {
-      document.dispatchEvent(new CustomEvent('xp-music', { detail: { playing: !!playing } }));
-    } catch (e) { /* 老浏览器没有 CustomEvent 就算了，chip 只是少了高亮 */ }
   }
 
   /* 2026-11-02：自动播放被浏览器拦下时的可见提示。
@@ -468,16 +436,6 @@
     h.classList.remove('is-visible');
     if (h._timer) { clearTimeout(h._timer); h._timer = null; }
   }
-
-  /* ---- LCD 频谱条（2026-11-14）：已放弃 WebAudio 采样，改纯 CSS 装饰 ----
-     教训实录：第一版在 'play' 事件里 createMediaElementSource(ap.audio) 把
-     音频改道走 AudioContext → analyser → destination。本站曲目直链全是
-     music.163.com（跨域），重定向第一跳 302 不带 Access-Control-Allow-Origin，
-     <audio> 又没有 crossorigin 授权 —— 对这种「跨域且无 CORS」的媒体，
-     Chrome/Edge 规范行为是 MediaElementSource 输出全零：播放器看着在走、
-     实际一路静音。给它补 crossorigin='anonymous' 也救不了（302 无 ACAO，
-     连加载都会挂）。结论：直链放不了的站，频谱只能当装饰（CSS 见 15-g），
-     **别再拿 createMediaElementSource 碰这颗 audio**。 */
 
   function initPlayer() {
     if (!songs.length || typeof APlayer === 'undefined') { renderEmpty(); return; }
@@ -523,7 +481,7 @@
       order = shuffleInPlace(origKeys.slice());
     }
     randKeys = order.slice();
-    mode = st.mode === 'list' ? 'list' : 'random';
+    mode = (st.mode === 'list' || st.mode === 'order') ? 'order' : (st.mode === 'one' ? 'one' : 'random');
 
     /* ③ 停在哪一首：v2 用 cur 键锚定；旧版用下标 + 翻译后的顺序兜底 */
     var curKey = (st.cur && keySet[st.cur]) ? st.cur : '';
@@ -533,17 +491,18 @@
     shouldPlay = !!st.playing;
 
     /* ④ 按当前档位排好 songs（= APlayer 的 audios 顺序），下标对回 curKey */
-    var seq = (mode === 'list') ? origKeys.slice() : randKeys.slice();
+    var seq = (mode === 'random') ? randKeys.slice() : origKeys.slice();
     songs = seq.map(function (k) { return bySong[k]; }).filter(Boolean);
     savedIndex = Math.max(0, seq.indexOf(curKey));
 
-    ap = new APlayer({
+      ap = new APlayer({
       container: $('aplayer-hidden'),
       audio: songs.map(function (s) {
         return { name: s.title, artist: s.author, url: s.url, cover: s.pic || '' };
       }),
       volume: 0.7
     });
+    ap.options.loop = (mode === 'one') ? 'one' : 'all';
     /* 2026-11-02：APlayer 的 <audio> 是运行时 createElement 出来的，从不挂进 DOM，
        所以任务栏的静音键（document.querySelectorAll('audio, video')）抓不到它 ——
        以前点托盘的喇叭对音乐一点用都没有。把这一路暴露出去，任务栏就能管住它。 */
@@ -625,7 +584,7 @@
     ap.on('pause', function () { isPlaying = false; setPlaying(false); save(); marquee(); });
 
     /* 按钮绑定 —— 2026-11-04 页内化后只剩 5 个控件：
-       上一首 / 播放暂停 / 下一首 / 随机-顺序 / 跳原页面。
+       上一首 / 播放暂停 / 下一首 / 播放模式三档（随机→顺序→单曲循环）/ 跳原页面。
        「调节大小」「折叠」「隐藏」三个按钮连同它们的 LocalStorage 状态一起删掉了。 */
     if ($('mp4-play')) $('mp4-play').addEventListener('click', toggle);
     if ($('mp4-prev')) $('mp4-prev').addEventListener('click', prev);
@@ -648,18 +607,9 @@
        先按「无歌词」把界面画好，数据到了再重画当前这首 —— 放在 initPlayer
        末尾而不是入口，是因为 ap 起来之后 updateSongInfo 才会跑第一遍。 */
     loadLyrics();
-    /* 2026-11-14 晚：频谱节拍定时器随 WebAudio 方案一并移除（改 CSS 装饰，
-       见上方「已放弃 WebAudio 采样」注释与 xp-custom.css 15-g）。 */
   }
 
   function toggle() { if (!ap) return; isPlaying ? ap.pause() : ap.play(); }
-
-  /* 2026-11-14 方案C：托盘「继续播放」chip 的入口。
-     播放器每页一份、切页即断播（LocalStorage 只能恢复进度，浏览器自动播放
-     策略又拦「静默续播」）—— 托盘这个 chip 是全站常驻的视觉锚点，点它就是
-     一次真实用户手势，gesture 之后的 ap.play() 不再被拦，等于「一键无缝续播」。
-     播放中再点 = 暂停（同一个键两用，与托盘静音键同一套交互习惯）。 */
-  window.XP_MUSIC_TOGGLE = function () { toggle(); };
 
   /* 下一个不在「本次会话已失败」集合里的下标；全失败过就退回顺序 +1 */
   function nextIndex() {
@@ -718,26 +668,33 @@
     applyOrder(randKeys, headKey);
   }
 
-  /* 随机 / 顺序 两档：切换时把列表重排到对应顺序，正在播的那首不中断。 */
+  /* 随机 / 顺序 / 单曲循环 三档：切换时把列表重排到对应顺序，正在播的那首不中断。 */
+  function modeLabel(m) {
+    return m === 'one' ? '单曲循环' : (m === 'order' ? '顺序播放' : '随机播放');
+  }
   function paintMode() {
     var b = $('mp4-mode'); if (!b) return;
-    var random = mode !== 'list';
-    b.classList.toggle('is-sequential', !random);
-    b.setAttribute('aria-pressed', random ? 'true' : 'false');
-    var t = random ? '随机播放（点击切换为顺序）' : '顺序播放（点击切换为随机）';
+    b.classList.toggle('is-random', mode === 'random');
+    b.classList.toggle('is-sequential', mode === 'order');
+    b.classList.toggle('is-loop-one', mode === 'one');
+    b.setAttribute('aria-pressed', mode === 'random' ? 'true' : 'false');
+    var t = modeLabel(mode) + '（点击切换为' + modeLabel(mode === 'random' ? 'order' : (mode === 'order' ? 'one' : 'random')) + '）';
     b.title = t;
     b.setAttribute('aria-label', t);
   }
   function setMode(m) {
-    mode = (m === 'list') ? 'list' : 'random';
-    if (ap && ap.list && ap.list.audios.length) {
-      var curKey = keyOf(ap.list.audios[index]);
-      applyOrder((mode === 'list' ? origKeys : randKeys).slice(), curKey);
+    mode = (m === 'one') ? 'one' : (m === 'order' || m === 'list' ? 'order' : 'random');
+    if (ap) {
+      if (ap.options) ap.options.loop = (mode === 'one') ? 'one' : 'all';
+      if (ap.list && ap.list.audios.length) {
+        var curKey = keyOf(ap.list.audios[index]);
+        applyOrder((mode === 'random' ? randKeys : origKeys).slice(), curKey);
+      }
     }
     paintMode();
     save();
   }
-  function toggleMode() { setMode(mode === 'list' ? 'random' : 'list'); }
+  function toggleMode() { setMode(mode === 'random' ? 'order' : (mode === 'order' ? 'one' : 'random')); }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPlayer);
   else initPlayer();

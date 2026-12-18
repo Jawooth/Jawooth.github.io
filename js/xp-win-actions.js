@@ -18,10 +18,6 @@
       span.className = 'xp-window-btns';
       span.setAttribute('role', 'group');
       span.setAttribute('aria-label', '窗口操作');
-      /* data-xp-keep（2026-11-14 深夜加，当晚又撤）：曾用它让「快速导航」不画关闭键
-         —— 撤销原因：全关彩蛋要求口径名副其实，且恢复 chip 已让「误关」可逆
-         （关了左下角立刻出现「恢复：快速导航」）。机制本身没有第二个使用者，
-         一并删除（站主洁癖：不留死机制）。 */
       span.innerHTML =
         '<i class="xp-window-btn" data-action="min" role="button" tabindex="0" aria-label="最小化">' + MIN + '</i>' +
         '<i class="xp-window-btn" data-action="max" role="button" tabindex="0" aria-label="最大化">' + MAX + '</i>' +
@@ -42,19 +38,9 @@
     }
     return bar;
   }
-  /* 播放器的当前播放态（xp-player.js 每次播放/暂停都会广播 xp-music），
-     上面 closeWindow 用它决定「关播放器要不要顺手暂停」。 */
-  var playerPlaying = false;
-  document.addEventListener('xp-music', function (ev) {
-    playerPlaying = !!(ev && ev.detail && ev.detail.playing);
-  });
   function titleOf(win) {
-    var t = win.querySelector('.xp-window-title-text, .xp-window-title, .mp4-brand');
-    var name = (t && t.textContent || '').trim();
-    /* 没有标题栏的窗口（首页便签 .xp-bubble）：名字写在 data-win-name 上，
-       恢复 chip 的文案从那里取（「恢复：便签」），而不是落进「窗口」的兜底。 */
-    if (!name && win.getAttribute) name = win.getAttribute('data-win-name') || '';
-    return name || '窗口';
+    var t = win.querySelector('.xp-window-title-text, .xp-window-title');
+    return (t && t.textContent || '').trim() || '窗口';
   }
   /* 页面级窗口判定（2026-11-08，随任务栏窗口按钮一起加）：
      只有正文外壳（.content-container）和 404 弹窗（.xp-page-fullwidth 里那扇）
@@ -64,45 +50,86 @@
     return win.classList.contains('content-container') || !!win.closest('.xp-page-fullwidth');
   }
   /* 窗口状态 → 任务栏项：最小化/已关闭时摘掉 .active（读作「没激活」），
-     还原时加回。任务栏那一格的点击入口在 xp-taskbar.js 的 taskItemToggle()。 */
+     还原时加回。同时同步 aria-pressed / title（2026-12-17：可点击的最小化入口
+     要让读屏和悬停提示都知道当前状态）。任务栏那一格的点击入口在
+     xp-taskbar.js 的 taskItemToggle()。 */
   function syncPageWin(win) {
     if (!isPageWin(win)) return;
     var item = document.getElementById('xpTaskbarItem');
     if (!item) return;
     var gone = win.hasAttribute('data-xp-closed') || win.classList.contains('is-minimized');
     item.classList.toggle('active', !gone);
+    item.setAttribute('aria-pressed', String(!gone));
+    var name = item.getAttribute('data-xp-title') || titleOf(win);
+    item.setAttribute('title', name + (gone ? ' · 点击还原窗口' : ' · 点击最小化窗口'));
   }
 
-  /* 全关检测（2026-11-14）：关掉一扇后看看页面上还有没有「能关而没关」的窗。
-     判据数的是**按钮**而不是窗口：带 data-action="close" 的关闭键所属的窗全部
-     data-xp-closed 了，就等于「能关的全关了」。这一口径天然排除了：
-       · 没有关闭键的装饰窗（各页面只读小窗）；
-       · 临时浮层（data-xp-local，邮箱弹窗等自带关闭逻辑，不进常驻窗口状态机）。
-     纳入的都是真窗口：便当格 .xp-window（含快速导航，11-14 夜撤销 keep 起可关）、
-     页面外壳、播放器 slot、首页便签（右下角卷角键）。
-     最小化的窗不算关（XP 语义里它还在任务栏上），所以 is-minimized 不参与判定。
-     检测必须放在 closeWindow 里：这里是所有关闭动作的必经之路，
-     「刚关的是哪扇、还剩哪几扇」只有这里最清楚；弹窗本体与文案、
-     「同一会话只弹一次」的闸门都在 xp-taskbar.js 的 XP_EMPTY_EGG 那边。 */
-  function allClosableClosed() {
-    var btns = document.querySelectorAll('.xp-window-btn[data-action="close"]');
-    for (var i = 0; i < btns.length; i++) {
-      if (btns[i].getAttribute('data-xp-local')) continue;   /* 临时浮层：自带关闭，不算数 */
-      var w = windowOf(btns[i]);
-      if (w && !w.hasAttribute('data-xp-closed')) return false;
-    }
-    return true;
+  /* 最小化 / 还原（2026-12-17）：
+     · 最小化：先挂 .xp-min-out（CSS 让非标题栏内容 150ms 淡出 + 轻微下沉），
+       150ms 动画 + 20ms 余量后挂 .is-minimized；同时记住此刻 scrollY。
+     · 还原：立刻摘 .is-minimized 并挂 .xp-min-in（150ms 淡入），170ms 后
+       摘 .xp-min-in，再 scrollTo 回最小化前的位置。
+     · reduced-motion：跳过动画，直接切状态。
+     · 同一窗口动画进行中再点（连点）直接忽略，避免类名打架。 */
+  var MIN_ANIM_MS = 170;
+  var minScroll = new WeakMap();
+  var minTimer = new WeakMap();
+  function reducedMotion() {
+    try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
   }
+  function minClear(win) {
+    var t = minTimer.get(win);
+    if (t) { clearTimeout(t); minTimer.delete(win); }
+    win.classList.remove('xp-min-out', 'xp-min-in');
+  }
+  function minDone(win, minimize) {
+    minClear(win);
+    win.classList.toggle('is-minimized', !!minimize);
+    syncPageWin(win);
+    if (!minimize) {
+      var y = minScroll.get(win);
+      minScroll.delete(win);
+      if (typeof y === 'number') {
+        var apply = function () {
+          try {
+            if (reducedMotion()) window.scrollTo(0, y);
+            else window.scrollTo({ top: y, behavior: 'smooth' });
+          } catch (e) { try { window.scrollTo(0, y); } catch (e2) {} }
+        };
+        window.requestAnimationFrame(function () { window.setTimeout(apply, 0); });
+      }
+    }
+  }
+  function minimizeWithAnim(win, wantMin) {
+    if (!win) return;
+    if (win.classList.contains('xp-min-out') || win.classList.contains('xp-min-in')) return;
+    var minimize = (wantMin === undefined) ? !win.classList.contains('is-minimized') : !!wantMin;
+    if (win.hasAttribute('data-xp-closed')) return;
+    if (minimize) {
+      if (!win.classList.contains('is-minimized')) {
+        try { minScroll.set(win, window.scrollY || window.pageYOffset || 0); } catch (e) {}
+      }
+    }
+    if (window.xpBeep) window.xpBeep(minimize ? 'close' : 'open');
+    if (reducedMotion()) { minDone(win, minimize); return; }
+    if (minimize) {
+      win.classList.add('xp-min-out');
+      /* 动画挂的是子元素（> *:not(.xp-window-title)），animationend 会冒泡但
+         e.target 是子元素 —— 直接按时长收尾更可靠（150ms 动画 + 20ms 余量）。 */
+      var t = window.setTimeout(function () { minDone(win, true); }, MIN_ANIM_MS);
+      minTimer.set(win, t);
+    } else {
+      win.classList.remove('is-minimized');
+      win.classList.add('xp-min-in');
+      syncPageWin(win);
+      var t2 = window.setTimeout(function () { minDone(win, false); }, MIN_ANIM_MS);
+      minTimer.set(win, t2);
+    }
+  }
+  window.xpMinimizeWindow = minimizeWithAnim;
 
   function closeWindow(win) {
     if (win.hasAttribute('data-xp-closed')) return;
-    /* 关播放器前先把歌停掉（2026-11-14 深夜）：否则窗没了声音还在，
-       找不到任何按钮能停。播放态由 xp-player.js 广播的 xp-music 事件记着，
-       正在放就调它暴露的 XP_MUSIC_TOGGLE 暂停（恢复窗口不自动续播 ——
-       XP 的语义也是重开窗口不放媒体）。 */
-    if (win.classList.contains('xp-music-slot') && playerPlaying && typeof window.XP_MUSIC_TOGGLE === 'function') {
-      window.XP_MUSIC_TOGGLE();
-    }
     win.setAttribute('data-xp-closed', '1');
     syncPageWin(win);
     if (window.xpBeep) window.xpBeep('close');
@@ -123,57 +150,15 @@
       if (window.xpBeep) window.xpBeep('open');
     });
     restoreBar().appendChild(chip);
-    /* 全关彩蛋（2026-11-14）：这一关把「能关的」全部关掉了 → 交给 xp-taskbar.js
-       的 XP_EMPTY_EGG 弹一扇关机同款错误窗。缓 350ms 再检测：让关窗先落地
-       （chip 也先冒出来），并在触发前复查一遍 —— 这 350ms 里用户手快点了
-       「恢复」chip 的话就不算全关了，别弹。 */
-    if (typeof window.XP_EMPTY_EGG === 'function') {
-      setTimeout(function () {
-        if (allClosableClosed()) window.XP_EMPTY_EGG();
-      }, 350);
-    }
   }
-
-  /* 一键恢复所有窗口（2026-11-15 站主要求）：全关彩蛋错误窗里的「恢复」按钮调它。
-     口径与 allClosableClosed 完全对称（同一份「能关的窗」名单：data-action="close"
-     键所属的窗、data-xp-local 浮层豁免）—— 关了哪些就恢复哪些。
-     恢复走与恢复 chip 相同的三步（摘属性 + syncPageWin + 开窗音），
-     音效只发一声（逐 chip 点回去会连响 N 声，一键恢复就该是一声）；
-     左下角的恢复 chip 整条清空（全恢复了，条自己随 :empty 隐藏）。 */
-  window.XP_RESTORE_ALL = function () {
-    var btns = document.querySelectorAll('.xp-window-btn[data-action="close"]');
-    var restored = 0;
-    for (var i = 0; i < btns.length; i++) {
-      if (btns[i].getAttribute('data-xp-local')) continue;
-      var w = windowOf(btns[i]);
-      if (w && w.hasAttribute('data-xp-closed')) {
-        w.removeAttribute('data-xp-closed');
-        syncPageWin(w);
-        restored++;
-      }
-    }
-    var bar = restoreBar();
-    while (bar.firstChild) bar.removeChild(bar.firstChild);
-    if (restored && window.xpBeep) window.xpBeep('open');
-  };
 
   /* 页面外壳也算一个「窗口」（2026-11-02 修复）：
      归档 / 分类 / 标签 / 独立页面这几页的标题栏是 xp-window-title.ejs 画的，
      外面套的是 .content-container，不是 .xp-window。
      以前点最小化/最大化/关闭三个按钮毫无反应（btn.closest('.xp-window') 找不到就 return）。
      现在找不到 .xp-window 时退回外壳，外壳复用同一套状态类，
-     配套样式在 source/css/xp-custom.css 的「页面外壳的窗口状态」一节。 */
+     配套样式在 source/_css/03-window.css 的「页面外壳的窗口状态」一节。 */
   function windowOf(btn) {
-    /* 播放器的最小化/关闭（2026-11-14 深夜）：按钮在品牌条 .mp4-win-btns 里，
-       状态类/属性直接挂在 .xp-music-slot 上 —— 它不是 .xp-window，
-       但复用同一套 is-minimized / data-xp-closed 状态与恢复 chip。 */
-    var slot = btn.closest('.mp4-win-btns') && btn.closest('.xp-music-slot');
-    if (slot) return slot;
-    /* 首页便签（2026-11-14 夜）：右下角卷角按钮（.bubble-flip）在 .xp-bubble 里 ——
-       便签不是 .xp-window，但「撕掉 = 关闭」走同一套状态机：data-xp-closed 隐藏、
-       恢复 chip 弹回、全关检测照数它。全关彩蛋的口径因此完整：便签也关得掉。 */
-    var bubble = btn.closest('.xp-bubble');
-    if (bubble) return bubble;
     var win = btn.closest('.xp-window');
     if (win) return win;
     var title = btn.closest('.xp-window-title');
@@ -192,10 +177,9 @@
     if (!win) return;
     var a = btn.getAttribute('data-action');
     if (a === 'min') {
-      win.classList.toggle('is-minimized');
-      syncPageWin(win);
-      /* 窗口开合音（2026-11-08）：合成音、零文件；静音/配置门禁在 xpBeep 内部。 */
-      if (window.xpBeep) window.xpBeep(win.classList.contains('is-minimized') ? 'close' : 'open');
+      /* 最小化/还原走统一动画实现（2026-12-17）：见上面 minimizeWithAnim()。
+         开合音也在里面（静音/配置门禁在 xpBeep 内部）。 */
+      minimizeWithAnim(win);
     }
     else if (a === 'max') win.classList.toggle('is-maximized');
     else if (a === 'close') closeWindow(win);

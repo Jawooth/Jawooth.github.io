@@ -7,31 +7,43 @@
   </url>
   <url>
     <loc>https://Jawooth.github.io/%E5%A4%A7%E7%83%A7%E7%83%A4/</loc>
-    <lastmod>2026-10-15T09:23:10.385Z</lastmod>
+    <lastmod>2026-12-15T11:44:48.697Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://Jawooth.github.io/about-bcy/</loc>
-    <lastmod>2026-11-07T14:54:36.269Z</lastmod>
+    <lastmod>2026-12-14T15:40:20.533Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://Jawooth.github.io/about-death/</loc>
-    <lastmod>2026-10-15T09:19:22.397Z</lastmod>
+    <lastmod>2026-12-17T10:24:01.232Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://Jawooth.github.io/about-me/</loc>
-    <lastmod>2026-11-07T14:54:30.544Z</lastmod>
+    <lastmod>2026-12-17T11:27:16.706Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://Jawooth.github.io/about-me2/</loc>
-    <lastmod>2026-11-07T14:54:30.591Z</lastmod>
+    <lastmod>2026-12-17T12:15:15.948Z</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://Jawooth.github.io/about-wbwc/</loc>
+    <lastmod>2026-12-17T05:41:38.164Z</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://Jawooth.github.io/about-winxp/</loc>
+    <lastmod>2026-12-15T11:45:02.180Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -71,25 +83,36 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://Jawooth.github.io/categories/%E8%87%AA%E4%BB%8B/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://Jawooth.github.io/categories/%E9%9A%8F%E7%AC%94/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://Jawooth.github.io/games/</loc>
-    <lastmod>2026-11-14T12:56:05.335Z</lastmod>
+    <lastmod>2026-12-17T11:45:14.967Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://Jawooth.github.io/links/</loc>
+    <lastmod>2026-12-18T10:36:37.326Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://Jawooth.github.io/platform-thought/</loc>
-    <lastmod>2026-10-15T09:16:47.319Z</lastmod>
+    <lastmod>2026-12-17T11:23:24.474Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://Jawooth.github.io/tags/</loc>
-    <lastmod>2026-11-14T12:39:15.606Z</lastmod>
+    <lastmod>2026-12-13T14:21:03.467Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -135,38 +158,38 @@
   </url>
   <url>
     <loc>https://Jawooth.github.io/thanks/</loc>
-    <lastmod>2026-11-14T12:39:16.080Z</lastmod>
+    <lastmod>2026-12-17T10:03:27.638Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://Jawooth.github.io/unknown/</loc>
+    <lastmod>2026-12-17T10:34:19.850Z</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://Jawooth.github.io/work-character-practice/</loc>
-    <lastmod>2026-10-16T15:50:36.763Z</lastmod>
+    <lastmod>2026-12-14T14:10:14.595Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://Jawooth.github.io/work-landscape-cottage/</loc>
-    <lastmod>2026-10-16T16:34:56.819Z</lastmod>
+    <lastmod>2026-12-17T10:23:37.868Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://Jawooth.github.io/work-still-life-sketch/</loc>
-    <lastmod>2026-10-16T16:08:27.453Z</lastmod>
+    <lastmod>2026-12-14T14:21:21.651Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://Jawooth.github.io/works/</loc>
-    <lastmod>2026-11-15T10:53:33.605Z</lastmod>
+    <lastmod>2026-12-17T14:15:42.440Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://Jawooth.github.io/writing-reference/</loc>
-    <lastmod>2026-11-08T07:25:43.316Z</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
   </url>
 </urlset>

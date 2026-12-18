@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
   <channel>
-    <title>我的小站</title>
+    <title>Jawoo</title>
     <link>https://jawooth.github.io/</link>
     <description>像素风个人角落，存放画作、攻略、小游戏和碎碎念</description>
     <language>zh-CN</language>
     <copyright>All rights reserved 2026, Jawooth</copyright>
-    <lastBuildDate>Sat, 07 Nov 2026 14:54:36 GMT</lastBuildDate>
+    <lastBuildDate>Mon, 14 Dec 2026 15:40:20 GMT</lastBuildDate>
     <generator>Hexo</generator>
     <atom:link href="https://jawooth.github.io/rss2.xml" rel="self" type="application/rss+xml"/>
     <item>
@@ -19,7 +19,7 @@
       </description>
       <author>Jawooth</author>
       <category domain="https://jawooth.github.io/categories/%E9%9A%8F%E7%AC%94/">随笔</category>
-      <category domain="https://jawooth.github.io/tags/%E8%87%AA%E4%BB%8B/">自介</category>
+      <category domain="https://jawooth.github.io/tags/%E7%A2%8E%E7%A2%8E%E5%BF%B5/">碎碎念</category>
       <pubDate>Wed, 14 Oct 2026 12:42:07 GMT</pubDate>
       <content:encoded>
         <![CDATA[<p>我说白了这个软件唯一优点就是不接广所以死早了。。。纯童厕</p><p>记得曾经有个小孩好像是画画不好看还是说话很幼稚咋的，然后有一次拍照不小心给真名和住址露出来了，一群人就簇拥而上每一条都要评论说xxx地方的xxx怎么的怎么的，<del>请问和开盒的区别是</del>（不过好在当时我投给匿名bot吐槽也有人同意说这群人做太过了</p><p>说不限流但我发个东西发个出设帖鸟都没人鸟的，我当时画画不好看也就那么地了，但我女神来热度也特别惨淡，不限流真的假的。。（不过好在没像现在的大多社交软件一样疯魔又是不让发二维码群号又是不让发链接的</p><p>更懒得说当时首页天天给我推什么玩意鬼●之刃tv描改玛丽苏oc然后一群小孩咣咣扯头花现在想想呃</p><p>……可能怀念的是过去没有ai的时代吧，不知道，但那个时代除了没有ai也五毒俱全了</p><p><del>话又说回来当时这软件作为社交平台规模意外不小，当时有什么想检索的东西下意识就是打开半●元，现在这个生态位对于我来说基本被小●书替代了，不过小●书这个搜索功能越来越烂了我不知道是想咋的</del></p><blockquote><p>不知道自己乱七八糟在说些什么玩意，可以理解为童年和青少年时期很闹麻没有怀念的价值，你们幸福者退让一下吧</p></blockquote>]]>
@@ -33,7 +33,7 @@
       <category domain="https://jawooth.github.io/categories/%E9%9A%8F%E7%AC%94/">随笔</category>
       <pubDate>Wed, 14 Oct 2026 12:34:47 GMT</pubDate>
       <content:encoded>
-        <![CDATA[<div class="hbe hbe-container" id="hexo-blog-encrypt"     data-hbe-format="4"     data-wpm="密码不对，再试试。"     data-whm="密码不对，再试试。"     data-salt="28171664960ae4002a7e28c884366c6e1d1f6db6c0b5804853e2921a385ea0e3"     data-nonce="eb822af09dea02bba23b7244"     data-kdf-iterations="600000"     data-auto-save="false">  <script id="hbeData" type="hbeData">    a8b84fd1dd442023da1b924eef805637b1cdce93111eff2fefb344aef39520a914fc4030c2e4ff8e28b0db5dd9b14c36779690fdc28c673286d5c0cadb6d67580ec918296e96000204d2ccb1d2c10635ba7929eb73dcf1f3a64811d682895e43773d3fef68ddec2a51cf427e8be6660fb98d23f6e83d6892c428445f362626dcd984134a9374a2a90c282b3e547b38b5931036c0c3055e428c021157a1a3ca434c79920a9462f304a1d164032f959fcf15a3a21c9161f48c993ef3e57aef13a5af5b7ab5d8ff30ab13f20fdd80019949a1f9b326ecd4c81973ef5244a55eb8394db06b2e9c0761e42fe03dcee73b3473b75a5440f8392ea51d7391b54930d6d061ced292d48de58b9b5737be288925d4de918c3d091f72f0e92ffdb47f3bc1d61133e75079ec4a6556bef1a7c2b4a88d7b8192c9bd3bfb4dbcc5ee9bb81eabeacc0c0ad9cd168dfcc738c8a6e54f4d0ae5e37736648268aab1e5bbc0519d693f5c593c6dead760a168fef5487005222d46e7a32d352047d9fd890461ee6bd0233b810562cbe16253300d503a3ee21b9fa78f0254c39103d13c0d0a2047439b1007882cc766e200869c9f695b35c9015512be3813329e26b257ab14fd8c8d4b095bb00e5fe4007b1c655d1d700ccecdc94b7a2eceb67da2db2ef3ca684b6ff11f6c17a60a8e06b77ba28625945ec8b8c32bfdf2ed818db287bf07564589fdf5ff2512a3b2506865c79a8a809556e3f229832422aeda20a1002ba1489200531c709d6fea61a30929c4b82c79f69ec83009ad734bff784a7fba573487d20f0bb342863b15251208294328ea4a097c5f6a307e5ff437579921faedbce2fbf7e41000750a137ad4c1efabc9b16d4585dcfa8766395436ab94f04880cdbb05e139e1d30daaba50a01a7deb8cbae3d772081a7aabbc6727cd9ba2f057ebb04d51059a9c9dd380aceeb59d8dc8297340781a883f7eab501169c489ae59d5607797f8b9e38c696258c3d48e3500a6d142caea6d7d1e1d4958cbc7f4b156458965bf6ad57c435657d3ff5c7e0fa95a23fca9afc8a85aabaa4628e2f07c4354a938327a27af22c1ba85fa19ec6631b9ad36a7579f509cb8de5bbbe93b0bd28afab1a951c48d7803e9535fa381e7312fcd89fc2d84e1a00ab4d4cdf37882cf80408e542de90a8efad154e06efb8ee7c393b60064a917af2f76ea729ad29c7bfcd3a0f354121d0edeac3bd5ffa40043570a3443e8ccb0c8a8955d20a1ef6f800cf7dbbc7ec9b46e6dc826e4f37d6c97f05e9d71bfd0d8db1ca337d521519cbc6ae861d4985d90890bf65e9638cbf6c2f1a19795bea461700a439e0e222bff48b4a25869aaf3bf9d19cd44109077b0cd219fe7d22f7fecf9d825e6892c25a071a98cd780f7d39bc54ceaff5acce094e1904eca85ac9e17728c9d02caf89b02a3a51ed2710db25043e51458e82a11a47ccfa169991ca022ecc7e3278935593309db26207c94e0be2474df1881e930ffe841bc89f48d732dae0fd1cfb82d37e0e8109e5969ec9367d7a4890fb003316a09f2699e07735c4242aa4dfb72786a029293f629fdcbe2b053a2156eef0edc683f262f347548cd2157a23cb09c05a4fb2a90bc6263e912f488371538824e094077b4f797ebc3adfba1d6904eba000bdfd5fa2164690345def863d31b5ea44dc00dca880a15ffc0f35670b28827b12c0d56ce192051e6297b94efbb4bcd4e5b4e25e894c548a3e226d4c35553411cedca701724afbad05316aa05726e815c93c3d58c5090798ab1f903e3e03e502ac790186e3bdb6612fae108a7bf3444554f1a650eaf5e55b07822ac945fac32f607cd021613c40d55017fc78061cb8245dd47ec8ee32a1e9375d7dc264825903bb65be8221f213a99818f63943c012b002366f668888dfc60cdd83ab8c35c92f187b7c9c0e7ec8721d53737d5d187281a375913ab10c754eec728c5dfd58a8c6c61c9f18092927636b1185ed656da1818ece83bcabdadeab988cf2d0f9f40bdcb74c8412831122a8ddc7013b8cde8f19dc4e123295ba4b0d02eb8a8431568eb14b9f19053f4da367d89947be672883e4e25453e2734480277fe18829054e4275f6cd3b85b6f79d81b79b64f7efb62395392e60f87f5854d9976fee9ec3811cedb4086bad927b3c024d2a7cbe14525bd7052018537d177b085ac942ef6966e6c067c8e58a596a217c3233741a6c8a0e32c09ac8f9b0406c9d46a67f1f0e8c60797c9687b4dd31559be8a7779edaaea9a4781314d94155f8b80e99236664b3eadaa0f9bba8721173ba8c7702214b8911e64697ed8ea235782640558dad6355bc91baf7c9d36cd450dd9e8b4c1ff003d60c68265fb12e5  </script>  <div class="hbe hbe-content">    <form id="hbeForm" class="hbe hbe-form">      <div class="hbe hbe-input hbe-input-default">      <input class="hbe hbe-input-field hbe-input-field-default" type="password" id="hbePass">      <label class="hbe hbe-input-label hbe-input-label-default" for="hbePass">        <span class="hbe hbe-input-label-content hbe-input-label-content-default">密码是本人生日。</span>      </label>    </div>      <button class="hbe hbe-button" type="submit">确认</button>      <div class="hbe hbe-error" role="alert" aria-live="polite"></div>    </form>  </div></div><script data-pjax src="/lib/hbe.a3b9f59caa.js"></script><link href="/css/hbe.style.css" rel="stylesheet" type="text/css">]]>
+        <![CDATA[<div class="hbe hbe-container" id="hexo-blog-encrypt"     data-hbe-format="4"     data-wpm="密码不对，再试试。"     data-whm="密码不对，再试试。"     data-salt="c3796a63596ee06a96b05b38795db464efd62556846e373195c9d3917a8b9e2a"     data-nonce="f16c8c6ad4c531c4937f3b2e"     data-kdf-iterations="600000"     data-auto-save="false">  <script id="hbeData" type="hbeData">    129e0d08a2f4cbf9d37742f4b151f49d6668ce4bfe42f8dbcad611a0731e6be764757d481b790905839b107cc58b3201823f2ccae8cb61c3c0904696a4730075a0b004b529b21af3832884dc9a53e409381b8c26f1a98de0fbef277eafb21493a27d7da74f7cf12b66abc26d9895b85e6c1b5807fb6fe44fca1eab3be693a615ed3a700eef926a9e50b731295918afeb17be446119697ab72cec9fb8fc3f874b6fc45483445a26539ebacbb3b144c86adcd11ee7afe93456c40563b6ea66f9b98932d85201bf52a3c73477b7b61e512b22ff36baac333e83880bc69355f8b0ee55a6fe2c57d9249733a8725aaee09b6a7069a8d8b98b3f0a6a7868e8646736a79e22af297d6029332f8d7b486c27a7c9a0695dd58e6520af266fd4709f0cc20d2fc7e6e2aad0705b995cd1e11782aafaa6083f9eb1336c2cab854c839635421852aab1f106fdab31b7b6038791b6e2ea391a08dbd407a7d1c79e765599d1666682c5cab1cafd2c3bd967523f84fcb0e8e42f067b1b8c3c06e16c030975c0e49af7b58deb3fb2ec411c8a0165bdf21320f7b5c8b4ece90acc91ca860af660669265838cefab253c6999d07992d026c2791ee54f6fb0848458435c4d1bb518b24c09883bcdf720168f75650b2f8eedf741a70fa12cd652c4834687ca97aef4aa08e8687be43e094df68822780a1446e76f7576d011611a8e246759708ba59f84d0ccff06c94690c2ac7b774c6d0488b2fab886c0fd8e9e50fe2e2901467ace5e470a86e6afb6e65fd0c5669f1982dea5411d0c9455a098e56b94f4c93dd6bdf23da2cb9330de4d406d01399fcb76f01324df2570522a1b5dbe51c74951e81557264e8dda490ae487a853090206641fd0b48f51f8025410bb00ac841092f3d59bef2daf4819b11f92e864512bfee3880d0fca32b9f3e5f5c70b7f87137a5a92b28f76f12a47bdcb98d7adc4dafe27b8fa21d71688ecdd444e595b7c9081a2fb0a6ffb5d80e502794e2765a0f9425c8b011f9271306ce9a61afce73cba75e9c421624405ed5d41386c69e10d6c95c6847fdc4235178120b697147e7c896036dffdc0082049fd48d305685b2c97d36532e67c3d725669880425c7f8a43daed29a77e2ac74481ffbe16f21e062ece5b048b095fa561051b5abe4bd6dd52994de0e4b300c04252f232c353a6a689989a95f3c508d84041b379b35ba8f878472057204cd47c253cd615126c10c38d993e7d28164180fb3d0a309a749969b31ca98c41c7036a2df4630535504abb5a4989a45f3b4ea12badf5345c9abf241d088f7f15250df2102ec360b1ce712313463460e1859daf08d7c600fa32752ada0deb334f47156e40757b7479f685f068d09161615b9d3a9237736ec427731c08820b694d7f8c09889059b5e402a030b002e9421afe773a2822de13039f61afba782c9f407e9a35c947b68c718d8ac7003a502f385dee0dfe6635798fdf82531cd42c52d2b049e0ae17fd39df8a224c038f304e73bf1b768f93237835af06cc1f04e624c7cf89f5ddd354916d09c702b1da31181898883d6e65683ea22539c2ff0fa181746b865587f451b66ab05ce95712b42969213a1f3b2312c46d0580783bf96a4f2adae122de3c920da69f05c5133523be40ec65b0fb736a467f65222afc4ec248b1530a4b892810fbb5aaf1d21449e2fd59ad648312bcb89755af42aa53e619acf5bb1a25fd0934934eb2f31c53a43c6ecbda712e531def168bfdbb54e0ed5ed1be156a24830b1ade61d23777a5d1e3909a6655ee36e95a2260cf2c5af1a3b9f2476893f74e9cf2437f39568031a07e630e2d3fb47ce52cbb70e1504dd55885c292e16c16fbb75e823275865f14799fe0730e5c9d12df8c96c7160e48a8f1da8c5ac85d9bbb65e4628e4b582f41f0413c3fa1b76ec9930bb734fc2201454aa745a4f3081ab59b204968f986c47802e4392cfbc8fc47cd3371fa5b01a09a204e99ecaa1cd79e6c5ae842ac31c41cde7614343ca98060d35c79c9d5dfe78c3810f40544984841570120d7668fee28efd2f8211366331dda6bf87144ef73950ab161f9178635c3576261bbc2c6da8cf261ae9e8a7d8e6d603d3d3801293d3b3bbe8feb470070f8532da6d25448bbf9868175cb554e06ef782451087811873dff936543bf816368d59e566c8cbb72ff9e5cc7df0d74a20abe35fa0e7a1df7a234e9a1e0de99167e84ebe0bcaaf9730ae071278711ce3626a6b2b3ec32075a05644703e3c266fa2aa935a2c7951c737664a8120327122b7f7bd6c101b728d82a919a194297ee2f0b1ab1ecb1fa2beba95cc2762dbed0e049c2d9d14ef9b47ac2c1fa30fd79054a18529f2c537d01debf9  </script>  <div class="hbe hbe-content">    <form id="hbeForm" class="hbe hbe-form">      <div class="hbe hbe-input hbe-input-default">      <input class="hbe hbe-input-field hbe-input-field-default" type="password" id="hbePass">      <label class="hbe hbe-input-label hbe-input-label-default" for="hbePass">        <span class="hbe hbe-input-label-content hbe-input-label-content-default">密码是本人生日。</span>      </label>    </div>      <button class="hbe hbe-button" type="submit">确认</button>      <div class="hbe hbe-error" role="alert" aria-live="polite"></div>    </form>  </div></div><script data-pjax src="/lib/hbe.a3b9f59caa.js"></script><link href="/css/hbe.style.css" rel="stylesheet" type="text/css">]]>
       </content:encoded>
     </item>
     <item>
@@ -48,21 +48,7 @@
       <category domain="https://jawooth.github.io/tags/%E7%A2%8E%E7%A2%8E%E5%BF%B5/">碎碎念</category>
       <pubDate>Sun, 11 Oct 2026 10:44:51 GMT</pubDate>
       <content:encoded>
-        <![CDATA[<p><em><strong>lofter</strong></em> 吃相越来越难看了，但<em><strong>小红书</strong></em>其实也并不非常适合搞同人，好几年了甚至不愿意加一个屏蔽 tag 的功能吗……<del>虽然我不在意这些但好歹得有吧，连 aigc 都屏蔽不干净还好意思称为信息茧房吗</del></p><p>其实 <em><strong>ao3</strong></em> 是最理想的平台了……唯一的问题是我不太会用，说来惭愧其实我不会写文（）没有拿起笔来写文字的勇气。<del>文字功底在 2024 年 6 月 7 日交上去语文答题卡就死光了</del></p><p>其他社交平台也各有各的难用</p><p>所以最近在鼓捣个站，好吧我不知道会持续多久，众所周知我是个三分钟热度的人；；但至少这里没有人会限制我传外链和站外引流。<del>但不能发的东西还是别发了</del></p>]]>
-      </content:encoded>
-    </item>
-    <item>
-      <title>写作参考</title>
-      <link>https://jawooth.github.io/writing-reference/</link>
-      <description>
-        <![CDATA[<p>写东西最烦的不是写，是每次都忘：开头那几行有哪几个字段、图片放哪个目录、标签写几个才不乱。这篇是自己的清单，开新稿之前扫一眼，比翻文档快。它本身是模板，不是文章 —— 真正的文章不长这样。</p>
-<h2 id="一、开头那几行"><a href="#一、开头那几行" class="headerlink" title="一、开头那几行"></a>一、开头那几行</h2><p>文章以两行]]>
-      </description>
-      <author>Jawooth</author>
-      <category domain="https://jawooth.github.io/categories/%E9%9A%8F%E7%AC%94/">随笔</category>
-      <pubDate>Thu, 08 Oct 2026 16:49:58 GMT</pubDate>
-      <content:encoded>
-        <![CDATA[<p>写东西最烦的不是写，是每次都忘：开头那几行有哪几个字段、图片放哪个目录、标签写几个才不乱。这篇是自己的清单，开新稿之前扫一眼，比翻文档快。它本身是模板，不是文章 —— 真正的文章不长这样。</p><h2 id="一、开头那几行"><a href="#一、开头那几行" class="headerlink" title="一、开头那几行"></a>一、开头那几行</h2><p>文章以两行 <code>---</code> 包住的一段开头，叫 front matter。它是 <strong>YAML，不是正文</strong>：冒号后面空一格，值里有冒号要加引号，缩进别用 Tab。写错了构建会直接失败，这反而是好事，一眼看得见。</p><p>最省事的三行：</p><figure class="highlight yaml"><table><tr><td class="code"><pre><span class="line"><span class="meta">---</span></span><br><span class="line"><span class="attr">title:</span> <span class="string">标题写在冒号后面</span></span><br><span class="line"><span class="attr">date:</span> <span class="number">2026-11-08 20:00:00</span></span><br><span class="line"><span class="attr">categories:</span> [<span class="string">随笔</span>]</span><br><span class="line"><span class="meta">---</span></span><br></pre></td></tr></table></figure><p>日期决定排序和归档年份，分类决定它出现在哪一栏。<strong>标签可以完全不写</strong>，写了才进标签云。</p><h2 id="二、字段速查"><a href="#二、字段速查" class="headerlink" title="二、字段速查"></a>二、字段速查</h2><table><thead><tr><th>字段</th><th>写什么</th><th>不写会怎样</th></tr></thead><tbody><tr><td><code>title</code></td><td>文章标题</td><td>拿文件名顶替</td></tr><tr><td><code>date</code></td><td><code>2026-11-08 20:00:00</code></td><td>取文件创建时间，排序跟着乱</td></tr><tr><td><code>categories</code></td><td><code>[随笔]</code> 或 <code>[作品, 插画]</code></td><td>不进任何分类页</td></tr><tr><td><code>tags</code></td><td><code>[阅读, 笔记]</code>，宁少勿多</td><td>标签云里没有这个词</td></tr><tr><td><code>permalink</code></td><td><code>writing-reference</code></td><td>网址就是文件名</td></tr><tr><td><code>sticky</code></td><td>数字，越大越靠前</td><td>不置顶</td></tr><tr><td><code>desc</code></td><td>一句话简介</td><td>取正文第一段，超长截断</td></tr><tr><td><code>password</code></td><td>密码字符串，有前导 0 要加引号</td><td>不加密</td></tr></tbody></table><p>三条经验：</p><ol><li>分类可以分层（<code>[作品, 插画]</code>），标签是平的 —— 分类最多两层，标签最多两个。</li><li>中文标题配英文 <code>permalink</code> 最省事。不写的话网址就是文件名，复制出去是一串 <code>%E5%86%99...</code>。</li><li><strong>改 <code>permalink</code> 等于换网址，旧链接立刻 404</strong>。已经发出去的文章别动这一行。</li></ol><p>作品还有一套自己的字段（<code>origin</code>、<code>img</code>、<code>thumbnail</code>、<code>status</code>），那是给作品页用的，普通文章不用管。</p><h2 id="三、正文能用的东西"><a href="#三、正文能用的东西" class="headerlink" title="三、正文能用的东西"></a>三、正文能用的东西</h2><p>标题从 <code>##</code> 起 —— <code>#</code> 留给文章标题，正文里再写 <code>#</code> 会和它打架。</p><ul><li>列表就用减号，一行一条；</li><li>强调用 <code>**粗体**</code> 和 <code>*斜体*</code>，一段里别超过两处，否则等于没强调；</li><li>引用块放别人的话：</li></ul><blockquote><p>引用长这样。左边一条竖线，底色比正文浅一格。</p></blockquote><p>代码块要标语言，标了才有配色：</p><figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="keyword">const</span> answer = <span class="number">42</span>;</span><br></pre></td></tr></table></figure><p>表格上面已经用过一次。列别超过五列，窄屏上要横向滚动才能看全。</p><p>图片写成 <code>![说明](/images/xxx.jpg)</code> —— <strong>说明一定要写</strong>，它同时是给看不见图的人读的。正文插图不会自动变成作品卡片封面，封面得在 front matter 里单独指定。</p><h2 id="四、排版上自己定的几条"><a href="#四、排版上自己定的几条" class="headerlink" title="四、排版上自己定的几条"></a>四、排版上自己定的几条</h2><ul><li>一段不超过四行。手机上一屏读完一段，眼睛才不累。</li><li>中文用中文标点，句号是「。」不是「.」。数字和英文两侧留一个空格，排出来不那么挤。</li><li>链接文字要能独立看懂，别写「点这里」。</li><li>小标题写陈述句，别用「关于……」这种空转的说法。</li><li>长文分节用 <code>##</code>，别拿加粗假装标题 —— 目录和锚点只认真标题。</li></ul><h2 id="五、写完以后"><a href="#五、写完以后" class="headerlink" title="五、写完以后"></a>五、写完以后</h2><p>本地预览和构建两条命令：</p><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">npm run server   <span class="comment"># 本地预览，改完刷新就能看</span></span><br><span class="line">npm run build    <span class="comment"># 生成静态文件</span></span><br></pre></td></tr></table></figure><p>预览时重点看三件事：手机上正文有没有横向滚动、图片有没有被拉变形、暗色模式下字还看不看得清。</p><hr><p>这篇就到这里。以后有新规矩，直接往上面几节里补，不用另开一篇。</p>]]>
+        <![CDATA[<p><em><strong>lofter</strong></em> 吃相越来越难看了，但<em><strong>小红书</strong></em>其实也并不非常适合搞同人，好几年了甚至不愿意加一个屏蔽 tag 的功能吗……<del>虽然我不在意这些但好歹得有吧，连 aigc 都屏蔽不干净还好意思称为信息茧房吗</del></p><p>其实 <em><strong>ao3</strong></em> 是最理想的平台了……唯一的问题是我不太会用，说来惭愧其实我不会写文（）没有拿起笔来写文字的勇气。<del>文字功底在 2024 年 6 月 7 日交上去语文答题卡就死光了</del></p><p>其他社交平台也各有各的难用</p><p>所以最近在鼓捣个站，好吧我不知道会持续多久，众所周知我是个三分钟热度的人；；但至少这里没有人会限制我传外链和站外引流。<del>但不能发的东西还是别发了</del></p><p>不过个站搞好了应该放点什么东西好呢，感觉空落落的，我想法也比较贫瘠……不管了先做了再说</p>]]>
       </content:encoded>
     </item>
     <item>
@@ -70,7 +56,9 @@
       <link>https://jawooth.github.io/work-still-life-sketch/</link>
       <description>
         <![CDATA[<h2 id="🎨-作品简介"><a href="#🎨-作品简介" class="headerlink" title="🎨 作品简介"></a>🎨 作品简介</h2><p>传统素描练习，陶罐 + 水果组合。</p>
-<p><img src="/images/works/sketch.jpg" alt="静物素描·陶罐与水果" loading="lazy" decoding="async"]]>
+<picture>
+  <source srcset="/images/works/sketch-800.webp" type="image/webp">
+  <img]]>
       </description>
       <author>Jawooth</author>
       <category domain="https://jawooth.github.io/categories/%E4%BD%9C%E5%93%81/">作品</category>
@@ -79,7 +67,7 @@
       <category domain="https://jawooth.github.io/tags/%E9%9D%99%E7%89%A9/">静物</category>
       <pubDate>Mon, 05 Oct 2026 08:00:00 GMT</pubDate>
       <content:encoded>
-        <![CDATA[<h2 id="🎨-作品简介"><a href="#🎨-作品简介" class="headerlink" title="🎨 作品简介"></a>🎨 作品简介</h2><p>传统素描练习，陶罐 + 水果组合。</p><p><img src="/images/works/sketch.jpg" alt="静物素描·陶罐与水果" loading="lazy" decoding="async" width="1200" height="900"></p><h2 id="练习要点"><a href="#练习要点" class="headerlink" title="练习要点"></a>练习要点</h2><ul><li><strong>光影</strong>：光源来自左上方，注意明暗交界线</li><li><strong>质感</strong>：陶罐的粗糙感 vs 水果的光滑感</li><li><strong>构图</strong>：三角形构图，稳定而有层次</li></ul><h2 id="工具"><a href="#工具" class="headerlink" title="工具"></a>工具</h2><ul><li>铅笔：2B、4B、6B</li><li>纸张：素描纸 8K</li><li>用时：约 2 小时</li></ul>]]>
+        <![CDATA[<h2 id="🎨-作品简介"><a href="#🎨-作品简介" class="headerlink" title="🎨 作品简介"></a>🎨 作品简介</h2><p>传统素描练习，陶罐 + 水果组合。</p><picture>  <source srcset="/images/works/sketch-800.webp" type="image/webp">  <img src="/images/works/sketch-800.jpg" alt="静物素描·陶罐与水果" loading="lazy" decoding="async" width="800" height="600"></picture><h2 id="练习要点"><a href="#练习要点" class="headerlink" title="练习要点"></a>练习要点</h2><ul><li><strong>光影</strong>：光源来自左上方，注意明暗交界线</li><li><strong>质感</strong>：陶罐的粗糙感 vs 水果的光滑感</li><li><strong>构图</strong>：三角形构图，稳定而有层次</li></ul><h2 id="工具"><a href="#工具" class="headerlink" title="工具"></a>工具</h2><ul><li>铅笔：2B、4B、6B</li><li>纸张：素描纸 8K</li><li>用时：约 2 小时</li></ul>]]>
       </content:encoded>
     </item>
     <item>
@@ -87,7 +75,8 @@
       <link>https://jawooth.github.io/work-character-practice/</link>
       <description>
         <![CDATA[<h2 id="🎨-作品简介"><a href="#🎨-作品简介" class="headerlink" title="🎨 作品简介"></a>🎨 作品简介</h2><p>一次角色设计练习，主题是”魔法少女”。</p>
-<p><img src="/images/works/character.jpg" alt="角色练习·魔法少女" loading="lazy"]]>
+<picture>
+  <source srcset="/images/works/character-800.webp" type="image/webp">]]>
       </description>
       <author>Jawooth</author>
       <category domain="https://jawooth.github.io/categories/%E4%BD%9C%E5%93%81/">作品</category>
@@ -96,7 +85,7 @@
       <category domain="https://jawooth.github.io/tags/%E7%BB%83%E4%B9%A0/">练习</category>
       <pubDate>Fri, 02 Oct 2026 12:00:00 GMT</pubDate>
       <content:encoded>
-        <![CDATA[<h2 id="🎨-作品简介"><a href="#🎨-作品简介" class="headerlink" title="🎨 作品简介"></a>🎨 作品简介</h2><p>一次角色设计练习，主题是”魔法少女”。</p><p><img src="/images/works/character.jpg" alt="角色练习·魔法少女" loading="lazy" decoding="async" width="900" height="1200"></p><h2 id="设计说明"><a href="#设计说明" class="headerlink" title="设计说明"></a>设计说明</h2><ul><li><strong>配色</strong>：紫色 + 金色，神秘又华丽</li><li><strong>服饰</strong>：参考了洛丽塔风格，加入星星元素</li><li><strong>pose</strong>：动态姿势，表现施法瞬间</li></ul><h2 id="待改进的地方"><a href="#待改进的地方" class="headerlink" title="待改进的地方"></a>待改进的地方</h2><ul><li><input disabled="" type="checkbox"> 手部细节还可以再打磨</li><li><input disabled="" type="checkbox"> 披风的褶皱不够自然</li><li><input checked="" disabled="" type="checkbox"> 整体色调已调整满意</li></ul>]]>
+        <![CDATA[<h2 id="🎨-作品简介"><a href="#🎨-作品简介" class="headerlink" title="🎨 作品简介"></a>🎨 作品简介</h2><p>一次角色设计练习，主题是”魔法少女”。</p><picture>  <source srcset="/images/works/character-800.webp" type="image/webp">  <img src="/images/works/character-800.jpg" alt="角色练习·魔法少女" loading="lazy" decoding="async" width="600" height="800"></picture><h2 id="设计说明"><a href="#设计说明" class="headerlink" title="设计说明"></a>设计说明</h2><ul><li><strong>配色</strong>：紫色 + 金色，神秘又华丽</li><li><strong>服饰</strong>：参考了洛丽塔风格，加入星星元素</li><li><strong>pose</strong>：动态姿势，表现施法瞬间</li></ul><h2 id="待改进的地方"><a href="#待改进的地方" class="headerlink" title="待改进的地方"></a>待改进的地方</h2><ul><li><input disabled="" type="checkbox"> 手部细节还可以再打磨</li><li><input disabled="" type="checkbox"> 披风的褶皱不够自然</li><li><input checked="" disabled="" type="checkbox"> 整体色调已调整满意</li></ul>]]>
       </content:encoded>
     </item>
     <item>
@@ -104,7 +93,8 @@
       <link>https://jawooth.github.io/work-landscape-cottage/</link>
       <description>
         <![CDATA[<h2 id="🎨-作品简介"><a href="#🎨-作品简介" class="headerlink" title="🎨 作品简介"></a>🎨 作品简介</h2><p>这是一幅山间小屋的风景插画，尝试了新的配色方案。</p>
-<p><img src="/images/works/landscape.jpg" alt="风景插画·山间小屋" loading="lazy"]]>
+<picture>
+  <source srcset="/images/works/landscape-800.webp"]]>
       </description>
       <author>Jawooth</author>
       <category domain="https://jawooth.github.io/categories/%E4%BD%9C%E5%93%81/">作品</category>
@@ -113,7 +103,56 @@
       <category domain="https://jawooth.github.io/tags/%E6%95%B0%E7%A0%81%E7%BB%98%E7%94%BB/">数码绘画</category>
       <pubDate>Mon, 28 Sep 2026 06:30:00 GMT</pubDate>
       <content:encoded>
-        <![CDATA[<h2 id="🎨-作品简介"><a href="#🎨-作品简介" class="headerlink" title="🎨 作品简介"></a>🎨 作品简介</h2><p>这是一幅山间小屋的风景插画，尝试了新的配色方案。</p><p><img src="/images/works/landscape.jpg" alt="风景插画·山间小屋" loading="lazy" decoding="async" width="1200" height="900"></p><h2 id="过程对比"><a href="#过程对比" class="headerlink" title="过程对比"></a>过程对比</h2><div class="work-compare">  <div class="work-compare-item">    <h4>🖼 第一版</h4>    <img src="/images/works/landscape-v1.jpg" alt="第一版草稿" loading="lazy" decoding="async" width="900" height="675">    <p>最初的草稿，色调偏冷，层次不够分明。</p>  </div>  <div class="work-compare-item">    <h4>✨ 最终版</h4>    <img src="/images/works/landscape.jpg" alt="最终版" loading="lazy" decoding="async" width="1200" height="900">    <p>调整了光影，增加了暖色调，整体更有氛围感。</p>  </div></div><h2 id="创作思路"><a href="#创作思路" class="headerlink" title="创作思路"></a>创作思路</h2><p>画这幅画的时候脑子里想着秋天的清晨，雾气还没散去，阳光刚从山后照进来。</p><ul><li><strong>工具</strong>：Procreate</li><li><strong>用时</strong>：约 4 小时</li><li><strong>灵感</strong>：某次爬山看到的景色</li></ul>]]>
+        <![CDATA[<h2 id="🎨-作品简介"><a href="#🎨-作品简介" class="headerlink" title="🎨 作品简介"></a>🎨 作品简介</h2><p>这是一幅山间小屋的风景插画，尝试了新的配色方案。</p><picture>  <source srcset="/images/works/landscape-800.webp" type="image/webp">  <img src="/images/works/landscape-800.jpg" alt="风景插画·山间小屋" loading="lazy" decoding="async" width="800" height="600"></picture><h2 id="过程对比"><a href="#过程对比" class="headerlink" title="过程对比"></a>过程对比</h2><div class="work-compare">  <div class="work-compare-item">    <h4>🖼 第一版</h4>    <img src="/images/works/landscape-v1.jpg" alt="第一版草稿" loading="lazy" decoding="async" width="900" height="675">    <p>最初的草稿，色调偏冷，层次不够分明。</p>  </div>  <div class="work-compare-item">    <h4>✨ 最终版</h4>    <img src="/images/works/landscape-800.jpg" alt="最终版" loading="lazy" decoding="async" width="800" height="600">    <p>调整了光影，增加了暖色调，整体更有氛围感。</p>  </div></div><h2 id="创作思路"><a href="#创作思路" class="headerlink" title="创作思路"></a>创作思路</h2><p>画这幅画的时候脑子里想着秋天的清晨，雾气还没散去，阳光刚从山后照进来。</p><ul><li><strong>工具</strong>：Procreate</li><li><strong>用时</strong>：约 4 小时</li><li><strong>灵感</strong>：某次爬山看到的景色</li></ul>]]>
+      </content:encoded>
+    </item>
+    <item>
+      <title>太发散了不知道怎么起标题</title>
+      <link>https://jawooth.github.io/unknown/</link>
+      <description>
+        <![CDATA[<h1 id="⚠阅览前请注意：本文写时奶蛙似乎还没有像现在这样爆火并霸占奶龙命名权，彼时奶龙只是一个因为太幼稚而被嘲讽的子供动画。"><a href="#⚠阅览前请注意：本文写时奶蛙似乎还没有像现在这样爆火并霸占奶龙命名权，彼时奶龙只是一个因为太幼稚而被嘲讽的子供动画。" class="headerlink"]]>
+      </description>
+      <author>Jawooth</author>
+      <category domain="https://jawooth.github.io/categories/%E9%9A%8F%E7%AC%94/">随笔</category>
+      <category domain="https://jawooth.github.io/tags/%E7%A2%8E%E7%A2%8E%E5%BF%B5/">碎碎念</category>
+      <pubDate>Thu, 01 Jan 2026 15:12:00 GMT</pubDate>
+      <content:encoded>
+        <![CDATA[<h1 id="⚠阅览前请注意：本文写时奶蛙似乎还没有像现在这样爆火并霸占奶龙命名权，彼时奶龙只是一个因为太幼稚而被嘲讽的子供动画。"><a href="#⚠阅览前请注意：本文写时奶蛙似乎还没有像现在这样爆火并霸占奶龙命名权，彼时奶龙只是一个因为太幼稚而被嘲讽的子供动画。" class="headerlink" title="⚠阅览前请注意：本文写时奶蛙似乎还没有像现在这样爆火并霸占奶龙命名权，彼时奶龙只是一个因为太幼稚而被嘲讽的子供动画。"></a>⚠阅览前请注意：本文写时奶蛙似乎还没有像现在这样爆火并霸占奶龙命名权，彼时奶龙只是一个因为太幼稚而被嘲讽的子供动画。</h1><h2 id="本人对任何ai生成表情包均感到生理性不适，有时间可能会专门写一篇梦话开喷。"><a href="#本人对任何ai生成表情包均感到生理性不适，有时间可能会专门写一篇梦话开喷。" class="headerlink" title="本人对任何ai生成表情包均感到生理性不适，有时间可能会专门写一篇梦话开喷。"></a><del>本人对任何ai生成表情包均感到生理性不适，有时间可能会专门写一篇梦话开喷。</del></h2><p>之前刷到帖子<del>怎么总是这种开头不会自己思考？</del>大致是奶龙风评会不会像喜灰熊一样翻盘</p><img src="/unknown/IMG_9592.webp" class="" title="图片描述" loading="lazy" decoding="async"><p>据说奶龙也有正常点的中篇故事不过我也确实没看。<del>不过我小时候算半拉喜羊羊脑残粉【另一半在溺爱巴啦啦小魔仙和奥比岛。</del></p><blockquote><p>按理来说这句应该作结尾但是防止被太长不看直接攻击放前边了：<strong>没有任何批判意味</strong>只是闲得蛋疼掰着玩，仅供娱乐，我本人也是烂梗受众，如果觉得我这么些丈育烧烤有冒犯意的话<strong>百分之一万也是冒犯到我本人了的。</strong></p></blockquote><p>想表达的主要是很多<strong>非子供向受众</strong>（成年与否不造成影响）普遍对<strong>子供向作品</strong>恶意挺大，本来想加个<strong>十年前</strong><del>十年前你为我摘下一颗苹果</del>限定语同图上原帖关联，不过意识到现阶段也没啥改变，以前有<strong>吸氧羊毁胎狼</strong>啥的黑称、<strong>小孩子模仿烤羊</strong>之类的恶性事件<del>本质其实是家长监管不力吧？</del>，现在有绿帽沸羊羊&#x2F;最棒的小羊&#x2F;盲人朵拉这种莫名其妙烂梗<strong><del>本文写得太早了这些烂梗基本也都已经过气了。</del></strong></p><blockquote><p>莫名其妙不相关话题插入之，早期锅内子供向似乎是抄袭重灾区，具体例不太想举，总之大家可以回忆一下小时候看的动画片玩的游戏或多或少都会有点抄袭争议，除非是纯血婆罗门世家¹从出生起就只接触正版 <del>¹打shijia最靠前的是**矢佳真腌入味了</del></p></blockquote><hr><p>这种以冒犯为乐的现象也不止局限于子供向，啥都涵盖了，比较方便举例之一就是<strong>苦命鸳鸯</strong><del>吕布董卓那个</del>，原漫画估计就是♂同行涟自娱自乐满足自己xp整的不知道哪个神人给放大众视野中了，要是作者本人或相关亲眷那当我没说了，追根溯源挺麻烦的。<del>欸主要这玩意跟我岔劈有一小捏捏捏的重合所以也挺震撼【我不对董卓打手枪别问了。</del></p><blockquote><p>其实还想举点别的例子，但众所不知我发点啥东西一般都会<strong>查资料佐证避免出错</strong><del>偶尔会故意不查瞎说气亲友</del>查这种东西属于工伤所以就此打住。</p></blockquote><p>倒也不是怀念以前的意思，以前也都这神人风气<del>只是之前还都没有神人这词</del>，近点的以前有铺天盖地<strong>蔡●坤黑图</strong>，远点的有<strong>熊猫头系列表情包</strong>或者<strong>恶俗wiki</strong>，更远点的可能就涉及到无网络时代了<del>**又不是写社会学论文举这么多例子干啥。</del>不过阈值确实微妙提升了<del>av10492可能都没有随便一个电棍突脸哈人。</del></p><blockquote><p>我自己也不知道自己在说啥了就这么地吧，刚从鬼门关走回来一趟两趟²急需发散自我ego以缓解debuff态大家当个厕所毒物即可，就这样，回见</p></blockquote><hr><p><em>附录：额滴个老神了这后半段跟子供动画有半毛钱关系吗？？注意这是本人ADHD发作最轻的一次</em><br><em>²当时确实是有点死人微活精神不正常，25年末莫名其妙战斗了一场又发高烧到39度<del>现在还活着真纯属命大珍惜我还能随地大小便的每一天吧，从现在开始着手立遗嘱怎么样？！哈哈哈开玩笑的</del></em></p>]]>
+      </content:encoded>
+    </item>
+    <item>
+      <title>关于xp系统的回忆（和发散）</title>
+      <link>https://jawooth.github.io/about-winxp/</link>
+      <description>
+        <![CDATA[<blockquote>
+<p>空间旧梦话搬运。发布于2025.10.25</p>
+</blockquote>
+<p>以前家里的电脑是那种台式机（具体我也不懂）xp系统（番茄花园？）也算是老古董了或许。现在更多会在那种梦怪核题材怀旧美学之类的艺术创作里看到？<del>（感觉两种开关机音效好像都听过。具体记不清。</del></p>
+<p>小学的时候周三就上半天课，下午都在家呆着只要不写作业不出去]]>
+      </description>
+      <author>Jawooth</author>
+      <category domain="https://jawooth.github.io/categories/%E9%9A%8F%E7%AC%94/">随笔</category>
+      <category domain="https://jawooth.github.io/tags/%E7%A2%8E%E7%A2%8E%E5%BF%B5/">碎碎念</category>
+      <pubDate>Sat, 25 Oct 2025 04:00:00 GMT</pubDate>
+      <content:encoded>
+        <![CDATA[<blockquote><p>空间旧梦话搬运。发布于2025.10.25</p></blockquote><p>以前家里的电脑是那种台式机（具体我也不懂）xp系统（番茄花园？）也算是老古董了或许。现在更多会在那种梦怪核题材怀旧美学之类的艺术创作里看到？<del>（感觉两种开关机音效好像都听过。具体记不清。</del></p><p>小学的时候周三就上半天课，下午都在家呆着只要不写作业不出去玩基本就是玩电脑。周末假期同理。也没啥可玩的，按主机键开机360浏览器主页下滑4x99小游戏啊嗯。有时候也去7x7k7x23啥玩意的<br>一般是奥比岛，有时候也看看百田别的网游<del>（为号主后来的人生被食●语毁了埋下伏笔）</del>小花仙奥奇传说赛尔号啥的，不过还是奥比岛时间最久，也只有奥比岛的号现在还能登上去。或者玩小黑花花阿sue巧虎老爹系列啥的<del>（现在想想早期的版权意识基本就是勾史没有说现在很好）</del>有时候同小区小孩串门也一起玩那种双人游戏，一个按wasd一个按↑↓←→，三人的话还有一个按哪四个键忘了。</p><p>之前4*99有论坛吧应该不知道现在还活着没，当时我建了好几个号假装自己人脉很广朋友很多<del>（为号主以后的开小号狂魔人生奠定坚实基础）</del>没事上去讲讲小孩话或者看看花千骨十二星座或者跑男同人文云云<del>（为号主以后的劲爆同人人生奠定坚实基础）</del></p><p>后来为了看十二星座同人文接触了贴吧。呃虽然当时的网络环境也一般不过可能比现在好点。依旧爱看同人画同人文讲小孩话，之前的号十二星座吧和mc吧好像签到签成黄牌了都。滚动的天空吧跳舞的线吧也是常客<del>（虽然也没几个人认识我）</del> <del>然后为了加拦球断线扣扣群注册了2917这个秋秋号就是另一个故事了</del></p><p>之前rsdl吧开图楼还要先到图审楼过审核大概，不知道现在还用不用了。高中期间的某个假期（还是网课？）突发奇想带着自己的画就跑去rs吧审核，是那种打分制平均分过7就行应该，反正我算是及格线过的（上色还行人体稀烂，当时的画已经不敢看了）不过最后也没开图楼就是。</p><p>现在家里还有台式机，年事已高干啥都卡，之前我爸偶尔还用来打个红警麻将祖玛植物大战僵尸啥的现在也基本没有了，此人现阶段娱乐爱好是看电视和刷神秘视频号。边看阿b边吐槽这软件咋恁霓虹金化（<del>本来们m*kufuns就是宅宅起家</del>）<del>至于之前不小心登了我自己的号结果首页推送同步让封建家父目睹神秘nzcp小视频就是另一个故事了</del></p>]]>
+      </content:encoded>
+    </item>
+    <item>
+      <title>你说得对但是●博撤硕</title>
+      <link>https://jawooth.github.io/about-wbwc/</link>
+      <description>
+        <![CDATA[<blockquote>
+<p>问就是本人高中阶段被学校搞玉玉了高强度刷●博导致的，这期神了</p>
+</blockquote>
+<p><strong>厕妹</strong>这个词狭义上来讲就是<strong>网络暴力爱好者</strong>，但是随着因特耐特发展变迁定义也越来越诡异了，简单举几个例子比如<del>其实我也不是很丑吧喵抵达恐惧边缘我只是想做个菜而已她不想死也想去巴黎</del>诸]]>
+      </description>
+      <author>Jawooth</author>
+      <category domain="https://jawooth.github.io/categories/%E9%9A%8F%E7%AC%94/">随笔</category>
+      <category domain="https://jawooth.github.io/tags/%E7%A2%8E%E7%A2%8E%E5%BF%B5/">碎碎念</category>
+      <pubDate>Fri, 03 Oct 2025 18:30:00 GMT</pubDate>
+      <content:encoded>
+        <![CDATA[<blockquote><p>问就是本人高中阶段被学校搞玉玉了高强度刷●博导致的，这期神了</p></blockquote><p><strong>厕妹</strong>这个词狭义上来讲就是<strong>网络暴力爱好者</strong>，但是随着因特耐特发展变迁定义也越来越诡异了，简单举几个例子比如<del>其实我也不是很丑吧喵抵达恐惧边缘我只是想做个菜而已她不想死也想去巴黎</del>诸如此类等等其实本质都是<strong>厕所</strong>（或者<strong>厕所转bot</strong>¹&#x2F;<strong>定义比较暧昧的bot</strong>）只是因为投稿题材（大部分）不涉及<strong>攻击他人</strong>所以无法选中，难道说关注这些的也会网暴别人吗不一定。<del>绘圈厕cos厕等</del>（<del>换号改名太多次不知道现在叫啥</del>）倒一直都是网暴咖就不提了</p><p><del>这能说吗之q●空间小●书小●盒哔●哔哩很多热门内容也都是从所谓厕所截的图就别搞鄙视链了我的原则是只要不网暴别人就行</del></p><hr><p>哦还有<strong>作品（同人）</strong> 主题的厕所这个也有说头，有些就是纯接发同人产出（文画口嗨换头段子等）更接近bot的，这种自称厕所可能是<strong>禁男</strong>²或者方便<strong>同类型引流</strong>；也有就是用来粉丝群体之间打架的这种会更乌烟瘴气也更符合🚾的狭义定义<del>（其实大部分都属于不审或微审稿两种都接的，根据粉丝群体和皮下成分决定发布内容中产出与吵架的比例</del></p><hr><p>¹上文把厕所和bot分开讨论是为了行文方便，其实厕所这玩意一开始本来就叫<strong>隔空喊话bot</strong>，起源于<strong>ff14</strong>壮大于<strong>es</strong>，what means<em>其实就属于bot的子集</em>。只是后来根据<strong>攻击性强弱</strong>做了（可能存在的）割席</p><blockquote><p>那为什么不老老实实叫隔空喊话bot呢？之前●博严打过封了很多这么叫的，各大账号为了避风头就自己取了别的名，不知道现在还管不管了不过起名还挺有意思的所以习惯被一直延伸至今，也更导致二者定义暧昧不清</p></blockquote><hr><p>²偶尔一发散：话说大部分厕所在强烈驱逐顺直♂和部分驱逐激进♀权以外也同时对性少数不友好？或者至少是不了解&#x2F;不屑于了解？如强行默认所有用户都为♀性（但互称“老公”）、仍然大量使用“生理性别”等词汇，甚至少部分明牌歧视trans等…不过目前也有一些自称“全性别友好”的厕所或bot会以“厕酷”等词互称？很久没上●博了不知道近期情况如何</p><hr><blockquote><p>我我也不知道自己到底在说啥不好意思奥现在大脑有点痴呆，疯了吗叨叨这么一大面子，有这精神头学学英语四级早过了学学数学也不能挂科了</p></blockquote><p><del>↑以上为当时附录，我现在四级过了补考也过了呵哈哈（谁问了啊？</del></p>]]>
       </content:encoded>
     </item>
     <item>
@@ -127,8 +166,7 @@
 <p><em><strong>前置条件</strong></em>：混邪杂食且辱追狂魔。虽然辱≥追但亲友&#x2F;同担&#]]>
       </description>
       <author>Jawooth</author>
-      <category domain="https://jawooth.github.io/categories/%E9%9A%8F%E7%AC%94/">随笔</category>
-      <category domain="https://jawooth.github.io/tags/%E8%87%AA%E4%BB%8B/">自介</category>
+      <category domain="https://jawooth.github.io/categories/%E8%87%AA%E4%BB%8B/">自介</category>
       <pubDate>Sat, 27 Sep 2025 17:00:00 GMT</pubDate>
       <content:encoded>
         <![CDATA[<blockquote><p>太爱讲废话了报意思。<br>不知道写什么好，默认我<strong>没雷点</strong>就行吧，过激公嬷过激洁癖还是最好不要跟我打交道了<del>我九族不太够用</del>。不过以防有人需要：</p></blockquote><hr><p><em><strong>前置条件</strong></em>：混邪杂食且辱追狂魔。虽然辱≥追但亲友&#x2F;同担&#x2F;理性分析人士以外诋毁我推我会急眼<br>提到的坑基本都是箱推没有特别讨厌的角色和cp<br>成分变迁也很快。<em><strong>以下可能在三分钟内死亡</strong></em></p><p><em><strong>逆转裁判</strong></em>：yhr全否定，也喜欢众多大家都无感甚至可能想不起来叫啥名的低人气配角。偶尔会凑一些人类想不出的神人组合恕不列举</p><p><em><strong>老爹系列</strong></em>：请输入文本</p><p><em><strong>人狼村之谜</strong></em>：马宫久子伪单推（什么鬼定义）偏好桥本马宫cb和宫泰宫</p><p><em><strong>假面骑士</strong></em>：build&#x2F;ex-aid&#x2F;gavv正片补完，成分有点混乱当箱推看吧。喜欢二傻子役</p><p><em><strong>术力口</strong></em>：本质就一破听歌的。p主喜欢atols&#x2F;kikuo&#x2F;でんの子P，偶尔捡点kikuols吃，可以算本人为数不多能接受的rps了。<br><strong>歌姬</strong>喜欢俊达萌&#x2F;绮萱&#x2F;苍姬lapis</p><p><em><strong>星露谷物语</strong></em>：纯打游戏的。在这写出来的意思是我爱打游戏仅此而已，同人属性不太重要</p><p><em><strong>oc</strong></em>：……这咋介绍？反正确实有搞</p><hr><p>以下浓度低得没边列出来仅作避雷用：</p><p><em><strong>DeathNote</strong></em>：好感魅上照&#x2F;高田清美，非二人cp向意味仅并列提及，其余的有啥吃啥了</p><p><em><strong>猎豹移动&#x2F;海南米麦</strong></em>旗下游戏：可能推rs远古五关吧我也不知道。好吧其实hnmm接手以后的关卡我都不太认识了</p><p><em><strong>食物语</strong></em>（已跑路）：少主公。激代可能会被我打。也搞过一点湘沅湘</p><p><em><strong>缪斯计划</strong></em>（算跑路吧态度很微妙）：Sacifer&#x2F;Elvira厨，二人相关全肯定。跟公司无限接近恨海情天</p><p><em><strong>p系列</strong></em>：只是在同人社区偶尔偷吃产出谢谢茄子，有补p3的欲望不过近期有点忙</p><blockquote><p>其实还有很多神人隐属。仅保证不搞众雷和内娱</p></blockquote>]]>
