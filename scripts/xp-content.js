@@ -591,9 +591,10 @@ function workViewerPayload() {
     const navLink = (q, label) => q
       ? `<a href="${href(q.path)}" data-work-id="${esc(q.path)}">${label}：${esc(q.short_title || q.title)}</a>`
       : `<span aria-hidden="true"></span>`;
+    /* 评论区真正接 Twikoo：这里只留挂载点，运行时按每篇文章的 path 初始化，
+       与文章页共用同一条评论串（见 workViewerScript 的 mountComments）。 */
     const commentArea = commentsOn
-      ? '<p class="xp-work-viewer-comments-note">评论请在文章页发表（下方容器与文章页同源，完整初始化见文章页）。</p>' +
-        '<div id="gitalk-container"></div>'
+      ? '<div class="xp-work-viewer-comment-host" aria-live="polite"></div>'
       : '<p>评论区暂未开启。想留言可去文章页看看，或到友链页申请友链聊聊。</p>';
     const html =
       (thumb ? `<img class="xp-work-viewer-hero" src="${esc(thumb)}" alt="${esc(title)}"${dim}>` : '') +
@@ -619,23 +620,72 @@ function workViewerPayload() {
 }
 
 function workViewerScript() {
+  const cmt = hexo.theme.config && hexo.theme.config.comment;
+  const tw = cmt && cmt.enable && cmt.system === 'twikoo' && cmt.config && cmt.config.twikoo;
+  const cfg = tw ? {
+    envId: tw.envId || '',
+    region: tw.region || '',
+    mark: tw.mark || '',
+    language: tw.language || ''
+  } : null;
+  let twikooUrl = '/js/twikoo.min.js';
+  try {
+    const h = hexo.extend.helper.get('js_link');
+    if (h) twikooUrl = h.call(hexo, 'twikoo') || twikooUrl;
+  } catch (e) { /* 主题 helper 未就绪时用站内默认路径 */ }
+
   return oneLine(
     `<script>(function(){` +
     `var payload=window.XP_WORK_VIEWER||[];var map={};` +
     `for(var i=0;i<payload.length;i++)map[payload[i].id]=payload[i];` +
+    `var CFG=${json(cfg)};` +
+    `var TWIKOO_JS=${json(twikooUrl)};` +
+    `var tp=null,token=0,seq=0;` +
+    `function loadTwikoo(){` +
+    `if(window.twikoo&&window.twikoo.init)return Promise.resolve(window.twikoo);` +
+    `if(tp)return tp;` +
+    `tp=new Promise(function(resolve,reject){` +
+    `var s=document.createElement('script');s.src=TWIKOO_JS;` +
+    `s.onload=function(){resolve(window.twikoo);};` +
+    `s.onerror=function(){tp=null;reject(new Error('twikoo load failed'));};` +
+    `document.head.appendChild(s);});` +
+    `return tp;}` +
+    `function mountComments(d){` +
+    `if(!CFG||!CFG.envId)return;` +
+    `var host=document.querySelector('.xp-work-viewer-window .xp-work-viewer-comment-host');` +
+    `if(!host)return;` +
+    `var my=++token;var path=d.url||d.id;` +
+    `var el=document.createElement('div');` +
+    `el.className='xp-work-viewer-comment';el.id='xpViewerComment-'+(++seq);` +
+    `el.textContent='评论加载中…';host.innerHTML='';host.appendChild(el);` +
+    `loadTwikoo().then(function(twikoo){` +
+    `if(my!==token||!document.body.contains(el))return;` +
+    `if(!twikoo||!twikoo.init)return;` +
+    `try{var r=twikoo.init({envId:CFG.envId,el:'#'+el.id,region:CFG.region||undefined,` +
+    `path:path,lang:CFG.language||undefined});` +
+    `if(r&&typeof r.catch==='function')r.catch(function(err){` +
+    `el.textContent='评论加载失败：'+(err&&err.message?err.message:'未知错误');});` +
+    `}catch(err){el.textContent='评论初始化失败：'+(err&&err.message?err.message:'未知错误');}` +
+    `}).catch(function(){` +
+    `if(my===token&&document.body.contains(el))el.textContent='评论脚本加载失败，请刷新后重试。';` +
+    `});}` +
     `function open(d){if(!d)return;if(!window.XPWindowManager){location.href=d.url;return;}` +
     `window.XPWindowManager.open({id:'work-viewer',title:d.title,icon:'palette',` +
     `html:d.html,width:820,height:700,className:'xp-work-viewer-window'});}` +
+    `function show(d){` +
+    `if(!d)return;if(!window.XPWindowManager){location.href=d.url;return;}` +
+    `var has=window.XPWindowManager.list().some(function(w){return w.id==='work-viewer';});` +
+    `if(has){window.XPWindowManager.update('work-viewer',{title:d.title,icon:'palette',html:d.html,width:820,height:700});}` +
+    `else{window.XPWindowManager.open({id:'work-viewer',title:d.title,icon:'palette',html:d.html,width:820,height:700,className:'xp-work-viewer-window'});}` +
+    `++token;mountComments(d);}` +
     `document.addEventListener('click',function(e){` +
     `var t=e.target;if(!t||!t.closest)return;` +
     `if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;` +
     `var a=t.closest('.work-card a[href]');` +
     `if(a){var card=a.closest('.work-card');if(!card||!card.hasAttribute('data-work-viewer'))return;` +
-    `e.preventDefault();open(map[card.getAttribute('data-work-id')]);return;}` +
+    `e.preventDefault();show(map[card.getAttribute('data-work-id')]);return;}` +
     `var n=t.closest('.xp-work-viewer-nav a[data-work-id]');` +
-    `if(n){e.preventDefault();var d=map[n.getAttribute('data-work-id')];if(!d)return;` +
-    `if(window.XPWindowManager.update){window.XPWindowManager.update('work-viewer',d);}` +
-    `else{open(d);}}` +
+    `if(n){e.preventDefault();show(map[n.getAttribute('data-work-id')]);}` +
     `});})();</script>`
   );
 }

@@ -49,6 +49,8 @@
   font-size: var(--fs-note); color: var(--text-muted);
 }
 .xp-work-viewer-comments-title { font-size: var(--fs-h4); color: var(--text-heading); margin: 0 0 8px; }
+.xp-work-viewer-comment-host { min-height: 80px; }
+.xp-work-viewer-comment { font-size: var(--fs-note); color: var(--text-muted); }
 .xp-work-viewer-apply {
   display: inline-block; padding: 4px 10px;
   border: 1px solid var(--btn-border); border-radius: 3px;
