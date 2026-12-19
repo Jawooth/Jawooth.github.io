@@ -3,60 +3,73 @@
 > 目标：把 Twikoo 评论后端从被国内 DNS 污染的 `twikoo.jawooth.workers.dev`
 > 换成 `comment.jawooth.de5.net`，彻底解决国内评论加载失败。
 >
-> 本清单里的步骤 **1–4 需要你在网页面板手动操作**（本机 Cloudflare token 只有
-> `zone:read` 权限，无法建 zone；NS 变更也只能在 DNSHE 面板做）。
-> 步骤 5 由 AI 一键收尾（验证 + 改 envId + 构建 + 发布）。
+> 本清单里的步骤需要你在网页面板手动操作（本机 Cloudflare token 只有 `zone:read`
+> 权限，无法建/删 zone；NS 变更也只能在 DNSHE 面板做）。
+> 最后一步由 AI 收尾（验证 + 改 envId + 构建 + 发布）。
 
-## 现状（2026-12-19 21:50 实测）
+## ⚠️ 方案变更（2026-12-19 22:00）：改用「子域委派」，不动博客域名
 
-- **Cloudflare**：已加入站点 `jawooth.de5.net`（状态 **pending**），分配 NS：
-  `alan.ns.cloudflare.com` / `mina.ns.cloudflare.com`（以面板显示为准）。
-- **DNSHE**：`jawooth.de5.net` 目前 NS 仍指向 DNSHE，解析记录只有
-  `jawooth.de5.net → CNAME jawooth.github.io`（橙云是 Cloudflare 扫描时带的状态）。
-- 根域 `de5.net` 的 NS 是 `a.ns.dnshe.org` / `b.ns.dnshe.org`（不要动它）。
-- `twikoo.jawooth.workers.dev` 国内被严重 DNS 污染：本机解析到 `157.240.2.36`、
-  阿里 DoH 解析到 `103.252.115.153`，真实 IP 是 `172.67.192.45` / `104.21.57.199`。
-- DNSHE 官方确认「支持修改 NS，可将域名托管至第三方 DNS」，所以子域 `jawooth.de5.net`
-  可以改 NS 到 Cloudflare。
-- Cloudflare Custom Domain 要求：域名 zone 必须在 Cloudflare、且该 hostname 不能有已存在的 CNAME。
+**原方案（整域迁移 `jawooth.de5.net` 到 Cloudflare）已废弃。**
 
-## 步骤 1：Cloudflare 加入站点 ✅ 已完成
+废弃原因：在 DNSHE 给 `jawooth.de5.net` 加 NS 记录时报错：
 
-站点 `jawooth.de5.net` 已加入、状态 pending，NS 已分配（见上）。无需再做。
+```
+RRset jawooth.de5.net. IN NS: Conflicts with pre-existing RRset
+Provider nameserver verification failed
+```
 
-## 步骤 2：DNSHE 把 jawooth.de5.net 的 NS 改到 Cloudflare ⚠️ 关键
+根因是 DNS 基本规则：**同一个名字不能既有 CNAME 又有 NS**。
+`jawooth.de5.net` 已经有一条 `CNAME jawooth.github.io`（博客），所以无法在它上面
+加 NS 做委派；要整域迁移就必须先删 CNAME、切 NS、再到 Cloudflare 重建 CNAME，
+博客会中断，且 `RRset` 冲突容易卡住。
 
-1. 登录 https://my.dnshe.com/clientarea.php
-2. 「管理域名 / domain_hub」→ 找到 **`jawooth.de5.net`**（不是 `de5.net`）。
-3. 找「修改 NS / Nameservers」入口，把原来的 DNSHE 默认 NS
-   **替换成 Cloudflare 分配的 2 个**：`alan.ns.cloudflare.com`、`mina.ns.cloudflare.com`
-   （以你面板实际显示为准）。
-4. 保存。**这一步会让博客短暂中断**（权威 DNS 从 DNSHE 切到 Cloudflare，
-   DNSHE 里那条 `jawooth.de5.net → jawooth.github.io` 记录随之失效），务必紧接着做步骤 3。
+**新方案：只把 `comment.jawooth.de5.net` 这一个子域委派给 Cloudflare**
+（`jawooth.de5.net` 的 CNAME 和 DNSHE 解析完全不动 → 博客零中断）。
+Cloudflare Workers Custom Domain 要求域名 zone 在 Cloudflare，
+`comment.jawooth.de5.net` 作为独立 zone 完全满足这个要求。
 
-## 步骤 3：NS 生效后在 Cloudflare 重建博客记录 ⚠️ 别漏
+## 当前状态（2026-12-19 实测）
 
-等 `jawooth.de5.net` 在 Cloudflare 状态变成 **Active**（几分钟～48h），然后：
+- Cloudflare 里已加站点 `jawooth.de5.net`（pending，NS=`alan.ns.cloudflare.com`/`mina.ns.cloudflare.com`）
+  —— **这个 zone 不需要了**，请在面板删除（Dashboard → 该站点 → Settings → 移除站点），
+  或留着不管也行，但不要继续用它做迁移。
+- DNSHE：`jawooth.de5.net` 解析里只有一条 `CNAME jawooth.github.io`，保持不变。
+- `twikoo.jawooth.workers.dev` 国内被严重污染：本机解析到 `157.240.2.36`、阿里 DoH
+  解析到 `103.252.115.153`，真实 IP 是 `172.67.192.45` / `104.21.57.199`。
 
-1. Cloudflare → `jawooth.de5.net` → DNS → 添加记录：
-   - 类型 `CNAME`，名称 **`@`**（因为 zone 本身是 jawooth.de5.net），
-     目标 `jawooth.github.io`，代理状态 **仅 DNS / 灰云**（⚠️ 不要橙云，避免 GitHub Pages 526 报错）。
-2. 确认 `https://jawooth.de5.net` 能正常打开博客。
+## 步骤 1：Cloudflare 新建 comment 子域站点
 
-> ⚠️ 这一步最关键：漏掉这条 CNAME 会让博客打不开。NS 迁移后一切以 Cloudflare 记录为准。
+1. https://dash.cloudflare.com/ →「加入域 / Add a site」→ 输入 `comment.jawooth.de5.net`
+   → 选 **Free** 计划。
+2. 扫描记录（应该是空的）→ 完成后记下 Cloudflare 分配的 **2 个 NS 地址**
+   （类似 `xxx.ns.cloudflare.com` / `yyy.ns.cloudflare.com`）。
+3. 这个 zone 会处于 pending 状态，正常——等步骤 2 的 NS 委派生效后自动变 Active。
 
-## 步骤 4：给 Twikoo Worker 加自定义域名
+## 步骤 2：DNSHE 加 NS 委派记录（⚠️ 顺序不能反）
 
-1. Cloudflare → Workers & Pages → 选中 `twikoo` Worker。
-2. Settings → Domains & Routes → Add → **Custom Domain**。
-3. 输入 `comment.jawooth.de5.net`，确认添加。
-4. Cloudflare 会自动创建 DNS 记录并签发证书（不用手动加 CNAME）。
+1. 登录 https://my.dnshe.com/clientarea.php → 管理域名 → `jawooth.de5.net` → DNS 解析记录。
+2. **新增一条 NS 记录**：
+   - 名称 / 主机记录填：`comment`（即委派 `comment.jawooth.de5.net` 这个子域，
+     **不是**给 `jawooth.de5.net` 本身加 NS）
+   - 值 / 目标填：步骤 1 Cloudflare 给你的 2 个 NS（`xxx.ns.cloudflare.com`、`yyy.ns.cloudflare.com`）
+3. 保存。DNSHE 可能会做 "Provider nameserver verification"——因为步骤 1 已经先在
+   Cloudflare 建好 zone，这个验证应该能通过（可能需要等几分钟）。
+4. **不要删除/修改** `jawooth.de5.net → CNAME jawooth.github.io` 这条记录。
 
-等证书签发完成（几分钟）。
+> ⚠️ 顺序关键：必须先在 Cloudflare 建好 `comment.jawooth.de5.net` zone（步骤 1），
+> 再去 DNSHE 加 NS 记录（步骤 2），否则 DNSHE 的 NS 验证会因为目标 NS 还没有 zone 而失败
+> （这正是刚才 `Provider nameserver verification failed` 的原因之一）。
 
-## 步骤 5：告诉 AI 收尾
+## 步骤 3：等 zone 变 Active + 给 Twikoo 加 Custom Domain
 
-完成步骤 2–4 后，回来对我说一句「域名配好了」。
+1. 等 Cloudflare 里 `comment.jawooth.de5.net` 状态变成 **Active**（几分钟～48h）。
+2. Cloudflare → Workers & Pages → `twikoo` Worker → Settings → Domains & Routes
+   → Add → **Custom Domain** → 输入 `comment.jawooth.de5.net` → 添加。
+3. Cloudflare 自动创建 DNS 记录并签发证书（不用手动加 CNAME）。等证书签发完成。
+
+## 步骤 4：告诉 AI 收尾
+
+完成步骤 1–3 后，回来对我说一句「域名配好了」。
 
 我会自动执行：
 1. 验证 `comment.jawooth.de5.net` 解析到 Cloudflare IP（不再被污染）；
@@ -70,5 +83,4 @@
 任何一步出问题：
 - 评论域名：把 `_config.minimalism.yml:88` 的 envId 改回
   `https://twikoo.jawooth.workers.dev`，build + push 即可（评论数据都在 D1 数据库，不受影响）。
-- NS 迁移失败：在 DNSHE 把 `jawooth.de5.net` 的 NS 改回 DNSHE 默认值，
-  并确认 `jawooth.de5.net → CNAME jawooth.github.io` 记录还在。
+- 子域委派：在 DNSHE 删除 `comment` 那条 NS 记录即可，对博客零影响。
