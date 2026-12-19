@@ -1,0 +1,296 @@
+/* ============ 12) 动画 ============ */
+/* 入场动画必须做到「动画不跑也可读」：
+   早期写法把基础 opacity 设为 0（后来改成 fill-mode: backwards，问题一样）——
+   只要动画时钟没推进（无头渲染、后台标签页、打印、省电模式），内容就整块不可见。
+   现在的起始态是 70% 不透明度 + 下移 12px：正常时是轻微的落位动画，
+   异常时内容仍然看得到。 */
+@keyframes popIn {
+  from { opacity: 0.7; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+/* ===== 便当格卡片宽度兜底（2026-10-18）=====
+   .xp-bento > * 是 display:flex（横向）。卡里只放一个窗口时，窗口宽度
+   = flex-basis:auto → width:auto → 由内容决定，容器再窄也一样。
+   实测 390px 下「用户账户」卡被压成 90px 宽，正文一个字一行、卡片撑到 1000+px 高。
+   容器查询跟着卡片自己的宽度走，不受 900/640 这类全局断点影响，最稳。
+   ★ 前提：卡片必须自己声明 container-type: inline-size，否则 @container 块不生效。 */
+.bento-item {
+  /* 注意：不能给整张卡声明 container-type —— 那会让它变成「尺寸容器」，
+     卡上的 grid-column/grid-row 与 100% 高度都会失效（实测整页塌成一列细条）。
+     只给「用户账户」这张卡声明，宽屏下它本来就不是容器也照样自动撑满。 */
+}
+.bento-profile { container-type: inline-size; }
+/* 便当格里的窗口/便签：宽屏时撑满整格；窄屏（≤900/640）要保持「由内容决定宽度」，
+   所以这些规则都写在桌面宽度的媒体查询里，不要在全局写死 100%（会溢出并被切断）。 */
+@media (min-width: 901px) {
+  .bento-item > .xp-window,
+  .bento-item > .xp-bubble,
+  .bento-item > .retro-mp4-player { width: 100%; }
+}
+/* 用户账户卡：**全宽度统一「头像在左、文字+图标在右」**（2026-10-19 站主指示，
+    窄屏不再切上下式 —— 之前那份 @container (max-width: 600px) 上下式规则
+    （更早还分成 520px container + 640px media 双份）已随需求删除）。
+    窄卡分两档收紧（2026-10-19 第四轮，站主确认「窄屏头像占比稍大」）：
+    · 480~600px：头像 30% 封顶、min 88px；字号过渡档（标题 19px）。
+    · ≤480px（手机实机）：头像放宽到 40% 封顶、min 108px —— 手机上卡片全宽，
+      头像太小吃不出形象；文字栏剩 ~55% 仍够 16px 正文一行 9~10 字；
+      标题也回升到 21px 保住层次。图标行保持 30px 可点尺寸。 */
+@container (max-width: 600px) {
+  .profile-content { gap: 12px; }
+  .profile-avatar { width: auto; height: auto; max-width: 30%; min-width: 88px; margin: 4px 0; align-self: center; }
+  .profile-text { gap: 2px; }
+  /* 2026-11-06 站主「少量加大字号、缩短行距（单倍行距左右）」：
+     这一档在桌面上**总是命中**（卡片自己只有 593px 宽，卡在 600 阈值以内），
+     所以桌面上真正生效的是这里的 19px/16px —— 上面那组 26px/17px 只在
+     超宽屏的整行卡片上才用到。按站主要求把这两行加大并收紧：
+     标题 19→22px、正文 16→17px、行距 1.5→1.3（≈单倍）。 */
+  .profile-text h2,
+  .profile-text h2 .username { font-size: 22px; letter-spacing: 0.3px; }
+  .profile-text p { font-size: 17px; line-height: 1.3; }
+  .profile-icons { margin-top: 6px; gap: 6px; }
+}
+@container (max-width: 480px) {
+  .profile-content { gap: 10px; }
+  .profile-avatar { max-width: 40%; min-width: 108px; }
+  .profile-text h2,
+  .profile-text h2 .username { font-size: 21px; }
+}
+/* ★ 2026-11-05 站主「社交图标似乎没发生任何变动」：上一轮把方块缩到 28px 的
+   规则写在 @container (max-width:600px) 里，而桌面这张卡自己只有 593px 宽
+   （.bento-profile 是 4/10 栏 = 593px）—— 于是**桌面也命中窄档**，34px 永远
+   被 28px 盖掉，站主看到的就是「改了没反应」。
+   方块尺寸只跟「真的窄了」走：手机整宽时卡片约 354px，阈值取 420px 才既
+   放得过桌面（593）又管得住手机（354）。 */
+@container (max-width: 420px) {
+  .profile-icon { width: 28px; height: 28px; }
+  .profile-icon svg { width: 19px; height: 19px; }
+}
+
+.xp-bento > * { animation: popIn 0.45s ease backwards; }
+.xp-bento > *:nth-child(1) { animation-delay: 0.04s; }
+.xp-bento > *:nth-child(2) { animation-delay: 0.09s; }
+.xp-bento > *:nth-child(3) { animation-delay: 0.14s; }
+.xp-bento > *:nth-child(4) { animation-delay: 0.19s; }
+.xp-bento > *:nth-child(5) { animation-delay: 0.24s; }
+.xp-bento > *:nth-child(6) { animation-delay: 0.29s; }
+.xp-bento > *:nth-child(7) { animation-delay: 0.34s; }
+.xp-bento > *:nth-child(8) { animation-delay: 0.39s; }
+.xp-bento > *:nth-child(9) { animation-delay: 0.44s; }
+.xp-bento > *:nth-child(10) { animation-delay: 0.49s; }
+.xp-bento > *:nth-child(11) { animation-delay: 0.54s; }
+.xp-bento > *:nth-child(12) { animation-delay: 0.59s; }
+
+/* 桌面端轻微倾斜（手工感），移动端取消。
+   只有首页那张便签真的在倾斜（source/index.md 的 .tilt-note）；
+   原先并排写的 .tilt-left / .tilt-right / .tilt-soft 三个工具类从没被任何页面用过，
+   2026-11-07 删掉 —— 留着只会让人以为有一套通用的倾斜约定。 */
+@media (min-width: 901px) {
+  .tilt-note .xp-bubble { transform: rotate(-0.8deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-bento > * { animation: none; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+  .mp4-play-indicator { animation: none; }
+}
+
+/* ============ 13) 响应式（统一 640 / 900 / 1200） ============ */
+@media (max-width: 1200px) {
+  .xp-bento { gap: 14px; }
+}
+
+@media (max-width: 900px) {
+  body { padding: 12px 6px; padding-bottom: calc(var(--taskbar-height) + 12px); }
+  .content-container { padding: 10px 12px; }
+  .content-container.xp-shell { padding: 0; }
+  .xp-bento { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+  .xp-bento > * > .xp-window,
+  .xp-bento > * > .xp-bubble,
+  .xp-bento > * > .retro-mp4-player { width: 100%; }
+  /* 窄屏：便利贴会移到「用户账户」上方。便签没有拖尾，所以这里不再需要任何
+     针对拖尾的处理（原来给「朝下拖尾」预留的 margin-bottom 也一并去掉）。 */
+  .header-body { flex-direction: column; align-items: flex-start; }
+  /* 2026-11-04：原来是给右下角浮层限制宽度的（贴纸不能太宽）。
+     播放器成了页内组件后，宽度应由容器决定 —— 卡片形态在手机单列里
+     应当和同排的窗口一样铺满整行，否则会像「比下面的窗口窄一截」。
+     所以只有不属于 .xp-music-slot 的独立播放器才保留 200px 上限。 */
+  .retro-mp4-player:not(.xp-music-slot .retro-mp4-player) { max-width: 200px; }
+  .xp-taskbar { height: 32px; }
+  .xp-taskbar-right { padding: 0 4px; }
+  .xp-start-btn { height: 24px; padding: 2px 8px 2px 6px; font-size: var(--fs-ui); }
+  .xp-taskbar-title { max-width: 90px; }
+  .xp-start-menu { width: 250px; }
+}
+
+@media (max-width: 640px) {
+  .xp-bento { grid-template-columns: minmax(0, 1fr); }
+  .xp-bento > * { grid-column: 1 / -1 !important; grid-row: span 1 !important; }
+  /* 手机单列的先后顺序（2026-11-08 站主批准）：
+     以前 DOM 顺序是 便利贴→账户→播放器+汁本+详细属性→最近作品→最新文章→…
+     实测 390px 下要滚过 1108px（约 1.3 屏）的「自我介绍 + 数据彩蛋」才见到第一条内容。
+     现在用 order 把两个内容窗提到最前：便利贴→账户→最近作品→最新文章→
+     播放器(汁本/详细属性跟在一起)→标签云→小站数据→快速导航→通栏。
+     只在 ≤640px 生效：641–900px 的平板仍是两列并排，改 order 会把配对的
+     半宽格子拆散（grid 的 order 只影响放置顺序，列位置是写死的）。
+     桌面端完全不受影响 —— 桌面的浏览路径本来就是「先扫格子再深入」。 */
+  .bento-bubble   { order: 1; }
+  .bento-profile  { order: 2; }
+  .bento-recent   { order: 3; }
+  .bento-articles { order: 4; }
+  .bento-music    { order: 5; }
+  .bento-tags     { order: 6; }
+  .bento-stats    { order: 7; }
+  .bento-nav      { order: 8; }
+  .bento-links    { order: 9; }
+  /* 单列堆叠没有同行邻窗，标签云随便长（页面变长而已）—— 桌面端那份 261px
+     封顶包在 min-width:641 里（见 .bento-tags 注释），这里天然不生效，无需覆盖。 */
+  /* ★ 2026-10-18：轨道从 12 栏改成单栏后，卡里的窗口如果还带着
+     「配平后的 100% 宽度」，就会按旧的计算宽度溢出到屏幕右侧（390px 实测可见
+     卡片右边被切断）。这里把宽度交还给 flex 的 stretch。 */
+
+  /* 同上：卡片是 flex 容器，窗口不写 100% 就会被内容挤成 90px 宽 */
+  .xp-bento > * > .xp-window,
+  .xp-bento > * > .xp-bubble,
+  .xp-bento > * > .retro-mp4-player { width: 100%; }
+  .xp-bento > * > .retro-mp4-player { max-width: 320px; aspect-ratio: auto; }
+
+  /* 2026-11-04：这一段原来是「移动端缩小悬浮播放器」的说明与规则
+     （.xp-music-floating 固定右下角 + JS autoScale 缩放 + body 底部留出收起态高度
+     + .xp-music-resume 上移避让）。播放器搬进页面后这些全部失效，已删。
+     页面底部仍按任务栏高度留白（body 的 padding-bottom 在基础层），与播放器无关。 */
+  .retro-mp4-player { padding: 8px 8px; gap: 6px; }
+  .mp4-brand { font-size: var(--lcd-lg); letter-spacing: 0.5px; }
+  /* 2026-10-20：封面尺寸不再在窄屏单独缩小，沿用桌面 clamp(110px,92%,160px) */
+  .mp4-song-title { font-size: var(--lcd-lg); }
+  .mp4-song-author { font-size: var(--lcd-xs); }
+  .mp4-progress-times { font-size: var(--lcd-md); }
+  /* 2026-10-22：窄屏同样走「等宽等大正方形」，别写死 height 把方块压成长方 */
+  .mp4-floating .mp4-btn { flex: 1 1 0; min-width: 0; height: auto; aspect-ratio: 1 / 1; }
+  .mp4-floating .mp4-btn-play { width: auto; }
+  .mp4-floating .mp4-btn svg { width: 13px; height: 13px; }
+  /* 2026-11-04：这里原来是给「右下角悬浮播放器贴纸」留的 60px 底部空间
+     （≤900px 时播放器收成一条小贴纸浮在正文上，最后一段文字要能滚到它上方）。
+     播放器改成页内组件之后，它自己就占着版面、不再压任何内容，
+     所以这段额外留白取消，和桌面端一样只让出任务栏的高度。 */
+  body { padding-bottom: calc(var(--taskbar-height) + 20px); }
+  /* ★ 2026-10-18：这里原来写的是 flex-direction: column —— 卡片一竖排，
+     头像、正文、图标行、四宫格数据就全挤成一竖条，390px 实机上「用户账户」
+     被撑成 1000+px 高（截图 v26-390 可复现）。改成纵向排列的写法：
+     头像与正文先并排（头像在上、文字在右），数据四宫格掉到下面整行。 */
+  /* 注意 .xp-bento > * 本身是 display:flex（横向），卡里的窗口必须显式 width:100%
+     才会铺满整行 —— 只设 flex-wrap 是没用的，这就是 390px 下整卡被挤成 90px 宽、
+     文字一个字一行、撑到 1000+px 高的真正原因。 */
+  .xp-bento > * > .xp-window,
+  .xp-bento > * > .xp-bubble { width: 100%; }
+  /* 用户账户卡窄屏「上下式」排版已统一收敛到上面的 @container (max-width: 600px)
+     （卡片自身宽度判定；≤640px 视口下卡片必然命中），这里不再重复一份 .profile-*。 */
+  .xp-bubble { transform: none; }   /* 不要写 margin:0 —— 那会把 ≤900px 里给向下拖尾留出的空间清零 */
+  .recent-work-item { width: 150px; }
+  /* 底部「搜索 & 致谢」在窄屏改纵向：必须清掉 flex-basis，
+     否则 .links-col/.credits-col 的 420px/460px 会被当成"高度"，窗口被撑到 800+px */
+  .links-body { flex-direction: column; align-items: stretch; gap: 12px; }
+  .links-col,
+  .about-col,
+  .credits-col { flex: 0 0 auto; width: 100%; min-width: 0; }
+  .credits-col { border-left: none; border-top: 1px dashed var(--border); padding: 12px 0 0; }
+  .xp-search-box { width: 100%; }
+  .quick-nav-grid { grid-template-columns: repeat(2, 1fr); }
+  .work-compare { grid-template-columns: 1fr; }
+  .xp-shell .post-content { padding: 12px 12px 16px; }
+  /* 正文 font-size 在更早的 @media (max-width: 640px) 块里已经声明过（同值
+     var(--fs-text)），2026-11-07 删掉这里的重复那条。 */
+}
+
+/* ---------- 触摸屏上的点击目标（2026-10-13 新增） ----------
+   在 390px 视口量过全站可点元素的**视觉高度**，偏小的有这些：
+     .xp-tray-btn   18px  任务栏托盘按钮     .xp-chip       22px  标签芯片
+     .work-tag      24px  作品卡片分类标签   .xp-btn-small  24px  小号 XP 按钮
+     .filter-pill   26px  筛选药丸           .tag-pill      26px  标签药丸
+     .mp4-btn       26px  播放器窗口按钮     .xp-search-btn 26px  站内搜索按钮
+   按 40px 的建议下限都偏小，但**只有一半适合放大**：
+     · XP 原版的紧凑 chrome —— .xp-tray-btn / .mp4-btn / .xp-start-btn —— **不改**。
+       窗口控制按钮是一组按标题栏高度统一设计的；任务栏本身只有 32px 高，
+       把托盘按钮撑到 40px 会把任务栏顶破。放大它们换来的只有「不像 XP」。
+     · 内容区的标签 / 药丸 / 小按钮 —— **放大**。它们是给人点的，周围有留白，
+       变高只会更好按；观感上就是「手机上的药丸比电脑上胖一圈」，很正常。
+   做法是**改真实内边距**，而不是叠一层隐形热区：隐形热区会越出元素边界去盖住
+   相邻的目标，**点错比点不到更糟**；改内边距则连视觉带热区一起长，永不重叠。
+   高度定在 34px 而不是 40px：这些元素都是一排排紧挨着排的，34px 配上现有的
+   5~6px gap 已经足够让相邻目标分开；40px 会让标签云在窄屏上白占一大截竖向空间。
+   只在 ≤640px 生效 —— 平板和 PC 是鼠标操作，密度本身就是观感的一部分。
+
+   2026-11-08 补：上面「XP chrome 不改」说的是**不按触摸屏的 40px 放大**，
+   不等于可以把热区留在 24px 以下。实测有三处低于触控最小尺寸，已在各自规则里
+   补到 24（连鼠标端一起，因为这是可点性下限，不是触屏专属）：
+     .xp-window-btn 21→24（图标仍 21）· .xp-tray-btn 23.2→24 ·
+     .filter-block（「屏蔽模式」那条 label，方块本身仍 13×13）18.4→24。 */
+@media (max-width: 640px) {
+  .tag-pill,
+  .filter-pill,
+  .work-tag,
+  .xp-btn-small,
+  .xp-search-btn,
+  .xp-chip {
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+}
+
+/* ============ 14) 打印样式（2026-10-12 审查新增） ============
+   文章页直接打印会驮上桌面壁纸（background-attachment: fixed）、两侧装饰图、
+   底部任务栏和悬浮播放器 —— 糊成一片还费墨。打印时回归白纸黑字：
+   隐藏 chrome、窗口去阴影、深色模式也强制浅色（否则深色主题打出来是黑底白字）。 */
+@media print {
+  html.dark {
+    --surface: #ffffff; --surface-2: #ffffff; --surface-3: #f2f2f2;
+    --text: #111111; --text-muted: #555555; --text-heading: #003399;
+    --text-sub: #333333; --border: #999999; --border-strong: #666666;
+    --link: #0000cc;
+    --face: #f2f2f2; --face-hover: #f2f2f2; --face-active: #e6e6e6;
+    --title-grad: #ffffff; --win-shadow: none; --win-shadow-hover: none;
+    --win-face: #ffffff; --win-drop: none; --win-frame: none;
+  }
+  body { background: #ffffff !important; background-attachment: scroll !important; }
+  .xp-taskbar, .xp-music-slot, #xp-restore-bar, .xp-decor { display: none !important; }
+  .xp-window { box-shadow: none !important; border: 1px solid var(--border-strong); break-inside: avoid; }
+  .xp-window-body { margin: 8px; }
+  .xp-window-title {
+    background: #ffffff !important; color: #003399 !important;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  /* 标题栏右侧那排窗口按钮（最小化/最大化/关闭）打印出来没有意义 */
+  .xp-window-btns { display: none !important; }
+  a { color: var(--link); }
+}
+
+/* ============ 15) 关闭窗口的恢复条（2026-10-12 审查新增） ============
+   XP 语义里 ✕ 是「关闭直到刷新」，误点一次窗口就回不来。
+   现在关闭后在左下角（任务栏上方）留一枚可点的「恢复」chip，点一下窗口就回来；
+   多关几个就叠几枚，全部恢复后条自动消失。交互见 scripts/xp-content.js
+   的 xp_window_actions。样式沿用主题的设计令牌，深色模式自动适配。 */
+.xp-window[data-xp-closed] { display: none; }
+#xp-restore-bar {
+  position: fixed; left: 18px; bottom: calc(var(--taskbar-height) + 14px);
+  z-index: 10001; display: flex; flex-direction: column-reverse;
+  gap: 6px; align-items: flex-start; pointer-events: none;
+}
+#xp-restore-bar:empty { display: none; }
+.xp-restore-chip {
+  pointer-events: auto; cursor: pointer;
+  font: 12px/1.5 var(--font-ui); color: var(--text);
+  background: var(--surface); border: 1px solid var(--border-strong);
+  border-radius: 3px; padding: 3px 10px;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.18);
+  max-width: min(220px, calc(100vw - 36px));
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.xp-restore-chip::before { content: '▣ '; color: var(--xp-blue-border); }
+.xp-restore-chip:hover { background: var(--surface-2); border-color: var(--xp-hover); }
+.xp-restore-chip:focus-visible { outline: 2px dashed var(--xp-blue-border); outline-offset: 1px; }
+@media (max-width: 640px) {
+  #xp-restore-bar { left: 10px; }
+  .xp-restore-chip { max-width: calc(100vw - 20px); }
+}
+

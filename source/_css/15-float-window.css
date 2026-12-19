@@ -1,0 +1,83 @@
+/* ============ 15) 共用浮动窗口（作品查看器 / 工具页桌面应用） ============
+   配套脚本：scripts/xp-window-manager.js → /js/xp-window-manager.js
+   外观完全复用 .xp-window / .xp-taskbar-item / 既有 token，不新写颜色。 */
+.xp-float-layer { position: static; }
+.xp-float-window {
+  position: fixed;
+  max-height: 80vh;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--win-shadow);
+}
+.xp-float-window.is-maximized {
+  position: fixed; left: 0 !important; top: 0 !important;
+  width: 100vw !important; height: calc(100vh - var(--taskbar-height)) !important;
+  max-width: none; max-height: none; z-index: 10030;
+  border-radius: 0;
+}
+.xp-float-window.is-minimized { display: none; }
+.xp-float-body { overflow: auto; max-height: calc(80vh - 28px); padding: 0; }
+.xp-float-body > * { max-width: 100%; }
+.xp-float-title-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xp-float-chip { min-width: 0; }
+.xp-float-chip .xp-taskbar-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xp-float-chip svg { flex-shrink: 0; width: 1.2em; height: 1.2em; }
+
+/* 作品查看器：大图 + 全文 + 上下篇 + 评论区。 */
+.xp-work-viewer { font-size: var(--fs-text); }
+.xp-work-viewer-hero {
+  display: block; width: 100%; height: auto; max-height: 46vh;
+  object-fit: contain; background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+.xp-work-viewer-inner { padding: 16px 22px 24px; }
+.xp-work-viewer-title { font-size: var(--fs-h2); color: var(--text-heading); margin: 0 0 10px; }
+.xp-work-viewer-meta { font-size: var(--fs-note); color: var(--text-muted); margin-bottom: 14px; }
+.xp-work-viewer .post-content { line-height: 1.725; }
+.xp-work-viewer .post-content img { max-width: 100%; height: auto; }
+.xp-work-viewer-nav {
+  display: flex; gap: 12px; flex-wrap: wrap;
+  border-top: 1px solid var(--border); margin-top: 22px; padding-top: 12px;
+}
+.xp-work-viewer-nav a {
+  color: var(--link); font-size: var(--fs-note);
+  text-decoration: none;
+}
+.xp-work-viewer-nav a:hover { text-decoration: underline; }
+.xp-work-viewer-comments {
+  border-top: 1px solid var(--border); margin-top: 16px; padding-top: 12px;
+  font-size: var(--fs-note); color: var(--text-muted);
+}
+.xp-work-viewer-comments-title { font-size: var(--fs-h4); color: var(--text-heading); margin: 0 0 8px; }
+.xp-work-viewer-apply {
+  display: inline-block; padding: 4px 10px;
+  border: 1px solid var(--btn-border); border-radius: 3px;
+  background: var(--face); color: var(--text);
+  font-size: var(--fs-ui); text-decoration: none;
+}
+.xp-work-viewer-apply:hover { background: var(--face-hover); }
+
+/* 工具页桌面图标：双击打开窗口，单击仅聚焦。 */
+.xp-desktop-icons {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 14px; padding: 22px; min-height: 60vh;
+}
+.xp-desktop-icon {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 12px 6px; border: 1px solid transparent; border-radius: 3px;
+  background: transparent; color: var(--text);
+  font-size: var(--fs-ui); text-align: center; cursor: default;
+  user-select: none;
+}
+.xp-desktop-icon:hover, .xp-desktop-icon:focus-visible {
+  background: var(--face); border-color: var(--border); outline: none;
+}
+.xp-desktop-icon svg { width: 42px; height: 42px; }
+.xp-desktop-icon-label { word-break: break-all; }
+.xp-desktop-icon[data-status="planned"] { opacity: 0.72; }
+
+@media (max-width: 640px) {
+  .xp-float-window { width: calc(100vw - 16px) !important; left: 8px !important; }
+  .xp-work-viewer-inner { padding: 12px 14px 18px; }
+  .xp-desktop-icons { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); padding: 12px; }
+}

@@ -6,7 +6,7 @@ origin: 原创
 tags: [素描, 静物]
 short_title: 陶罐与水果
 desc: 一张铅笔静物练习，尝试表现陶罐的质感与水果的光影层次。花了三个晚上完成，从起稿到上调子反复调整了好几次。
-img: /images/works/sketch.jpg
+img: /images/works/sketch-800.jpg
 thumbnail: /images/works/sketch-thumb.jpg
 status: done
 ---
@@ -15,7 +15,10 @@ status: done
 
 传统素描练习，陶罐 + 水果组合。
 
-![静物素描·陶罐与水果](/images/works/sketch.jpg)
+<picture>
+  <source srcset="/images/works/sketch-800.webp" type="image/webp">
+  <img src="/images/works/sketch-800.jpg" alt="静物素描·陶罐与水果" loading="lazy" decoding="async">
+</picture>
 
 ## 练习要点
 

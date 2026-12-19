@@ -38,7 +38,7 @@
 2. 覆盖本目录（保留本 README 与 `LICENSE`），重新做上面那一行改动。
 3. `npm run build`，然后**逐页**看这四类元素有没有走样（它们是 XP.css 用元素选择器接管、最容易把本站视觉改掉的）：
    窗体控件（`button` / `input` / `select` / `label`）、`pre` / `code`、`h1`~`h4`、滚动条。
-   对应的压回规则在 `source/css/xp-custom.css` 第 15 节「XP.css 兼容层」。
+   对应的压回规则在 `source/_css/10-xp-compat.css`（构建产物 `/css/xp-custom.css` 的「XP.css 兼容层」那一片）。
 4. 跑 `py -3 tools\check\verify-site.py`。
 
 ## 为什么不做成 npm 依赖

@@ -91,16 +91,6 @@ def md5_of(path):
     return h.hexdigest()
 
 
-def backup_target(src, backup_dir):
-    """备份文件落点：不同子文件夹里恰巧同名的图，内容不同就加短哈希区分，
-    别让后一张把先一张的原图备份顶掉（原图备份是唯一一份，丢了就没救）。"""
-    path = os.path.join(backup_dir, os.path.basename(src))
-    if not os.path.exists(path) or md5_of(path) == md5_of(src):
-        return path
-    stem, ext = os.path.splitext(os.path.basename(src))
-    return os.path.join(backup_dir, "%s-%s%s" % (stem, md5_of(src)[:6], ext))
-
-
 def slugify(name):
     """文件名 → 网址短名。中文等非 ASCII 字符会被丢掉。"""
     s = os.path.splitext(name)[0].strip().lower()
@@ -125,10 +115,12 @@ def exif_time(path):
 def collect(folder):
     files = []
     for dirpath, _dirnames, filenames in os.walk(folder):
-        for name in sorted(filenames):
+        for name in filenames:
             if name.lower().endswith(EXTS) and not name.startswith("."):
                 files.append(os.path.join(dirpath, name))
-    return files
+    # 按完整路径排序：os.walk 的子目录顺序由文件系统给，不排的话同一批的
+    # 「时间错开 1 秒」在不同机器上会给出不同的先后，构建就不是可复现的。
+    return sorted(files)
 
 
 def main():
@@ -153,9 +145,7 @@ def main():
         print("这个文件夹里没找到图片（支持 %s）" % "、".join(EXTS))
         return 1
 
-    if args.origin not in ("原创", "同人"):
-        print("origin 只能填 原创 或 同人")
-        return 1
+    # origin 的合法值交给 argparse 的 choices 兜底，这里不用再判一次
 
     tags = [t.strip() for t in args.tags.split(",") if t.strip()]
     if not args.dry_run:
@@ -176,8 +166,11 @@ def main():
         slug = slugify(name)
         if not slug:
             # 注意别在这里再加 work- 前缀：文章文件名本身就会加上（work-<slug>.md），
-            # 加两次会变成 work-work-xxxxxx
-            slug = "art-" + hashlib.md5(name.encode("utf-8")).hexdigest()[:6]
+            # 加两次会变成 work-work-xxxxxx。
+            # 哈希取**完整路径**而不是文件名：不同子文件夹里的同名中文图
+            # （01.png、02/01.png）才算得到两个不同的短名，否则后一张会被
+            # 当成「已存在」静默跳过。
+            slug = "art-" + hashlib.md5(src.encode("utf-8")).hexdigest()[:6]
             fallback.append((name, slug))
 
         post_path = os.path.join(POST_DIR, "work-%s.md" % slug)
@@ -209,7 +202,7 @@ def main():
         bytes_total += sum(wb + jb for _l, _wp, _jp, wb, jb in made)
         user_bytes += sum(wb for _l, _wp, _jp, wb, jb in made)
 
-        backup_path = backup_target(src, BACKUP_DIR)
+        backup_path = wi.backup_target(src, BACKUP_DIR)
         if not os.path.exists(backup_path):
             shutil.copy2(src, backup_path)
 
@@ -226,17 +219,18 @@ def main():
         if args.desc:
             fm.append("desc: %s" % yq(args.desc))
         # 封面用缩略图（480 长边等比缩，不裁切 —— 瀑布流按实际比例显示）；
-        # img 用中图而不是 1600 大图：img 会作为文章页顶部的大图加载，
-        # 用 800 那份画质足够、体积小得多（想放大的读者走正文里的 <picture>）。
+        # img 是分享卡片图（og:image），只有爬虫 / 社交平台会取，不占访客流量，
+        # 所以给 1600 那张最清楚的；用了 --no-large 就退回 800（别指向不存在的文件）。
+        og_side = wi.MID_SIDE if args.no_large else wi.LARGE_SIDE
         fm += [
-            "img: /images/works/%s-%d.jpg" % (slug, wi.MID_SIDE),
+            "img: /images/works/%s-%d.jpg" % (slug, og_side),
             "thumbnail: /images/works/%s-thumb.jpg" % slug,
             "status: done",
             "---",
             "",
             "## 作品简介",
             "",
-            wi.picture_snippet(slug, title),
+            wi.picture_snippet(slug, title, base="/images/works/"),
             "",
         ]
         with open(post_path, "w", encoding="utf-8", newline="\n") as fh:

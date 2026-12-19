@@ -1,0 +1,101 @@
+/* ============================================================
+   XP 设计系统（唯一真源）
+   ------------------------------------------------------------
+   ⚠ 2026-10-18 重建说明（先读这段，别再重犯）：
+   本文件在若干次「非托管后台追加」中被整体写重了一遍 —— 当时共 5856 行，
+   第 1 份（1–2928 行）是旧版、第 2 份（2929–5856 行）是新版，而最后一条胜出
+   的永远是旧版，于是网页里看到的一直是旧样式，改「新版」毫无效果。
+   现在已重建为**单份**：以新版（第 2 份）为准，只把「旧版有、新版没有」的
+   个别规则补回来（文件里带「★ 恢复」标记）。
+   以后改样式只改这一个文件的一处；写完 `npm run build` 后确认生成文件行数
+   没有成倍增长（tools/check/verify-site.py 会检查这一条）。
+
+   分层：
+     0) 字体 + 图标集合  1) 设计令牌   2) 基础与桌面   3) 无障碍
+     4) XP 窗口          5) XP 控件     6) 便当格       7) 首页组件
+     8) 作品页组件       9) 其他页面组件
+    10) 文章/列表页外壳 11) 任务栏     12) 动画        13) 响应式
+    14) 打印样式        15) 关闭窗口恢复条  16) XP.css 兼容层
+
+   与 XP.css 的关系（2026-10-13 变更）：
+   本站**引入**了 XP.css 官方库（自托管于 source/vendor/xp-css/，版本钉死），
+   整份库被包在 CSS 级联层 @layer xp-css 里 —— 分层样式一律输给未分层的样式，
+   所以本文件的规则永远赢，库只在「本站没写过的地方」生效。
+   做法与理由见第 16 节与 scripts/inject-xp-css.js 的注释。
+   ============================================================ */
+
+/* ============ 0) 字体（自托管，不再请求 Google Fonts） ============
+   ① 正文像素字体：缝合像素 12px（Fusion Pixel Font，作者 TakWolf）
+      文件：source/fonts/fusion-pixel-12px-proportional-zh_hans.woff2
+      （2026-10-12 起为**子集**：GB2312 常用字 + 仓库实际用字，约 177 KB；
+        全量原件 650 KB 已备份到 backup/，想恢复就复制回去）
+      授权：SIL Open Font License 1.1 —— 允许网页嵌入与再分发，许可证原件
+            随字体一起放在 source/fonts/fusion-pixel-OFL.txt（OFL 要求随附）。
+      ⚠ 它是**点阵字体**：设计尺寸是 12px（upem 1200 = 100 单位/像素），
+        理论上只有 12 的整数倍缩放才完全锐利。但 12px 中文偏小，
+        本站**选择可读性优先**：正文用 16px（= 12 放大 1.33 倍），代价是笔画
+        有极轻微的粗细不匀。想恢复完全锐利就把正文改回 12px；不要用 13~15px
+        （既没变大多少，不匀还更明显）。详见 README.md 第 10 节。
+      为什么从「方舟像素」换成「缝合像素」：同为 TakWolf 出品、同为黑体 12px，
+      但缝合版覆盖率更高：本站用到的 884 个非 ASCII 字符，方舟缺 25 个，缝合只缺 7 个
+      （全是 ∞ ≥ ⚠ ✨ 🎨 这类符号）。汉字已不再掉出像素字体。
+      为什么把正文也裁子集：650 KB 是全站最大的自持资源，GB2312 + 仓库实际用字只要
+      177 KB。代价是新文章出现未收录字符会掉系统字体，**配套** tools/check/verify-site.py
+      第 7 节的「用字 ∩ 字体覆盖」检查会盯着，缺字就提醒重跑 tools/fonts/make-pixel-fonts.py。
+   ② 强调文字（只有 24px 的用户名标题与侧栏作者名）：**真·粗体**，
+      fusion-pixel-12px-monospaced-zh_hans.woff2 —— 像素字体只有一个字重，
+      浏览器合成粗体会把笔画抹成一团，所以另配一份。
+   ============================================================ */
+/* ⚠ 2026-10-18：这两块 @font-face 曾在一次编辑中整个丢失，导致全站像素字体失效
+   （页面回退到 Microsoft YaHei）。从 backup/2026-10-13_1852 快照恢复。 */
+@font-face {
+  font-family: 'Fusion Pixel 12px';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/fusion-pixel-12px-proportional-zh_hans.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Fusion Bold Pixel 12px';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/fusion-bold-pixel-12px-proportional-zh_hans-subset.woff2') format('woff2');
+}
+/* ③ 代码块等宽字体：Perfect DOS VGA 437 Win（XP.css 自带的那一份，17 KB）
+   站点之前**没有**自托管的拉丁等宽字体，主题 .highlight 里写的
+   'Source Code Pro' 根本没装，实际落到系统的 SFMono/Consolas 栈，
+   一块圆滑的现代等宽字夹在像素风正文里非常割裂。
+   XP.css 把这份字体放在 vendor/xp-css/ 下并已 @font-face 注册，这里再显式
+   声明一次（用绝对路径，XP.css 里是相对路径），免得以后调整注入方式就丢字体。
+   实测（2026-11-01）：ASCII 32–126 的 advance **全部 9px，严格等宽**，
+   所以 highlight.js 把每个 token 包成 span 也不会让列歪掉。 */
+@font-face {
+  font-family: 'Perfect DOS VGA 437 Win';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/vendor/xp-css/PerfectDOSVGA437Win.woff2') format('woff2');
+}
+
+/* ============ 0-b) 图标集合（全站唯一真源） ============
+   2026-10-18 之前，首页 9 个标题图标、works/ 5 个、games/ tools/ 各 1 个，都是各页面
+   HTML 里内联的一整段 <circle>/<path>（光首页就 1.4 KB），改一个配色要翻 6 个文件。
+   现在统一收进这个隐藏 <svg>，页面只写
+     <svg class="inline-icon" width="16" height="16" aria-hidden="true"><use href="#icon-user"/></svg>
+   由 scripts/xp-enhance.js 在 body_end 注入，**每页一份** —— <use href="#id"> 只能引用
+   同一文档里的 <symbol>，不能跨文件，所以不能只放首页。
+   2026-10-22 像素风重设计：图案的真源移到 scripts/xp-icons.js（ASCII 8×8 点阵），
+   颜色内联在 symbol 的 <rect fill> 里，CSS 不再负责上色（原 .xp-ic-* 规则已删）。
+     · fill-path 走 currentColor → 深色模式下自动变浅色，不用写第二套配色
+   —— 这一段的注释闭合符原来丢了，导致下面的规则整段被吞进注释里，一起补回。 */
+
+/* sprite 容器必须真正隐藏（2026-11-08 查出的老问题）：
+   <symbol> 自己不画东西，但外面包的那个 <svg> 是个普通行内元素，不写尺寸就按
+   SVG 默认的 300×150 参与排版 —— 于是每页底部凭空多出 150px，文档被撑高
+   229px，滚到底看到的就是一段纯壁纸、后面啥也没有。原来注释里写的是「隐藏
+   <svg>」，但这条规则在样式迁移中丢了，只剩注释。
+   不用 display:none：个别浏览器会因此让 <use> 引用失效；绝对定位 + 零尺寸 +
+   裁切同样不占位，引用照常。 */
+#xp-icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+

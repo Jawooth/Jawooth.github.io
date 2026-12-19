@@ -1,0 +1,209 @@
+/* ============ 2) 基础与桌面 ============ */
+*, *::before, *::after { box-sizing: border-box; }
+
+img, svg { max-width: 100%; height: auto; }
+
+body {
+  background: var(--desktop-bg);
+  background-attachment: fixed;
+  min-height: 100vh;
+  margin: 0;
+  padding: 20px 10px;
+  padding-bottom: calc(var(--taskbar-height) + 20px);
+  font-family: var(--font-ui);
+  /* 字号：显式写死，不靠继承 —— 主题的 modern-normalize 只给 html 设了字号，
+     而 XP.css 里有一条 body{font-size:12px}。写在这一层，读这个文件的人不用猜谁赢。
+     兜底用 --fs-ui：没单独标注字号的元素都是界面零件；正文各有显式的 --fs-text。 */
+  font-size: var(--fs-ui);
+  /* 行距：**故意不设全站兜底**。这是量过之后才敢下的结论，别凭直觉加回来：
+     · modern-normalize 给 html 设了 line-height:1.15，会一路继承到全站每一处
+       自己没写行高的文字（2026-10-13 实测每页约 508 个元素）。
+     · 但 line-height 只决定「行盒高度」，**不改字形本身**。这 508 个元素里绝大多数是
+       单行的界面文字（标签、按钮、任务栏、窗口标题），单行文字 1.15 只影响盒高，
+       看不出哪一行被挤；而一旦把它们统一抬到 1.6，XP 桌面的紧凑控件会整体长高约 27%
+       —— 实测 .xp-window-body 262.9px→334.9px、.tag-pill 26.4px→33.6px、
+       .xp-chip 22.4px→29.6px。那是视觉回归，不是优化。
+     · 真正会被 1.15 挤坏的只有**折行成多行**的文字，而这类文字本站早就单独写过行高：
+       文章段落 1.725（主题 post.styl）、卡片摘要 1.7、列表项 1.45、引用 1.75。
+       实测扫下来只剩极少数几处漏网，单独补在下面的「2-b)」。
+     所以：不设全站值，只补实测会折行且过紧的那几处。
+     ⚠ 维护者注意：不要在这里重新加一条全站 line-height。真要加，加在 2-b，
+       并且只针对「会折行」的元素 —— 单行控件加行高 = 白白长胖。 */
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+/* ---------- 2-b) 折行文字的行高（只补实测缺的这几处） ----------
+   为什么不设全站值、以及那些「1.15 但没问题」的 500 多个元素是怎么回事：
+   见上面 body 里的注释。结论是只补**实测会折行成多行**的位置。
+
+   下面是 2026-10-13 用探针扫过全部页型之后的完整清单 —— 探针把每个元素的文本
+   拆成 Range、用 getClientRects() 按 top 去重，数的是**真实行盒数**（不是
+   用高度除行高估算，那种算法会被 padding 带偏）。1440 / 390 两个视口都扫了，
+   全站只有这 2 处，没有别的：
+
+     选择器                在哪                                窄屏（390px）表现
+     p.recent-work-date    首页「最近作品」横栏的日期          折 2 行
+     p（裸段落）           /works/ /games/ 的页面说明句        折 2 行
+
+   ① p —— 主题只给**文章正文**写了行高（post.styl 里 .post-content p = 1.725），
+      其余地方的 p 一直继承 html 的 1.15。给裸 p 补 1.6 是安全的：
+        · p 天生是成段的散文，松一点只会更好读；
+        · 站内没有一个 p 处在「固定高度 + overflow 裁剪」的盒子里 —— 唯一像的
+          .xp-duck-line 写了 white-space:nowrap，永远单行，行高只改盒高、不触发裁剪；
+        · 已经有自己行高的 p 选择器都比这条更具体，不会被盖掉：
+          .post-content p 1.725、.bubble-content p 1.6、.profile-text p 1.4。
+      ⚠ 该条**确实**会改到单行 p 的盒高，实测到的只有 .xp-duck-line（18.39→25.59px）。
+        鸭子窗口里有两个它（「已被做局」和「次。」），各 +7.2px，所以那个窗口一共高 14.4px
+        （首页音乐便当格因此高 24.4px —— 另外 10px 来自「清除计数」按钮的移动端点击目标）。
+        这个是量过、认可的结果：那两行紧挨着 46px 高的计数数字，18px 的行盒在旁边
+        显得局促，25.6px 反而更平衡。其余单行 p 要么自带行高、要么在 nowrap 容器里，
+        都没有可见变化 —— 全站扫过，没有第三个。
+
+   以后新增会折行的文字就加在这一节，并把「在哪、为什么」一起写上。 */
+p { line-height: 1.6; }
+
+/* ---------- 主题层收归（2026-11-03 瘦身 Stage B） ----------
+   下面这几条原先是 themes/minimalism/source/style 里的，编译进 style/main.css。
+   那份文件既未分层、又比 XP.css 早加载，所以它一直是「隐形真源」：
+   在 xp-custom 里改不动，因为值是那边给死的。现在逐条搬到这里，
+   主题层只剩浏览器重置。数值都是对着实测基线抄的，别「顺手优化」。 */
+.main {
+  max-width: 1000px;
+  margin: 0 auto;
+  /* 主题 list.styl：.main 是 flex 列，页脚才不会被浮到中间 */
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
+/* 两侧装饰图（2026-10-13 起数据驱动）：source/_data/decor.yml 里每项一张图，
+   张数不限、每张可配贴哪侧 / 距顶多远 / 多宽；图片由脚本注入成 <img class="xp-decor">。
+   只在 ≥1500px 宽屏显示（两侧留了 180px 装饰带），窄屏自动隐藏，不挡任何点击。 */
+.xp-decor {
+  display: none;
+  position: fixed;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+}
+@media (min-width: 1500px) {
+  body { padding-left: 180px; padding-right: 180px; }
+  .xp-decor { display: block; }
+}
+
+/* 全宽页面：首页与所有 xp-page-fullwidth 页面铺满浏览器 */
+.main:has(.home-page),
+.main:has(.xp-page-fullwidth) { max-width: 1440px; }
+
+/* ---------- 正文地标 <main>（2026-11-02 无障碍修复） ----------
+   以前整页只有一个 div#app，屏幕阅读器没有「正文」这个地标。
+   现在 header.ejs 开 <main class="xp-main">、footer.ejs 闭合它。
+   .main 是 flex 列（主题 list.styl），所以 main 要占掉原来
+   .content-container 的那一份伸展高度，页面外观一行不变。 */
+.xp-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.xp-main > * { min-width: 0; max-width: 100%; }
+
+.content-container {
+  background: transparent;
+  border: none;
+  padding: 15px 20px;
+  min-height: 60vh;
+  max-width: 100%;
+  box-shadow: none;
+  margin-top: 0;
+  color: var(--text);
+  /* 主题 list.styl：撑满 .main 的剩余高度（页脚贴底靠的就是这时 flex:1） */
+  width: 100%;
+  flex: 1;
+}
+
+/* 主题 list.styl 的 nav{overflow:hidden}：全站只有 .post-nav 一个 nav 还在用，
+   它是 flex 两栏（上一篇/下一篇），overflow 隐藏是防止长标题顶破卡片圆角。 */
+nav { overflow: hidden; }
+
+/* 主题 link.styl 的 a,.link 里真正还在生效的三条（2026-11-03 实测 18 页 × 明暗）：
+   text-decoration:none / cursor:pointer / 颜色。
+   颜色这条**必须写成 --text 这个语义 token**，不能省也不能写死色：
+     · 省掉的代价是实测出来的 —— 删完主题层，/works/ 的 .work-thumb 掉进了
+       XP.css @layer 里的 `a{color:#00f}`，变成纯蓝（分层规则只在「没人声明
+       这个属性」时才生效，主题层一删就露出来了）。
+     · 主题原来给的是 --c-base-black（#0C1E29）：浅色下比纯黑更"墨"，但深色模式
+       下它不跟着换，黑字压在深底上 —— 那本身就是 bug。换成 --text 后明暗成对
+       （light #000 / dark #e8e8ee），所有靠继承取色的锚点都跟着走。 */
+a { color: var(--text); text-decoration: none; cursor: pointer; }
+
+/* 全宽页面容器 */
+.home-page,
+.xp-page-fullwidth { width: 100%; margin: 0; padding: 0; }
+
+/* ============ 3) 无障碍 ============ */
+/* XP 风格焦点框：虚线外框 + 蓝色光晕，键盘可见、鼠标不打扰 */
+:focus-visible {
+  outline: 2px dotted var(--xp-blue-dark);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px rgba(53, 144, 243, 0.45);
+}
+html.dark :focus-visible { outline-color: #9cc2ff; }
+/* 焦点环「余辉」（2026-11-08 站主要求）：指针点过的输入框，1.2s 后由
+   /js/xp-focus.js 挂上 .xp-ring-dim，把这圈环淡掉 —— 否则搜索框点一下之后
+   蓝色虚线 + 光晕会一直挂着，看着像"没结束的选中态"。
+   ⚠ 只覆盖 :focus-visible 加的那两样（outline / box-shadow），不动输入框
+     自己的边框与底色；键盘一按，脚本会立刻摘掉这个类，环就回来。
+   按钮/链接不用这条 —— 脚本对它们直接 blur()，不改变任何外观。 */
+input.xp-ring-dim:focus,
+input.xp-ring-dim:focus-visible,
+textarea.xp-ring-dim:focus,
+textarea.xp-ring-dim:focus-visible {
+  outline-color: transparent;
+  box-shadow: none;
+  transition: outline-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.xp-window-btn,
+.xp-taskbar-item { cursor: default; }
+
+.xp-sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* 空状态（内容未上线时的诚实表达，替代假装可点的 href="#"）
+   + 站标：正脸兔（与 favicon 同一个图形，透明 SVG，见 tools/icons/emit-favicon.js）。
+   站标只在「这里真的什么都没有」时出现 —— 有内容时它不抢戏。
+   ⚠ .xp-empty 自己没有 background，这里给它加的 background-image 不会被覆盖；
+      若以后给 .xp-empty 补背景色，要写成 background-color 才不冲突。
+   用 CSS 变量 --mark-size 调大小（见第 0 节）。 */
+.xp-empty {
+  padding: 18px 16px;
+  padding-bottom: calc(18px + var(--mark-size, 28px) + 10px);
+  text-align: center;
+  color: var(--text-muted);
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+  background: var(--surface-2);
+  background-image: var(--site-mark);
+  background-repeat: no-repeat;
+  background-position: center calc(100% - 12px);
+  background-size: var(--mark-size, 28px) var(--mark-size, 28px);
+  font-size: var(--fs-text);
+}
+.xp-empty strong { display: block; color: var(--text-heading); font-size: var(--fs-text); margin-bottom: 6px; }
+
+.xp-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 2px;
+  font-size: var(--fs-ui);
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+

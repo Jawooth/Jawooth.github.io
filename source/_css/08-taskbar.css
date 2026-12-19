@@ -1,0 +1,539 @@
+/* ============ 11) 任务栏与开始菜单 ============ */
+/* 阅读进度条（2026-11-05）：贴在浏览窗口最顶端的一条 3px 细线。
+   为什么不放页面顶部固定条：本站顶部已经有 XP 窗口标题栏（蓝渐变），
+   再加一条有自己背景的条会变成两层 chrome。这里只用一条纯色细线 +
+   透明底，视觉上像窗口上沿的高光，不抢标题栏的位置。
+   颜色复用播放器进度条的绿渐变 —— 全站「进度」只有这一种语言。 */
+.xp-readbar {
+  position: fixed; top: 0; left: 0; right: 0;
+  height: 3px;
+  z-index: 10050;              /* 高于任务栏(10000)与播放器，低于开始菜单(10001)之下的浮层不重要 */
+  pointer-events: none;        /* 纯指示条，别挡住页面顶部的可点元素 */
+  background: transparent;
+}
+.xp-readbar[hidden] { display: none; }
+.xp-readbar-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(to bottom, #7cfc00, #4caf50);
+  box-shadow: 0 0 4px rgba(124, 252, 0, 0.55);
+  transition: width 0.12s linear;
+}
+html.dark .xp-readbar-fill {
+  background: linear-gradient(to bottom, #7cfc00, #3f9440);
+}
+/* 减弱动态效果：不要平滑过渡，跟着滚动跳 */
+@media (prefers-reduced-motion: reduce) {
+  .xp-readbar-fill { transition: none; }
+}
+.xp-taskbar {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  height: var(--taskbar-height);
+  background: var(--taskbar-grad);
+  border-top: 2px solid var(--xp-blue-border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 4px;
+  z-index: 9999;
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.3);
+  font-family: var(--font-ui);
+}
+.xp-taskbar-left { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+
+/* 快速启动栏（2026-11-08）：「开始」右边那排小图标，XP 的默认配置。
+   加它的理由不是复古 —— 顶部导航删掉后，桌面端进入任一栏目的唯一入口
+   是「开始」菜单，首访者会看着一个桌面不知道点哪里。
+   分隔线把「开始」与快捷方式分开（XP 里是一条浅色竖线）。
+   24px 是可点尺寸下限（与 .xp-window-btn / .xp-tray-btn 同一口径），
+   任务栏 32/36px 高，24px 的方块上下各留 4~6px。 */
+.xp-quicklaunch {
+  display: flex; align-items: center; gap: 2px;
+  margin-left: 2px; padding-left: 6px;
+  border-left: 1px solid rgba(255, 255, 255, 0.35);
+}
+.xp-quick-item {
+  display: flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px;
+  border-radius: 2px;
+  color: #fff; text-decoration: none;
+}
+/* 悬停/按下用**暗底 + 白色内描边**，不能用浅色高亮底（2026-11-08 站主截图实证）：
+   调色板的盘面是纯白（icon-palette 的 fill="#ffffff"），浅色高亮一叠上去，
+   白盘面与浅蓝底糊成一片，只剩灰色轮廓和几个小色点 —— 看起来就是"图标没了"。
+   而且它偏偏发生在你要点它的那一刻（悬停）。
+   改成 rgba(0,0,0,.16) 压深底色：白盘面立刻显出来，同时用 1px 白色内描边
+   给出"这颗被指到了"的提示，不依赖底色明暗。按下态再压深一档。 */
+.xp-quick-item:hover {
+  background: rgba(0, 0, 0, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+.xp-quick-item:active {
+  background: rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+}
+.xp-quick-item:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.xp-quick-item svg { display: block; }
+/* 窄屏让位：390px 下「开始 + 4 个快捷方式 + 当前页 + 托盘」挤不下，
+   而手机端本来就有开始菜单可用（手指点「开始」比点 24px 小图标更稳）。 */
+@media (max-width: 640px) {
+  .xp-quicklaunch { display: none; }
+}
+/* 「开始」按钮的绿色：顶色 #3a8f3a 配白字只有 4.06:1，悬停色 #4aaf4a 更只有 2.79:1，
+   2026-11-02 一起压深：顶色 #328230（4.80:1）、悬停 #358235（4.78:1）。
+   按下态那三档本来就是深色，不动。 */
+.xp-start-btn {
+  background: linear-gradient(to bottom, #328230 0%, #2a6f2a 50%, #1a4f1a 100%);
+  border: 2px solid #0a3a0a;
+  border-radius: 0 10px 10px 0;
+  padding: 2px 12px 2px 8px;
+  color: #fff; font-weight: bold; font-size: var(--fs-ui); font-style: italic;
+  cursor: pointer;
+  display: flex; align-items: center; gap: 4px;
+  height: 28px;
+  text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.5);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.3);
+}
+.xp-start-btn:hover { background: linear-gradient(to bottom, #358235 0%, #2a6f2a 50%, #235f23 100%); }
+.xp-start-btn:active { background: linear-gradient(to bottom, #1a4f1a 0%, #2a6f2a 50%, #328230 100%); }
+.xp-start-icon { flex-shrink: 0; }
+.xp-taskbar-center { flex: 1; display: flex; align-items: center; gap: 4px; padding: 0 8px; overflow: hidden; }
+.xp-taskbar-item {
+  background: var(--face);
+  border: 1px solid var(--btn-border);
+  border-radius: 3px;
+  padding: 2px 10px;
+  display: flex; align-items: center; gap: 4px;
+  font-size: var(--fs-ui); color: var(--text);
+  max-width: 200px; height: 24px;
+}
+.xp-taskbar-item.active {
+  background: linear-gradient(to bottom, #c8d8f0 0%, #a0b8e0 50%, #8098c8 100%);
+  border: 1px solid var(--btn-border);
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.2);
+  color: #000;
+}
+html.dark .xp-taskbar-item.active { background: linear-gradient(to bottom, #4a5a78 0%, #3a4660 50%, #2f3a50 100%); color: #e8e8ee; }
+/* 任务栏窗口按钮（2026-11-08）：中间那一格接上了 XP 行为 —— 窗口最小化后
+   摘掉 .active（读作「按下去/没激活」），点它还原；窗口在桌面时点它 = 最小化。
+   以前 cursor:default 是纯摆设时代的遗留，现在是真按钮了。 */
+.xp-taskbar-item { cursor: pointer; }
+.xp-taskbar-item:not(.active) {
+  background: var(--face);
+  color: var(--text-muted);
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.35);
+}
+.xp-taskbar-item:focus-visible { outline: 2px solid var(--focus-ring, #0054e3); outline-offset: -2px; }
+/* 托盘气球通知（2026-11-08）：XP 气球 toast，指向任务栏右下角托盘。
+   浅黄底是它跨越深浅两套模式的身份色（真 XP 的气球在 Luna 里也不随主题变），
+   黑字对比 17:1，深色壁纸下照样成立。淡入淡出走 opacity，位移只有 4px——
+   reduced-motion 时全部去掉，只做显隐。 */
+.xp-balloon {
+  position: fixed;
+  right: 10px;
+  bottom: calc(var(--taskbar-height) + 10px);
+  max-width: 300px;
+  background: #ffffe1;
+  color: #1a1a1a;
+  border: 1px solid #1a1a1a;
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+  padding: 10px 30px 10px 12px;
+  z-index: 9998;                    /* 任务栏(9999)之下、内容之上 */
+  font-size: var(--fs-note);
+  line-height: 1.55;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.xp-balloon.show { opacity: 1; transform: none; }
+.xp-balloon[hidden] { display: none; }
+.xp-balloon-text { margin: 0; }
+.xp-balloon-close {
+  position: absolute; top: 4px; right: 4px;
+  width: 18px; height: 18px;
+  border: 1px solid #767676; border-radius: 2px;
+  background: #ffffe1; color: #1a1a1a;
+  font-size: 12px; line-height: 1; cursor: pointer;
+  padding: 0;
+}
+.xp-balloon-close:hover { background: #ffe8a3; }
+@media (prefers-reduced-motion: reduce) {
+  .xp-balloon { transition: none; transform: none; }
+}
+.xp-taskbar-icon { flex-shrink: 0; }
+.xp-taskbar-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xp-taskbar-right {
+  display: flex; align-items: center; gap: 4px; flex-shrink: 0;
+  background: var(--tray-grad);
+  border-left: 1px solid var(--btn-border);
+  padding: 0 8px; height: 100%;
+}
+.xp-tray-btn {
+  background: none; border: none; color: #fff;
+  cursor: pointer; padding: 2px 4px; border-radius: 2px;
+  display: flex; align-items: center;
+  /* 2026-11-08：实测 27.2×23.2，比触控最小尺寸矮 0.8px。任务栏 36px，
+     抬到 24 不影响任何东西 —— 图标（19px）居中，肉眼看不出变化。 */
+  min-height: 24px;
+}
+.xp-tray-btn:hover { background: rgba(255, 255, 255, 0.2); }
+/* 回到顶部按钮（2026-11-05）。两条都不能省：
+   ① [hidden] 必须强制 display:none —— .xp-tray-btn 自己写了 display:flex，
+      会盖掉浏览器对 [hidden] 的默认 display:none，按钮就会一直显示；
+   ② svg 用 currentColor 填充，颜色跟任务栏文字（#fff）走，深色模式下也一致。 */
+.xp-tray-btn[hidden] { display: none !important; }
+.xp-tray-btn svg { display: block; }
+.xp-taskbar-clock {
+  color: #fff; font-size: var(--fs-ui); padding: 0 6px;
+  text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.5);
+  white-space: nowrap; text-align: center; line-height: 1.15;
+}
+.xp-clock-date { display: block; font-size: var(--fs-ui); opacity: 0.9; }
+/* 时钟交互（2026-10-19）：可点（12/24 制切换）+ 长按/悬停看完整日期。
+   .xp-clock-fulltip 是长按弹出的小气泡，钉在时钟上方 —— 任务栏在底部，
+   气泡只能往上长；原生的 title 悬停提示仍然保留（双保险）。 */
+.xp-clock-clickable { cursor: pointer; user-select: none; -webkit-user-select: none; }
+.xp-clock-clickable:hover { background: rgba(255, 255, 255, 0.15); }
+.xp-clock-fulltip {
+  position: absolute; bottom: calc(100% + 8px);
+  /* 2026-11-04：右移量从 48px 收回 8px —— 原来让位给右下角的「恢复小球」
+     （.xp-music-resume），播放器改页内后那个圆钮已经不存在了，不必再让。 */
+  right: 8px;
+  background: var(--surface-2); color: var(--text-main, #222);
+  border: 2px solid var(--xp-blue-border);
+  box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.35);
+  padding: 5px 10px; font-size: var(--fs-note); white-space: nowrap;
+  text-shadow: none;
+}
+.xp-taskbar-clock { position: relative; }   /* fulltip 的定位基准 */
+
+.xp-start-menu {
+  position: fixed; bottom: var(--taskbar-height); left: 4px;
+  width: 280px;
+  background: var(--surface-2);
+  border: 2px solid var(--xp-blue-border);
+  border-radius: 8px 8px 0 0;
+  box-shadow: -2px -2px 8px rgba(0, 0, 0, 0.3);
+  z-index: 10000;
+  display: none;
+  font-family: var(--font-ui);
+  overflow: hidden;
+}
+.xp-start-menu.show { display: block; }
+.xp-start-menu-header {
+  background: var(--title-grad);
+  color: #fff; padding: 10px 15px;
+  border-radius: 6px 6px 0 0;
+  font-weight: bold; font-size: var(--fs-ui);
+  text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.5);
+}
+.xp-start-menu-user { display: flex; align-items: center; gap: 8px; }
+.xp-start-menu-body { padding: 8px; background: var(--surface); min-height: 180px; }
+.xp-start-item {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 10px;
+  color: var(--text); text-decoration: none; font-size: var(--fs-ui);
+  border-radius: 2px; margin: 2px 0;
+}
+.xp-start-item:hover { background: var(--xp-hover); color: #fff; }
+.xp-start-item .xp-start-icon { width: 24px; text-align: center; }
+.xp-start-menu-footer {
+  background: var(--tray-grad);
+  padding: 6px 12px; text-align: right;
+  color: #fff; font-size: var(--fs-ui);
+  text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.5);
+}
+/* 「关机」按钮（2026-10-14 取代原来那行「Jawoo v1.0」字样）。
+   做成按钮而不是纯文字：它现在可点，得让人看出来 —— 悬停时整块提亮。
+   ⚠ 这个按钮的宽度改了三版，最终定成「只包住文字和图标」。三版都记下来，免得再绕回去：
+     ① inline-flex —— 确实缩到内容宽度了，但它**贴左边**，
+        而「关机」在 XP 里应该在最右边（不行）。
+     ② flex + width:100% —— 占满整行，右对齐对了，但边框横跨整条菜单，
+        左边一大片空白，看着不像个按钮（站主不要）。
+     ③ 现在这样（最终）：display:flex + margin-left:auto + width:auto
+        —— 宽度由内容决定（只框住图标和文字），同时被 margin-left:auto 推到右边缘。 */
+.xp-shutdown {
+  /* 按钮只包住「图标 + 文字」自身，**不占满整行**（2026-10-14 站主要求最终定成这样）：
+     悬停时橙色边框刚好框住内容，看着像 XP 里那种小按钮。
+     —— 中间试过两版都被否掉，记下来免得再改回去：
+        · inline-flex：会缩到内容宽度，但**贴在左侧**，不是右下角（不行）
+        · width:100% + 负边距：边框横跨整行，空得太多（站主不要）
+     现在的做法：display:flex（块级，能配合 margin-left:auto 靠右）
+     + margin-left:auto 把它推到右边缘 + width:auto（由内容决定宽度）。 */
+  display: flex; align-items: center; gap: 6px;
+  width: auto;
+  margin-left: auto;                 /* 靠右：和 XP 开始菜单的「关机」位置一致 */
+  padding: 4px 10px;
+  border: 1px solid transparent; border-radius: 3px;
+  background: none; color: inherit; font: inherit; font-family: var(--font-ui);
+  text-shadow: inherit; cursor: pointer;
+  box-sizing: border-box;
+  transition: background 0.12s, border-color 0.12s;
+}
+.xp-shutdown:hover { background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.45); }
+.xp-shutdown:active { background: rgba(0, 0, 0, 0.18); }
+.xp-shutdown:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.xp-shutdown-icon { display: block; flex-shrink: 0; }
+
+/* ---------- 关机彩蛋：模拟系统错误窗口 + 蓝屏 ---------- */
+/* 纯前端演出，三层都能退出来（见 xp-taskbar.js 的 shutdownSequence）。 */
+/* 关机三选面板（2026-12-17）：点「关机」先弹这一层，沿用 XP 的「关闭计算机」：
+   待机 / 关闭计算机 / 重新启动 + 取消。z-index 比错误窗(10080) 低一档：从面板点
+   「关闭计算机」后才进错误窗 → 蓝屏，面板先自己退场。 */
+.xp-power-layer {
+  position: fixed; inset: 0; z-index: 10079;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.32);
+  /* 2026-12-17 站主要求：关机三选面板打开时，窗口后方的页面转为黑白。
+     backdrop-filter 只影响遮罩背后的内容，不会把面板本身也去色；
+     用 html/body 的 filter 会把面板一起吃掉，且遍历不到 body 背景图。 */
+  -webkit-backdrop-filter: grayscale(1);
+  backdrop-filter: grayscale(1);
+  /* 2026-12-17 站主要求：变灰缓慢渐入（0.6s），不要一开面板就瞬间黑白。 */
+  animation: xp-power-gray-in 0.6s ease;
+}
+@keyframes xp-power-gray-in {
+  from { -webkit-backdrop-filter: grayscale(0); backdrop-filter: grayscale(0); }
+  to   { -webkit-backdrop-filter: grayscale(1); backdrop-filter: grayscale(1); }
+}
+.xp-power-dialog { width: min(420px, calc(100vw - 32px)); animation: popIn 0.16s ease; }
+.xp-power-lead { margin: 0 0 12px; font-size: var(--fs-text); color: var(--text); }
+.xp-power-actions { display: flex; flex-direction: column; gap: 8px; }
+.xp-power-option {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 8px 10px; text-align: left;
+  border: 1px solid var(--window-border, #9aa1ab); border-radius: 3px;
+  background: var(--face, #ece9d8); color: var(--text);
+  font: inherit; font-family: var(--font-ui); cursor: pointer;
+}
+.xp-power-option:hover { background: var(--face-hover, #e3eef9); }
+.xp-power-option:focus-visible { outline: 2px solid var(--focus-ring, #0054e3); outline-offset: 1px; }
+.xp-power-option-icon { flex-shrink: 0; display: block; }
+.xp-power-option-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.xp-power-option-title { font-size: var(--fs-text); }
+.xp-power-option-hint { font-size: var(--fs-note); opacity: 0.7; }
+.xp-power-cancel { display: flex; justify-content: flex-end; margin-top: 12px; }
+
+/* 重新启动幕（2026-12-17）：短黑屏 + 站名 + 「正在重新启动...」+ 三点进度条，
+   随后 location.reload()。和开机幕(.xp-boot)无关：开机幕全仓无 CSS，这里自带样式。 */
+.xp-reboot {
+  position: fixed; inset: 0; z-index: 10100;
+  background: #000; color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  font-family: var(--font-ui);
+  animation: xp-reboot-in 0.2s ease;
+}
+@keyframes xp-reboot-in { from { opacity: 0; } to { opacity: 1; } }
+.xp-reboot-head { font-size: var(--fs-h3); letter-spacing: 0.04em; }
+.xp-reboot-sub { font-size: var(--fs-note); opacity: 0.72; }
+.xp-reboot-bar { display: flex; gap: 4px; margin-top: 6px; }
+.xp-reboot-bar i {
+  width: 8px; height: 8px; border-radius: 2px; background: #fff; opacity: 0.25;
+  animation: xp-reboot-pulse 1s ease-in-out infinite;
+}
+.xp-reboot-bar i:nth-child(2) { animation-delay: 0.16s; }
+.xp-reboot-bar i:nth-child(3) { animation-delay: 0.32s; }
+@keyframes xp-reboot-pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .xp-power-layer { animation: none; }
+  .xp-power-dialog { animation: none; }
+  .xp-reboot { animation: none; }
+  .xp-reboot-bar i { animation: none; opacity: 0.75; }
+}
+
+/* ---------- 最小化 / 还原动画（2026-12-17） ----------
+   窗口是一瞬间消失的（标题栏保留，正文被 display:none），没有任何过渡；
+   现在给「最小化前」和「还原时」各挂一个短类（150ms），让非标题栏内容淡出/淡入
+   并轻微位移。用 animation 而不是 transition：切换 is-minimized 时 transition
+   没有可过渡的起始帧，keyframes 自带起始/结束状态，稳定。
+   类名由 xp-content.js 的 minimizeWithAnim()（经 window.xpMinimizeWindow 供任务栏调用）
+   挂上，150ms 动画 + 20ms 余量后由 JS 摘掉（动画挂在子元素上，不依赖 animationend）。
+   只动 opacity + transform（合成层，不触发布局）。 */
+@keyframes xp-min-fade-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px) scale(0.985); } }
+@keyframes xp-min-fade-in  { from { opacity: 0; transform: translateY(-6px) scale(0.985); } to { opacity: 1; transform: none; } }
+.xp-min-out > *:not(.xp-window-title) { animation: xp-min-fade-out 0.15s ease forwards; pointer-events: none; }
+.xp-min-in  > *:not(.xp-window-title) { animation: xp-min-fade-in 0.15s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .xp-min-out > *:not(.xp-window-title),
+  .xp-min-in  > *:not(.xp-window-title) { animation: none !important; pointer-events: auto; }
+}
+
+/* ---------- 气球通知标题（2026-12-17：window.XP.notify 新增） ---------- */
+.xp-balloon-title { margin: 0 0 2px; font-weight: bold; font-size: var(--fs-note); }
+.xp-error-layer {
+  position: fixed; inset: 0; z-index: 10080;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.32);
+}
+.xp-error-dialog { width: min(420px, calc(100vw - 32px)); animation: popIn 0.16s ease; }
+.xp-error-row { display: flex; align-items: flex-start; gap: 12px; padding: 6px 2px 10px; }
+.xp-error-icon { flex-shrink: 0; }
+.xp-error-text { margin: 0; font-size: var(--fs-text); line-height: 1.6; color: var(--text); }
+.xp-error-actions { display: flex; justify-content: flex-end; }
+
+.xp-bluescreen {
+  position: fixed; inset: 0; z-index: 10090;
+  background: #0000aa; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; overflow: auto;
+  font-family: var(--font-ui);
+}
+.xp-bs-inner { max-width: 620px; padding: 32px 24px; font-size: var(--fs-text); line-height: 1.75; }
+.xp-bs-head {
+  background: #aaaaaa; color: #0000aa;
+  display: inline-block; padding: 0 8px; margin: 0 0 14px;
+  font-weight: bold;
+}
+.xp-bs-inner p { margin: 0 0 12px; }
+/* 停止代码那一行原来写的是 Consolas/Menlo 等宽字体，
+   结果蓝屏里只有这一行不是站点字体，看着像从别处粘进来的（2026-10-14 站主指出）。
+   现在跟其他行统一用站点字体 —— 蓝屏整体才像同一个系统输出的。
+   （真实 Windows 蓝屏确实是等宽字体，但本站全站像素风，统一更重要。） */
+.xp-bs-code { font-family: inherit; }
+.xp-bs-foot { margin-top: 22px; opacity: 0.85; font-style: italic; }
+
+/* ---------- 闲置屏保：XP 泡泡（2026-10-19 站主要求） ----------
+   60 秒无操作（时长在 _config.yml screensaver.idle_seconds）全屏浮起深色层，
+   泡泡在屏幕内部漂浮（左右摆 + 轻微上下浮动，不出屏）。
+   任意键/点击退出。层级 10080：盖住正文与装饰图，低于蓝屏(10090)/开始菜单(10000
+   之上的菜单层级)/错误窗 —— 系统级界面永远可点。 */
+.xp-screensaver {
+  position: fixed; inset: 0; z-index: 10080;
+  /* 2026-10-19 站主：背景只轻轻压暗（0.3），正文隐约可见，像真的屏保蒙一层 */
+  background: rgba(0, 0, 24, 0.3);
+  overflow: hidden; cursor: pointer;
+}
+.xp-ss-bubble {
+  position: absolute;               /* bottom/left/大小由 JS 每颗随机（都在屏内） */
+  border-radius: 50%;
+  /* 参考站主给的样图：内部全透明，只有边缘一圈彩色。
+     2026-10-19 三调（站主）：高光改成左上倾斜椭圆（样图那样斜 45° 左右的
+     长条高光，用 ellipse 渐变 + 旋转容器的伪元素画，圆渐变画不出斜椭圆）。
+     色相 --h 由 JS 给随机起点，hue-rotate 慢慢转圈变色。 */
+  background: radial-gradient(circle at 50% 50%,
+      hsla(var(--h), 95%, 92%, 0.04) 58%,                          /* 内里全透明 */
+      hsla(var(--h), 95%, 70%, 0.65) 84%,                          /* 边缘起色更早更实 */
+      hsla(var(--h), 100%, 62%, 0.98) 97%,                         /* 外圈近乎不透明、更亮 */
+      hsla(var(--h), 100%, 70%, 0.4) 100%);
+  border: 1px solid hsla(var(--h), 100%, 75%, 0.85);
+  box-shadow:
+    inset 0 0 12px hsla(var(--h), 100%, 72%, 0.55),
+    0 0 16px hsla(var(--h), 100%, 65%, 0.45);
+  filter: hue-rotate(0deg);
+  animation-name: xp-ss-sway, xp-ss-bob, xp-ss-hue;
+  animation-timing-function: ease-in-out, ease-in-out, linear;
+  animation-iteration-count: infinite, infinite, infinite;
+  animation-direction: alternate, alternate, normal;
+  will-change: transform;
+}
+/* 斜椭圆高光：伪元素旋转 45°（站主定稿）。
+   2026-10-19 四调：纯实色无渐变、更贴近泡泡外缘（尺寸用三调的 22%×36%）。 */
+.xp-ss-bubble::before {
+  content: '';
+  position: absolute;
+  left: 15%; top: 12%;
+  width: 7%; height: 20%;
+  border-radius: 50%;
+  transform: rotate(40deg);
+  background: rgba(255, 255, 255, 0.95);
+}
+/* 颜色变换：hue-rotate 绕色环慢慢转（时长跟 sway/bob 一样由 JS 随机给，
+   用 animation-duration 的第三列） */
+@keyframes xp-ss-hue {
+  from { filter: hue-rotate(0deg); }
+  to   { filter: hue-rotate(360deg); }
+}
+@keyframes xp-ss-sway {
+  from { margin-left: 0; }
+  to   { margin-left: 34px; }
+}
+@keyframes xp-ss-bob {
+  from { transform: translateY(-14px); }
+  to   { transform: translateY(14px); }
+}
+.xp-ss-tip {
+  position: absolute; left: 50%; bottom: 7vh; transform: translateX(-50%);
+  color: rgba(255, 255, 255, 0.75); font-size: var(--fs-note); letter-spacing: 0.12em;
+  animation: xp-ss-tip-pulse 2.4s ease-in-out infinite;
+}
+@keyframes xp-ss-tip-pulse {
+  0%, 100% { opacity: 0.45; }
+  50%      { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* JS 层同样不触发（双保险）；万一触发到，也不放动画 */
+  .xp-ss-bubble, .xp-ss-tip { animation: none; }
+}
+/* 手机瘦身（2026-10-19 实测：安卓上 hue-rotate 滤镜动画 + will-change 把
+   GPU 干停摆 —— ticks 停在 29 秒、滑动几秒才响应）。小屏（≤640px）：
+   禁掉逐帧重光栅化的滤镜动画，去掉 will-change 提示，减少阴影层数。 */
+@media (max-width: 640px) {
+  .xp-ss-bubble {
+    animation-name: xp-ss-sway, xp-ss-bob;
+    animation-duration: 10s, 6s;                     /* 收敛到固定慢速，省算色 */
+    filter: none;
+    box-shadow: inset 0 0 10px hsla(var(--h), 100%, 72%, 0.5);
+    will-change: auto;
+  }
+}
+
+/* ---------- 关机阶段的「色散故障」效果（2026-10-14 站主要求，两次迭代） ----------
+   挂在 <html> 的 .xp-glitching 上，三层叠加出 CRT/信号不良的动态色散：
+     · ::before / ::after —— 红/蓝双通道重影，各自以不同速率抖动错位
+       （两套 keyframes 周期互质，不会同步，画面就不重复）；
+     · .xp-glitch-slice —— JS 插入的"撕裂条"，横切扫描线质感、随机跳位
+       （CSS 做不了随机，位置由 JS 每 80ms 换一次）。
+   时长：错误窗口出现时挂上，**进蓝屏时才摘**（站主指定）；
+   pointer-events:none 不挡点击；prefers-reduced-motion 下整个跳过。
+   ⚠ 刻意不用 backdrop-filter（Safari 兼容差、合成开销大），fixed 伪元素最稳。 */
+html.xp-glitching::before,
+html.xp-glitching::after {
+  content: '';
+  position: fixed; inset: 0; z-index: 10095;   /* 蓝屏(10090)之上 */
+  pointer-events: none;
+  opacity: 0.55;
+}
+html.xp-glitching::before {
+  background: rgba(255, 0, 60, 0.16);
+  box-shadow: inset 0 0 0 999px rgba(255, 0, 60, 0.05);
+  mix-blend-mode: screen;
+  animation: xp-glitch-r 0.31s steps(3) infinite;
+}
+html.xp-glitching::after {
+  background: rgba(0, 120, 255, 0.16);
+  mix-blend-mode: screen;
+  animation: xp-glitch-b 0.23s steps(4) infinite;
+}
+/* 两条通道的错位轨迹刻意不同（振幅、方向、周期都错开），叠加后是"乱跳"而不是"画圈" */
+@keyframes xp-glitch-r {
+  0%   { transform: translate3d(-9px, 2px, 0); }
+  33%  { transform: translate3d(5px, -4px, 0) scale(1.004); }
+  66%  { transform: translate3d(-4px, 1px, 0); }
+  100% { transform: translate3d(8px, 3px, 0); }
+}
+@keyframes xp-glitch-b {
+  0%   { transform: translate3d(7px, -2px, 0); }
+  25%  { transform: translate3d(-6px, 3px, 0) scale(0.997); }
+  50%  { transform: translate3d(3px, 4px, 0); }
+  75%  { transform: translate3d(-8px, -1px, 0); }
+  100% { transform: translate3d(7px, -2px, 0); }
+}
+/* 撕裂条：一条横向切片，扫描线质感 + 随机跳位（位置由 JS 控） */
+.xp-glitch-slice {
+  position: fixed; left: 0; right: 0; height: 34px;
+  z-index: 10096;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.14) 0 2px,
+    rgba(0, 0, 0, 0) 2px 5px
+  );
+  mix-blend-mode: overlay;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.xp-glitching::before, html.xp-glitching::after { animation: none; transform: none; opacity: 0; }
+  .xp-glitch-slice { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xp-error-dialog { animation: none; }
+}

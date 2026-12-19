@@ -30,7 +30,7 @@
           postTitleHtml += '<span class="xp-mark xp-mark-lock" title="需要密码">加密</span>';
         }
       %>
-      <%- include('./includes/xp-window-title', { titleHtml: postTitleHtml, h1: true }) %>
+      <%- include('./includes/xp-window-title', { titleHtml: postTitleHtml, icon: 'post', h1: true }) %>
 
       <div class="post-info">
         <span><i class="icon icon-calendar-outline"></i> <%= date(page.date, config.date_format) %></span>
@@ -94,7 +94,7 @@
           %>
           <%- xp_related(3) %>
 
-          <%# 点赞：本地点赞（计数只存访客自己的浏览器，见 README 第 12 节）。
+          <%# 点赞：本地点赞（计数只存访客自己的浏览器，见 README 第 5 节）。
               加密文章不加（内容还没读到，赞了没意义），由 xp_like 内部判断。 %>
           <div class="post-actions">
             <%- xp_like(page) %>

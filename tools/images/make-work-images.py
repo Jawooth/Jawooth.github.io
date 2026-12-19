@@ -32,6 +32,7 @@
 """
 import argparse
 import os
+import re
 import shutil
 import sys
 
@@ -70,8 +71,11 @@ def main():
     args = ap.parse_args()
 
     slug = args.slug.strip()
-    if not slug or any(c for c in slug if not (c.isalnum() or c in "-_")):
-        print("英文短名只能包含英文字母、数字、短横线或下划线")
+    # 只认 ASCII：这个短名会进文件名和网址（/work-<slug>/）。以前用 isalnum()
+    # 判断，中文也能通过，结果网址变成 /work-%E5%B0%8F%E5%B1%8B/ 这样一长串，
+    # 和自己写的「只能英文」提示也对不上。
+    if not re.match(r"^[a-z0-9][a-z0-9_-]*$", slug):
+        print("英文短名只能用小写英文字母、数字、短横线或下划线，例如 landscape-cottage")
         sys.exit(1)
 
     for s in args.sources:
@@ -101,10 +105,12 @@ def main():
         # 不处理的话导出后横竖颠倒（原图备份不受影响）。
         img = ImageOps.exif_transpose(Image.open(src))
 
-        # 备份原图（只在没备份过时复制，避免第二次把处理后的图当原图存进去）
-        bak = os.path.join(BACKUP_DIR, os.path.basename(src))
-        if not args.dry_run and not os.path.exists(bak):
-            shutil.copy2(src, bak)
+        # 备份原图（两个上传脚本共用一份落点逻辑：同名不同内容会加短哈希，
+        # 不会让后一张把先一张的原图顶掉）
+        if not args.dry_run:
+            bak = wi.backup_target(src, BACKUP_DIR)
+            if not os.path.exists(bak):
+                shutil.copy2(src, bak)
 
         if args.dry_run:
             for label, im in (("中图（正文）", wi.fit(img, wi.MID_SIDE)),
@@ -142,11 +148,14 @@ def main():
     print("")
     for i in range(len(args.sources)):
         prefix = slug if i == 0 else "%s-%d" % (slug, i + 1)
-        print(wi.picture_snippet(prefix, "作品说明"))
+        print(wi.picture_snippet(prefix, "作品说明", base="/images/works/"))
         print("")
     print("front matter 里这样填（front matter 是什么见 README 第 2.4 节）：")
     print("  thumbnail: /images/works/%s-thumb.jpg" % slug)
-    print("  img: /images/works/%s-%d.jpg" % (slug, wi.LARGE_SIDE))
+    # img 是分享卡片图（og:image），只有爬虫 / 社交平台取，用最清楚的那张；
+    # 用了 --no-large 就没有 1600 文件了，得退回 800，否则指向空文件。
+    print("  img: /images/works/%s-%d.jpg" % (
+        slug, wi.MID_SIDE if args.no_large else wi.LARGE_SIDE))
     print("")
     print("最后重新构建：npx hexo clean && npx hexo generate")
 

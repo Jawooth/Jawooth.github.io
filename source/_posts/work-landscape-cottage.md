@@ -6,7 +6,7 @@ origin: 原创
 tags: [风景, 数码绘画]
 short_title: 山间小屋
 desc: 一幅山间小屋的风景插画，尝试了新的配色方案，重点练习光线的方向感与冷暖对比。
-img: /images/works/landscape.jpg
+img: /images/works/landscape-800.jpg
 thumbnail: /images/works/landscape-thumb.jpg
 status: done
 ---
@@ -15,7 +15,10 @@ status: done
 
 这是一幅山间小屋的风景插画，尝试了新的配色方案。
 
-![风景插画·山间小屋](/images/works/landscape.jpg)
+<picture>
+  <source srcset="/images/works/landscape-800.webp" type="image/webp">
+  <img src="/images/works/landscape-800.jpg" alt="风景插画·山间小屋" loading="lazy" decoding="async">
+</picture>
 
 ## 过程对比
 
@@ -28,7 +31,7 @@ status: done
   </div>
   <div class="work-compare-item">
     <h4>✨ 最终版</h4>
-    <img src="/images/works/landscape.jpg" alt="最终版" loading="lazy" decoding="async">
+    <img src="/images/works/landscape-800.jpg" alt="最终版" loading="lazy" decoding="async">
     <p>调整了光影，增加了暖色调，整体更有氛围感。</p>
   </div>
 </div>

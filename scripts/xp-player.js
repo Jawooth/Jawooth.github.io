@@ -15,12 +15,8 @@
        只有想改「长相」或「行为」时才需要动本文件。
    ============================================================ */
 
-/* ⚠ 与 scripts/xp-content.js 里那份逐字相同，是有意保留的：Hexo 把每个
-   scripts/*.js 分别包进独立 IIFE，两者作用域不共享，抽公共模块只能挂
-   globalThis，反而更差。要改就两边一起改。 */
-const esc = (s) => String(s === null || s === undefined ? '' : s)
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-  .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/* HTML 转义与 xp-content.js 共用同一份实现（scripts/lib/util.js） */
+const { esc } = require('./lib/util');
 
 /* 播放器外观。
    2026-11-04 站主要求：播放器融入页面，不再是右下角浮层。
@@ -87,9 +83,10 @@ function markup(title, variant) {
 <button class="mp4-btn" id="mp4-next" type="button" title="下一首" aria-label="下一首">
 <svg width="1.15em" height="1.15em" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-media-next"></use></svg>
 </button>
-<button class="mp4-btn mp4-btn-mode" id="mp4-mode" type="button" title="随机播放（点击切换为顺序）" aria-label="随机播放（点击切换为顺序）" aria-pressed="true">
+<button class="mp4-btn mp4-btn-mode" id="mp4-mode" type="button" title="随机播放（点击切换为顺序播放）" aria-label="随机播放（点击切换为顺序播放）" aria-pressed="true">
 <svg class="mp4-mode-ico mp4-mode-random" width="1.15em" height="1.15em" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-media-dice"></use></svg>
-<svg class="mp4-mode-ico mp4-mode-list" width="1.15em" height="1.15em" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-media-list"></use></svg>
+<svg class="mp4-mode-ico mp4-mode-order" width="1.15em" height="1.15em" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-media-order"></use></svg>
+<svg class="mp4-mode-ico mp4-mode-loop-one" width="1.15em" height="1.15em" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-media-loop-one"></use></svg>
 </button>
 <a class="mp4-btn mp4-btn-link" id="mp4-link" target="_blank" rel="noopener" title="跳转到网易云原页面" aria-label="跳转到网易云原页面">
 <svg width="1.15em" height="1.15em" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-media-link"></use></svg>
@@ -113,7 +110,7 @@ const DRIVER = `
   var S = 'xp_music_state_v1';        /* 主状态：index/progress/playing/order */
   var SS = S + '_s';                  /* 老版本的大小档位键，仅用于清理，不再读写 */
   /* ---- 顺序 / 随机播放（2026-10-21 改造，设计说明见 initPlayer 顶部） ---- */
-  var mode = 'random';        /* random = 每轮重洗 · list = 按 yml 原始顺序 */
+  var mode = 'random';        /* random = 每轮重洗 · order = 按 yml 原始顺序 · one = 单曲循环 */
   var randKeys = [];          /* 随机档的排列（曲目键数组） */
   var origKeys = [];          /* yml 原始顺序（曲目键数组） */
   var failed = {};            /* 本次会话里加载失败的曲目键 —— 自动跳歌时跳过 */
@@ -585,7 +582,7 @@ const DRIVER = `
       order = shuffleInPlace(origKeys.slice());
     }
     randKeys = order.slice();
-    mode = st.mode === 'list' ? 'list' : 'random';
+    mode = (st.mode === 'list' || st.mode === 'order') ? 'order' : (st.mode === 'one' ? 'one' : 'random');
 
     /* ③ 停在哪一首：v2 用 cur 键锚定；旧版用下标 + 翻译后的顺序兜底 */
     var curKey = (st.cur && keySet[st.cur]) ? st.cur : '';
@@ -595,17 +592,18 @@ const DRIVER = `
     shouldPlay = !!st.playing;
 
     /* ④ 按当前档位排好 songs（= APlayer 的 audios 顺序），下标对回 curKey */
-    var seq = (mode === 'list') ? origKeys.slice() : randKeys.slice();
+    var seq = (mode === 'random') ? randKeys.slice() : origKeys.slice();
     songs = seq.map(function (k) { return bySong[k]; }).filter(Boolean);
     savedIndex = Math.max(0, seq.indexOf(curKey));
 
-    ap = new APlayer({
+      ap = new APlayer({
       container: $('aplayer-hidden'),
       audio: songs.map(function (s) {
         return { name: s.title, artist: s.author, url: s.url, cover: s.pic || '' };
       }),
       volume: 0.7
     });
+    ap.options.loop = (mode === 'one') ? 'one' : 'all';
     /* 2026-11-02：APlayer 的 <audio> 是运行时 createElement 出来的，从不挂进 DOM，
        所以任务栏的静音键（document.querySelectorAll('audio, video')）抓不到它 ——
        以前点托盘的喇叭对音乐一点用都没有。把这一路暴露出去，任务栏就能管住它。 */
@@ -687,7 +685,7 @@ const DRIVER = `
     ap.on('pause', function () { isPlaying = false; setPlaying(false); save(); marquee(); });
 
     /* 按钮绑定 —— 2026-11-04 页内化后只剩 5 个控件：
-       上一首 / 播放暂停 / 下一首 / 随机-顺序 / 跳原页面。
+       上一首 / 播放暂停 / 下一首 / 播放模式三档（随机→顺序→单曲循环）/ 跳原页面。
        「调节大小」「折叠」「隐藏」三个按钮连同它们的 LocalStorage 状态一起删掉了。 */
     if ($('mp4-play')) $('mp4-play').addEventListener('click', toggle);
     if ($('mp4-prev')) $('mp4-prev').addEventListener('click', prev);
@@ -771,26 +769,33 @@ const DRIVER = `
     applyOrder(randKeys, headKey);
   }
 
-  /* 随机 / 顺序 两档：切换时把列表重排到对应顺序，正在播的那首不中断。 */
+  /* 随机 / 顺序 / 单曲循环 三档：切换时把列表重排到对应顺序，正在播的那首不中断。 */
+  function modeLabel(m) {
+    return m === 'one' ? '单曲循环' : (m === 'order' ? '顺序播放' : '随机播放');
+  }
   function paintMode() {
     var b = $('mp4-mode'); if (!b) return;
-    var random = mode !== 'list';
-    b.classList.toggle('is-sequential', !random);
-    b.setAttribute('aria-pressed', random ? 'true' : 'false');
-    var t = random ? '随机播放（点击切换为顺序）' : '顺序播放（点击切换为随机）';
+    b.classList.toggle('is-random', mode === 'random');
+    b.classList.toggle('is-sequential', mode === 'order');
+    b.classList.toggle('is-loop-one', mode === 'one');
+    b.setAttribute('aria-pressed', mode === 'random' ? 'true' : 'false');
+    var t = modeLabel(mode) + '（点击切换为' + modeLabel(mode === 'random' ? 'order' : (mode === 'order' ? 'one' : 'random')) + '）';
     b.title = t;
     b.setAttribute('aria-label', t);
   }
   function setMode(m) {
-    mode = (m === 'list') ? 'list' : 'random';
-    if (ap && ap.list && ap.list.audios.length) {
-      var curKey = keyOf(ap.list.audios[index]);
-      applyOrder((mode === 'list' ? origKeys : randKeys).slice(), curKey);
+    mode = (m === 'one') ? 'one' : (m === 'order' || m === 'list' ? 'order' : 'random');
+    if (ap) {
+      if (ap.options) ap.options.loop = (mode === 'one') ? 'one' : 'all';
+      if (ap.list && ap.list.audios.length) {
+        var curKey = keyOf(ap.list.audios[index]);
+        applyOrder((mode === 'random' ? randKeys : origKeys).slice(), curKey);
+      }
     }
     paintMode();
     save();
   }
-  function toggleMode() { setMode(mode === 'list' ? 'random' : 'list'); }
+  function toggleMode() { setMode(mode === 'random' ? 'order' : (mode === 'order' ? 'one' : 'random')); }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPlayer);
   else initPlayer();

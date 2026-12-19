@@ -2,7 +2,8 @@
 /**
  * 构建期 CSS 压缩（2026-10-19 新增，零依赖）
  *
- * 背景：source/css/xp-custom.css 约 244KB（gzip 后 ~78KB），vendor 的 XP.css 219KB，
+ * 背景：构建产物 /css/xp-custom.css（由 source/_css/ 的 14 个分片拼出）约 244KB
+ * （gzip 后 ~78KB），vendor 的 XP.css 219KB，
  * 两个都未压缩直接发布。源文件里的注释是有价值的决策记录，**不能动源文件**；
  * 这里在 generate 写完 public/ 之后对这两个产物文件原地压缩（去注释 + 折叠空白），
  * 源文件保持可读，public/ 里的产物变小。

@@ -59,6 +59,8 @@ const TINT = {
   'icon-media-pause': ['n', 'N'],
   'icon-media-next':  ['n', 'N'],
   'icon-media-list':  ['n', 'N'],
+  'icon-media-order':  ['n', 'N'],
+  'icon-media-loop-one':  ['n', 'N'],
   'icon-media-link':  ['n', 'N'],
   'icon-media-dice':  ['n', 'N'],
   // 社交（2026-11-05 站主要求与播放器「相同颜色」：原本 b 浅蓝，改成与媒体组

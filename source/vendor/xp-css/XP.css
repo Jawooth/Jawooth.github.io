@@ -8,7 +8,7 @@
 
    为什么包 @layer（2026-10-13）：
      CSS 级联层里，**分层样式一律输给未分层样式**，与选择器特异性无关。
-     source/css/xp-custom.css 是未分层的，于是本站规则永远赢 —— 这样引入
+     本站的 /css/xp-custom.css（由 source/_css/ 分片拼出）是未分层的，于是本站规则永远赢 —— 这样引入
      XP.css 就只是「给站点补上一套可用的原生类名」，不会去改现有视觉。
      不这么做的话，XP.css 这些特异性比站点类名更高的元素规则会悄悄接管：
        · button:not(:disabled):active  (0,2,1)  → 压过所有 .xp-btn:active (0,2,0)，

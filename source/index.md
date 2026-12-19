@@ -42,27 +42,23 @@ layout: xp-page
 </div>
 </div>
 
-<!-- ========== 带 1：播放器 + 计数器 + 详细属性 ========== -->
+<!-- ========== 带 1：右列（标签云 → 播放器 → 详细属性） ========== -->
 <div class="bento-item bento-music">
-<!-- ★ 2026-11-04：播放器改成页内组件，这一格竖叠三张 ——
-     播放器卡（xp_music() 默认竖排卡片变体）/「唉，汁本！」鸭子计数 /「详细属性」。
-     原来播放器是全站 fixed 浮层（includes/footer.ejs 注入），会压住这个格子，
-     现在浮层已删，这一个就是全站唯一的播放器入口（每页各一份，切页靠
-     LocalStorage 续进度，不是同一路音频流 —— 详见 README §14）。
-     曲目 / 歌单 / 标题仍看 source/_data/music.yml；外观与行为看 scripts/xp-player.js。 -->
-<!-- md 正文里不能写 EJS 的 include/helper 输出语法（xp-md-include 会报「未处理的 EJS 写法」），
-     播放器在这里用 hexo tag 写法，默认竖排卡片变体。 -->
+<!-- ★ 2026-12-17 站主拍板：标签云从带 3 搬进右列顶部，右列自上而下变成
+      标签云 → 播放器 → 详细属性。
+      标签云高度完全随内容（不再封顶），下面紧接播放器，不留空也不裁切。
+      同日再把「唉，汁本！」鸭子计数搬去带 3 小站数据旁（见下方 bento-duck）。
+      ★ 播放器历史：2026-11-04 起改成页内组件，原来全站 fixed 浮层已删，
+      这一个就是全站唯一播放器入口（每页一份、LocalStorage 续进度，属预期）。
+      曲目 / 歌单看 source/_data/music.yml；外观行为看 scripts/xp-player.js。
+     md 正文不能写 EJS include/helper 语法，播放器用 hexo tag 写法。 -->
+<div class="xp-window">
+<%- include('./includes/xp-window-title', { title='标签云', icon='tag', compact=true, buttons=false }) %>
+<div class="xp-window-body compact-body">
+{% xp_tag_cloud %}
+</div>
+</div>
 {% xp_music %}
-<div class="xp-window xp-duck-window">
-<%- include('./includes/xp-window-title', { title='唉，汁本！', icon='duck', buttons=false }) %>
-<div class="xp-window-body xp-duck-body">
-<div class="xp-duck-main">
-<p class="xp-duck-line">已被做局</p>
-<span class="xp-duck-num"><span class="xp-duck-count" id="duck-count">0</span><span class="xp-duck-line">次。</span></span>
-</div>
-<button class="xp-btn xp-btn-small xp-duck-clear" id="duck-clear" type="button">清除计数</button>
-</div>
-</div>
 <div class="xp-window">
 <%- include('./includes/xp-window-title', { title='详细属性', icon='clipboard', buttons=false }) %>
 <div class="xp-window-body">
@@ -101,22 +97,26 @@ layout: xp-page
 </div>
 </div>
 
-<!-- ========== 带 3：标签云 ========== -->
-<div class="bento-item bento-tags">
-<div class="xp-window">
-<%- include('./includes/xp-window-title', { title='标签云', icon='tag', compact=true, buttons=false }) %>
-<div class="xp-window-body compact-body">
-{% xp_tag_cloud %}
-</div>
-</div>
-</div>
-
 <!-- ========== 带 3：小站数据 ========== -->
 <div class="bento-item bento-stats">
 <div class="xp-window">
 <%- include('./includes/xp-window-title', { title='小站数据', icon='chart', compact=true, buttons=false }) %>
 <div class="xp-window-body compact-body">
 {% xp_stat_rows %}
+</div>
+</div>
+</div>
+
+<!-- ========== 带 3：计数窗（2026-12-17 从右列搬来，与小站数据并排，缓解右列过高） ========== -->
+<div class="bento-item bento-duck">
+<div class="xp-window xp-duck-window">
+<%- include('./includes/xp-window-title', { title='唉，汁本！', icon='duck', buttons=false }) %>
+<div class="xp-window-body xp-duck-body">
+<div class="xp-duck-main">
+<p class="xp-duck-line">已被做局</p>
+<span class="xp-duck-num"><span class="xp-duck-count" id="duck-count">0</span><span class="xp-duck-line">次。</span></span>
+</div>
+<button class="xp-btn xp-btn-small xp-duck-clear" id="duck-clear" type="button">清除计数</button>
 </div>
 </div>
 </div>
@@ -129,13 +129,15 @@ layout: xp-page
 <div class="quick-nav-grid">
 <!-- 图标与开始菜单/任务栏同一份真源（scripts/xp-taskbar.js 的 START_ICONS），
      由 xp_page_icon tag 构建期渲染 —— 站主 2026-10-18 要求两处文字图标统一。
-     文字也用开始菜单的叫法（绘画/文字/游戏/工具）。 -->
-<a class="nav-tile" href="/works/"><span class="nav-icon">{% xp_page_icon /works/ 20 %}</span><span>绘画</span></a>
-<a class="nav-tile" href="/blog/"><span class="nav-icon">{% xp_page_icon /blog/ 20 %}</span><span>文字</span></a>
-<a class="nav-tile" href="/games/"><span class="nav-icon">{% xp_page_icon /games/ 20 %}</span><span>游戏</span></a>
-<a class="nav-tile" href="/archives/"><span class="nav-icon">{% xp_page_icon /archives/ 20 %}</span><span>归档</span></a>
-<!-- 「工具」并入「游戏」（2026-11-01 站主要求）：/games/ 页并排两个窗口，
-     导航不再单列工具；第 4 格换成「归档」补位。 -->
+     文字也用开始菜单的叫法（绘画/文字/工具/归档）。
+     2026-12-18 站主要求图标占比更大 + 把「友链」也放进来：图标 20→32px，
+     五块瓦片排 3+2 两行（见 11-home-overrides.css 的 6 列网格）。 -->
+<a class="nav-tile" href="/works/"><span class="nav-icon">{% xp_page_icon /works/ 32 %}</span><span>绘画</span></a>
+<a class="nav-tile" href="/blog/"><span class="nav-icon">{% xp_page_icon /blog/ 32 %}</span><span>文字</span></a>
+<a class="nav-tile" href="/games/"><span class="nav-icon">{% xp_page_icon /games/ 32 %}</span><span>工具</span></a>
+<a class="nav-tile" href="/archives/"><span class="nav-icon">{% xp_page_icon /archives/ 32 %}</span><span>归档</span></a>
+<a class="nav-tile" href="/links/"><span class="nav-icon">{% xp_page_icon /links/ 32 %}</span><span>友链</span></a>
+<!-- 「工具」并入「游戏」（2026-11-01 站主要求）：/games/ 页并排两个窗口，导航不再单列工具。 -->
 </div>
 </div>
 </div>
@@ -168,6 +170,7 @@ layout: xp-page
 致谢 &amp; 参考
 </div>
 <ul class="credits-list">
+<li><a href="https://github.com/SimonPistache/famfamfam-silk-svg" target="_blank" rel="noopener">Silk / IconPark</a><span class="credits-use">界面图标</span></li>
 <li><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a><span class="credits-use">静态站点生成器</span></li>
 <li><a href="https://botoxparty.github.io/XP.css/" target="_blank" rel="noopener">XP.css</a><span class="credits-use">XP 界面风格</span></li>
 <li><a href="https://npmjs.com/package/hexo-theme-minimalism" target="_blank" rel="noopener">minimalism</a><span class="credits-use">主题基础框架</span></li>
@@ -175,7 +178,6 @@ layout: xp-page
 <li><a href="https://github.com/TakWolf/fusion-pixel-font" target="_blank" rel="noopener">缝合像素字体</a><span class="credits-use">正文字体</span></li>
 <li><a href="https://github.com/TakWolf/ark-pixel-font" target="_blank" rel="noopener">Ark Pixel</a><span class="credits-use">像素中文字体</span></li>
 <li><a href="https://github.com/simple-icons/simple-icons" target="_blank" rel="noopener">Simple Icons</a><span class="credits-use">社交品牌图标</span></li>
-<li><a href="https://iconpark.oceanengine.com/" target="_blank" rel="noopener">IconPark</a><span class="credits-use">界面图标</span></li>
 <li><a href="https://98.js.org/" target="_blank" rel="noopener">98.js.org</a><span class="credits-use">桌面隐喻的灵感</span></li>
 </ul>
 <p class="credits-more"><a href="/thanks/">完整致谢与许可证 →</a></p>
@@ -463,7 +465,7 @@ layout: xp-page
 
 <!-- ========== 页面级排布 ==========
      2026-11-02：这一段原来是一份内联 <style>（首页便当格的 12 栏定位表）。
-     它和 source/css/xp-custom.css 里的同一张表各写一份、互相矛盾，
-     谁生效取决于加载顺序 —— 已经把内联那份按原样搬进 xp-custom.css，
+     它和 source/_css/04-home.css 里的同一张表各写一份、互相矛盾，
+     谁生效取决于加载顺序 —— 已经把内联那份按原样搬进 04-home.css，
      这里的整块 <style> 删除，排布只剩一个真源。改首页布局请改
-     source/css/xp-custom.css 的「首页便当格排布」一节。 -->
+     source/_css/04-home.css 的「首页便当格排布」一节。 -->

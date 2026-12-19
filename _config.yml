@@ -3,7 +3,7 @@
 ## Source: https://github.com/hexojs/hexo/
 
 # Site
-title: 我的小站
+title: Jawoo
 subtitle: ''
 description: '像素风个人角落，存放画作、攻略、小游戏和碎碎念'
 keywords:
@@ -13,7 +13,7 @@ timezone: 'Asia/Shanghai'
 
 # URL
 ## Set your site url here. For example, if you use GitHub Page, set url as 'https://username.github.io/project'
-url: https://Jawooth.github.io
+url: https://jawooth.de5.net
 # 网址规则：**不带日期**，直接用文件名（`关于平台的迷思.md` → `/关于平台的迷思/`）。
 # 想给某篇一个英文短网址，在那篇的 front matter 里加一行 `permalink: my-slug` 即可，
 # 它会覆盖这里（新建的文章见 source/_posts 里已有的例子）。
@@ -161,6 +161,18 @@ encrypt:
 shutdown:
   # 开始菜单底部那个按钮上的字
   button: 关机
+  # 点「关机」先弹的三选对话框（2026-12-17 站主要求，仿 XP「关闭计算机」）
+  dialog_title: 关闭计算机
+  dialog_lead: 选择您希望计算机执行的操作：
+  standby: 待机
+  standby_hint: 让计算机进入睡眠状态
+  poweroff: 关闭计算机
+  poweroff_hint: 关闭 Windows
+  restart: 重新启动
+  restart_hint: 重新启动 Windows
+  cancel: 取消
+  restart_head: 正在重新启动...
+  restart_sub: 正在保存设置...
   # 错误弹窗：标题栏文字
   error_title: Warning
   # 错误弹窗：正文（想分两行就写两条）

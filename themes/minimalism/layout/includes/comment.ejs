@@ -2,6 +2,11 @@
     <div id="gitalk-container"></div>
 <% } %>
 
+<!-- 评论前端脚本本地化：twikoo.min.js 放主题 source/js/ 下，避免运行时请求 CDN。 -->
+<% if (theme.comment.enable && theme.comment.system === 'twikoo') { %>
+    <script src="<%= js_link('twikoo') %>"></script>
+<% } %>
+
 <% if (theme.comment.enable && theme.comment.system === 'gitalk') { %>
     <link rel="stylesheet" href="<%= css_link('gitalk') %>"/>
     <script src="<%= js_link('gitalk') %>"></script>
@@ -26,21 +31,13 @@
 
 <% if (theme.comment.enable && theme.comment.system === 'twikoo') { %>
 <script>
-    (function () {
-        const jq = document.createElement('script');
-        jq.src = "<%= js_link('twikoo') %>";
-        document.getElementsByTagName('body')[0].appendChild(jq);
-
-        const config = <%- JSON.stringify(theme.comment.config.twikoo) %>;
-        jq.onload = function () {
-            twikoo.init({
-                envId: config.envId,
-                el: '#gitalk-container',
-                region: config.region,
-                path: location.pathname + (config.mark ? '?mark=' + config.mark : ''),
-                lang: config.language,
-            });
-        }
-    })()
+    const config = <%- JSON.stringify(theme.comment.config.twikoo) %>;
+    twikoo.init({
+        envId: config.envId,
+        el: '#gitalk-container',
+        region: config.region,
+        path: location.pathname + (config.mark ? '?mark=' + config.mark : ''),
+        lang: config.language,
+    });
 </script>
 <% } %>

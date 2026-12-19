@@ -1,0 +1,100 @@
+/* ============================================================
+   MP4 播放器样式精修层（2026-10-20）
+   ------------------------------------------------------------
+   只做视觉增强，不改布局结构/尺寸/JS 行为：
+     · 屏幕 LCD 化：扫描线 + 暗角，绿色荧光文字辉光
+     · 封面：唱片刻痕环 + 播放时呼吸辉光
+     · 进度条：Luna 式高光渐变填充 + 凹槽底
+     · 按钮：XP 按下凹陷反馈
+   全部写成追加覆盖层，方便整体回退。
+   ============================================================ */
+
+/* ---- 1) LCD 屏幕：扫描线 + 暗角 ---- */
+.mp4-screen {
+  position: relative;
+  background:
+    radial-gradient(120% 90% at 50% 30%, #232323 0%, #161616 55%, #0d0d0d 100%);
+  box-shadow:
+    inset 0 0 10px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.mp4-screen::after {
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.028) 0px,
+    rgba(255, 255, 255, 0.028) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mix-blend-mode: screen;
+  z-index: 2;
+}
+.mp4-screen-content { position: relative; z-index: 3; }
+
+/* ---- 2) 荧光文字辉光（只给歌名；歌手行保持灰字，2026-10-21 站主要求） ---- */
+.mp4-song-title {
+  text-shadow: 0 0 6px rgba(124, 252, 0, 0.45);
+}
+.mp4-song-author,
+.mp4-screen-content.mp4-screen-v .mp4-song-author {
+  color: #cfcfcf;
+  font-weight: 400;
+  text-shadow: none;
+}
+.mp4-play-indicator {
+  box-shadow: 0 0 6px rgba(124, 252, 0, 0.8);
+}
+
+/* ---- 3) 封面：简化为普通封面框（2026-10-20 站主要求去掉唱片刻痕设计，
+        播放器模拟的是复古 MP4，不是唱片机）。播放呼吸动画一并移除。 ---- */
+.mp4-screen-content.mp4-screen-v .mp4-cover-placeholder,
+.mp4-cover-placeholder {
+  border: 2px solid #4a4a4a;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+/* ---- 4) 进度条：凹槽底 + Luna 高光填充 ---- */
+.mp4-progress-bar {
+  background: linear-gradient(to bottom, #a9a9a1 0%, #c9c9c1 100%);
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.35);
+}
+.mp4-progress-fill {
+  background: linear-gradient(to bottom,
+    #a8f07a 0%, #7cfc00 35%, #5ec428 70%, #4caf50 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition: width 0.25s linear;
+}
+html.dark .mp4-progress-bar {
+  background: linear-gradient(to bottom, #9c9ca4 0%, #b8b8c0 100%);
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+/* ---- 5) 按钮：XP 按下凹陷 ---- */
+.mp4-btn {
+  transition: background 0.12s, box-shadow 0.08s, transform 0.08s;
+}
+.mp4-btn:active {
+  background: var(--face, #d6d6ce);
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.35);
+  transform: translateY(1px);
+}
+.mp4-btn:focus-visible {
+  outline: 1px dotted #333; outline-offset: -3px;
+}
+.mp4-floating .mp4-btn:active { transform: none; }   /* 浮动键小，不位移只凹陷 */
+
+/* 2026-12-17：播放模式三档（随机 / 顺序 / 单曲循环）单按钮轮换，
+   三个图标按状态互斥显示：随机 = 交叉箭头，顺序 = 双箭头循环（play-cycle），
+   单曲循环 = 圆箭头 + 播放三角（replay-music）。 */
+.mp4-btn-mode .mp4-mode-ico { display: none; }
+.mp4-btn-mode.is-random .mp4-mode-random { display: block; }
+.mp4-btn-mode.is-sequential .mp4-mode-order { display: block; }
+.mp4-btn-mode.is-loop-one .mp4-mode-loop-one { display: block; }
+
+/* ---- 6) 动效减免（封面呼吸已移除，保留规则占位防止空引用） ---- */
+html.dark .mp4-song-title {
+  text-shadow: 0 0 6px rgba(140, 255, 60, 0.35);
+}

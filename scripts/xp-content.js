@@ -3,15 +3,23 @@
  * 内容渲染层：把「数字 / 列表 / 标签云 / 待办 / 卡片」统一交给构建期生成。
  *
  * 背景：首页原先手写死了文章数、作品列表、标签云和待办，导致
- * 「示例文章改日期 → 首页链接 404」「标签云里 7 个标签根本不存在」这类漂移。  * 现在页面里只写 {% xp_xxx %}，数据一律来自 site.posts / site.tags 与 source/_data/*.yml。  *
- * 可用标签：* *   {% xp_num <键  %}                   单个统计数字，键见下面 num() 里的 switch
- *   {% xp_stat_rows %}                  首页「小站数据」  *   {% xp_recent_posts 4 [exclude=分类]} 最近更新列表（exclude= 可排掉某个分类）
- *   {% xp_recent_works 3 %}              最近作品横栏  *   {% xp_tag_cloud %}                     标签云（按文章数缩放成药丸）
- *   {% xp_todo N %}                     待办清单（N=显示前 N 条；填 0=显示全部） *省略时默认 4 来 *（  *   {% xp_apps %}                        游戏/工具卡片（含分组标题条）
- *   {% xp_work_gallery %}                作品页：原创/同人分栏 + 时间轴 + 标签筛选 + 原地展开
+ * 「示例文章改日期 → 首页链接 404」「标签云里 7 个标签根本不存在」这类漂移。
+ * 现在页面里只写 {% xp_xxx %}，数据一律来自 site.posts / site.tags 与 source/_data/*.yml。
+ *
+ * 可用标签：
+ *   {% xp_num <键> %}                    单个统计数字，键见下面 num() 里的 switch
+ *   {% xp_stat_rows %}                   首页「小站数据」
+ *   {% xp_recent_posts 4 [exclude=分类]} 最近更新列表（exclude= 可排掉某个分类）
+ *   {% xp_recent_works 3 %}              最近作品横栏
+ *   {% xp_tag_cloud %}                   标签云（按文章数缩放成药丸）
+ *   {% xp_todo N %}                      待办清单（N=显示前 N 条；填 0=显示全部；省略时默认 4 条）
+ *   {% xp_apps %}                        游戏/工具卡片（含分组标题条）
+ *   {% xp_work_gallery %}                作品页：按时间倒序混排 + 标签筛选
  *
  * 另外还有若干 hexo.extend.helper.register 注册的辅助函数（xp_quotes / xp_music /
- * xp_profile_icons / xp_bullet / xp_num_of / xp_widget_* 等），供模板直接调用，  * 完整清单以本文件里的 registerTag 一 helper.register 调用为准。  */
+ * xp_profile_icons / xp_bullet / xp_num_of / xp_widget_* 等），供模板直接调用；
+ * 完整清单以本文件里的 registerTag / helper.register 调用为准。
+ */
 'use strict';
 
 const fs = require('fs');
@@ -20,9 +28,8 @@ const yaml = require('js-yaml');
 /* 播放器的「外观」与「行为」放在单独文件里，见 scripts/xp-player.js */
 const playerView = require('./xp-player');
 /* 复用「常量脚本外链化」机制（generator 虚拟路由 + ?v= 版本号），hexo 传入 */
-const { routeJs, withJsVer } = require('./_xp-route-js');
-/* 点阵图标库：首页的社交图标行也用这一套（见下文 PROFILE_ICONS：
-*/
+const { routeJs, withJsVer } = require('./lib/route-js');
+/* 图标库：首页的社交图标行也用这一套（见下文 PROFILE_ICONS） */
 const { GLYPHS: PIX_GLYPHS } = require('./xp-icons');
 
 const WORK_CATEGORY = '作品';
@@ -30,21 +37,8 @@ const PILL_CLASSES = [
   'tag-pixel', 'tag-char', 'tag-landscape', 'tag-sketch', 'tag-illust',
   'tag-guide', 'tag-essay', 'tag-game', 'tag-clannad', 'tag-life'
 ];
-/* ---------------------------------------------------------------- 基础工具 */
-/* ⚠ 本文件与 xp-player.js 各有一份完全相同的 esc —— 这是**有意保留**的，
-   不是漏改：Hexo 会把 scripts/ 下每一 .js 单独包进一一 IIFE 注册
-   （见 node_modules/hexo/dist/hexo/index.js 的 loadPlugin：body 被拼成    `(async function(exports, require, module, __filename, __dirname, hexo){...})`），
-   所以两个文件里的 const 根本不在同一个作用域，既不会冲突也共享不了。    想「抽公共模块」就只能往 globalThis 上挂，对 4 行字符串替换来说是倒退。    改这里时记得同步改 xp-player.js:18 那一份。
-*/
-const esc = (s) => String(s === null || s === undefined ? '' : s)
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-  .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
-/* 内联 <script> 里灌数据用的 JSON：把 < 转义成 \u003c。    原因：裸 JSON.stringify 不转也 <，数据（歌名 / 句子 / 正文）里只要出现
-   "</script>" 字样，就会把脚本标签提前闭合，整页 HTML 从那里开始错乱。    \u003c 是合法的 JSON 写法，解析结果完全一样，只是页面源码里不再出现字面的 <。    ⚠ 凡是写进 <script>window.XP_XXX = — /script> 的数据都必须过这里，
-     不要退回裸 JSON.stringify（独立的 .json 文件如 search.json 不在此列）。
-*/
-const json = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
+/* 基础工具：HTML 转义与内联数据序列化，实现在 scripts/lib/util.js */
+const { esc, json } = require('./lib/util');
 
 const href = (p) => {
   if (!p) return '/';
@@ -213,6 +207,7 @@ function num(key) {
     case 'todo_done': return countByState('done');
     case 'apps_game': return dataFile('apps').filter((a) => a.group === 'game').length;
     case 'apps_tool': return dataFile('apps').filter((a) => a.group === 'tool').length;
+    case 'friends': return friendList().length;
     default:
       hexo.log.warn('[xp-content] 未知的统计键：%s', key);
       return 0;
@@ -376,13 +371,14 @@ function todoMini(limit) {
    待办清单现在只出现在杂谈页一处，显示全部条目并按 进行中 → 待做 → 已完成 排序。
 */
 
-/* 「创作中」窗口（2026-11-08）。数据在 source/_data/works-wip.yml，格式见该文件注释：
+/* 「创作中」窗口（2026-11-08）。数据在 source/_data/works.yml 的 wip 数组：
      - title: 作品名（必填）  stage: 阶段说明（可选）  percent: 0-100（可选）
-   列表为空 / 缺文件 → 回落到原来的占位（铅笔 + 「正在酝酿中」）。
+   列表为空 / 缺字段 → 回落到原来的占位（铅笔 + 「正在酝酿中」）。
    占位和真条目共用一扇窗口：有真进度才替换占位，绝不硬凑内容 ——
    这个原则和 index.md「详细属性」窗那次翻车（拿无关链接填空）是同一条。 */
 function wipBlock() {
-  const raw = dataFile('works-wip');
+  const works = dataFile('works');
+  const raw = works && Array.isArray(works.wip) ? works.wip : [];
   const items = Array.isArray(raw)
     ? raw.filter((x) => x && String(x.title || '').trim())
     : [];
@@ -421,7 +417,7 @@ function wipBlock() {
 /* 卡片的三个输出模式（2026-10-18，站主要求 PC 端两个窗口并排），      xp_apps game             → 小游戏卡片（旧写法，等价了 cards，      xp_apps cards tool       → 只有卡片：由模板自己包进左右两个窗口里      xp_apps pane  game     → 一整块「窗口 + 卡片区」的容器，                            游戏页左栏放 game、工具页左栏改 tool，                            两页右边各放自己的兄弟窗口。
 */
 const APP_PANES = {
-  game: { key: 'game', label: '小游戏', icon: 'icon-gamepad', sub: '摸鱼专用区' },
+  game: { key: 'game', label: '小游戏', icon: 'icon-controller', sub: '摸鱼专用区' },
   tool: { key: 'tool', label: '小工具', icon: 'icon-wrench', sub: '小工具区' }
 };
 
@@ -430,7 +426,7 @@ const APP_PANES = {
 function appPaneMeta(key) {
   if (APP_PANES[key]) return APP_PANES[key];
   const k = String(key || '').replace(/s$/, '');
-  return APP_PANES[k] || { key: 'game', label: '清单', icon: 'icon-gamepad', sub: '清单化' };
+  return APP_PANES[k] || { key: 'game', label: '清单', icon: 'icon-controller', sub: '清单化' };
 }
 
 function appPaneHead(key) {
@@ -453,7 +449,7 @@ function appPaneHead(key) {
 function appsCards(only) {
   const apps = dataFile('apps');
   const all = [
-    { key: 'game', label: '小游戏', icon: 'icon-gamepad' },
+    { key: 'game', label: '小游戏', icon: 'icon-controller' },
     { key: 'tool', label: '小工具', icon: 'icon-wrench' }
   ];
   /* 只传一组时按 页面名或分组名 都认，'games' 和 'game' 都能命中 */
@@ -511,13 +507,13 @@ function appsPane(key, kind) {
    每调一次都去读一遍 YAML 会把构建拖慢。所以每次生成开始时读一次并缓存，    generateBefore 时清掉。
 */
 const WORK_DEFAULTS = {
-  origins: ['原创', '同人'],
+  /* 2026-12-17 起不再分「原创 / 同人」栏目；origins 兜底表一并删除。 */
   eras: [
     { label: '远古期', from: '0000-01-01', to: '2024-01-01' },
     { label: '2024 年', from: '2024-01-01', to: '2025-01-01' },
     { label: '2025 年', from: '2025-01-01', to: '2026-01-01' },
     { label: '2026 年上半年', from: '2026-01-01', to: '2026-06-01' },
-    { label: '2026 年 6-10 月', from: '2026-06-01', to: null }
+    { label: '2026 年 6 月至今', from: '2026-06-01', to: null }
   ]
 };
 
@@ -529,10 +525,6 @@ function worksConfig() {
   const raw = dataFile('works') || {};
   const cfg = Array.isArray(raw) ? {} : raw;
 
-  const origins = (Array.isArray(cfg.origins) && cfg.origins.length)
-    ? cfg.origins.map((o) => String(o)).filter((o) => o)
-    : WORK_DEFAULTS.origins;
-
   const eras = (Array.isArray(cfg.eras) && cfg.eras.length ? cfg.eras : WORK_DEFAULTS.eras)
     .filter((e) => e && e.label)
     .map((e) => ({
@@ -541,16 +533,8 @@ function worksConfig() {
       to: e.to ? String(e.to) : null
     }));
 
-  worksCache = { origins: origins.length ? origins : WORK_DEFAULTS.origins, eras };
+  worksCache = { eras };
   return worksCache;
-}
-
-const workOrigins = () => worksConfig().origins;
-
-/* 栏目：文章里写 origin: 同人，没写就当原到 */
-function workOrigin(post) {
-  const raw = String(post.origin || '').trim();
-  return workOrigins().indexOf(raw) >= 0 ? raw : workOrigins()[0];
 }
 
 /* 瀑布流封面尺寸：构建期读图片文件头拿真实宽高，写这 <img width/height>，    图片加载前浏览器就知道占位比例，瀑布流不会塌（CLS）。    实现 = 下面的 imageSize() 加一条「只认站内路径」的前置校验（本函数旧版
@@ -577,7 +561,7 @@ function workCardHtml(post) {
     `<button type="button" class="work-tag" data-tag="${esc(t)}" title="只看「 {esc(t)}」">${esc(t)}</button>`
   )).join('');
   return (
-    `<article class="work-card" data-tags="${esc(tags.join(' '))}" data-origin="${esc(workOrigin(post))}">` +
+    `<article class="work-card" data-tags="${esc(tags.join(' '))}" data-work-viewer="1" data-work-id="${esc(post.path)}">` +
     `<a class="work-thumb" href="${href(post.path)}" aria-label="${esc(title)}">` +
     (thumb ? `<img src="${esc(thumb)}" alt="${esc(title)}" loading="lazy" decoding="async"${dim}>` : '') +
     `</a>` +
@@ -588,6 +572,125 @@ function workCardHtml(post) {
     `</div>` +
     `</article>`
   );
+}
+
+/* 作品查看器的构建期数据（2026-12-18，站主要求点卡片弹窗而非跳转）。
+   每篇作品把正文、上/下篇、点赞、评论容器一起打进内联 JSON，
+   客户端 XPWindowManager.open() 直接用，无需运行时再 fetch 文章页。 */
+function workViewerPayload() {
+  const posts = workPosts().slice().sort((a, b) =>
+    (new Date(b.date) - new Date(a.date)) || String(b.path).localeCompare(String(a.path)));
+  const commentsOn = !!(hexo.theme.config && hexo.theme.config.comment && hexo.theme.config.comment.enable);
+  return posts.map((p, i) => {
+    const title = p.short_title || p.title;
+    const thumb = p.thumbnail || p.img || '';
+    const size = thumb ? coverSize(thumb) : null;
+    const dim = size ? ` width="${size.width}" height="${size.height}"` : '';
+    const prev = posts[i - 1];
+    const next = posts[i + 1];
+    const navLink = (q, label) => q
+      ? `<a href="${href(q.path)}" data-work-id="${esc(q.path)}">${label}：${esc(q.short_title || q.title)}</a>`
+      : `<span aria-hidden="true"></span>`;
+    const commentArea = commentsOn
+      ? '<p class="xp-work-viewer-comments-note">评论请在文章页发表（下方容器与文章页同源，完整初始化见文章页）。</p>' +
+        '<div id="gitalk-container"></div>'
+      : '<p>评论区暂未开启。想留言可去文章页看看，或到友链页申请友链聊聊。</p>';
+    const html =
+      (thumb ? `<img class="xp-work-viewer-hero" src="${esc(thumb)}" alt="${esc(title)}"${dim}>` : '') +
+      '<div class="xp-work-viewer-inner">' +
+      `<h2 class="xp-work-viewer-title">${esc(title)}</h2>` +
+      `<p class="xp-work-viewer-meta">${esc(fmtDate(p))} · ${esc(metaOf(p))}</p>` +
+      `<div class="post-content">${p.content || ''}</div>` +
+      `<div class="post-actions">${likeBlock(p)}</div>` +
+      '<nav class="xp-work-viewer-nav" aria-label="上一篇 / 下一篇">' +
+      navLink(prev, '上一篇') + navLink(next, '下一篇') +
+      '</nav>' +
+      '<section class="xp-work-viewer-comments">' +
+      '<h3 class="xp-work-viewer-comments-title">评论</h3>' + commentArea +
+      `<a class="xp-work-viewer-apply" href="${href(p.path)}">在文章页打开</a>` +
+      '</section></div>';
+    return {
+      id: String(p.path),
+      url: href(p.path),
+      title: String(title),
+      html: html
+    };
+  });
+}
+
+function workViewerScript() {
+  return oneLine(
+    `<script>(function(){` +
+    `var payload=window.XP_WORK_VIEWER||[];var map={};` +
+    `for(var i=0;i<payload.length;i++)map[payload[i].id]=payload[i];` +
+    `function open(d){if(!d)return;if(!window.XPWindowManager){location.href=d.url;return;}` +
+    `window.XPWindowManager.open({id:'work-viewer',title:d.title,icon:'palette',` +
+    `html:d.html,width:820,height:700,className:'xp-work-viewer-window'});}` +
+    `document.addEventListener('click',function(e){` +
+    `var t=e.target;if(!t||!t.closest)return;` +
+    `if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;` +
+    `var a=t.closest('.work-card a[href]');` +
+    `if(a){var card=a.closest('.work-card');if(!card||!card.hasAttribute('data-work-viewer'))return;` +
+    `e.preventDefault();open(map[card.getAttribute('data-work-id')]);return;}` +
+    `var n=t.closest('.xp-work-viewer-nav a[data-work-id]');` +
+    `if(n){e.preventDefault();var d=map[n.getAttribute('data-work-id')];if(!d)return;` +
+    `if(window.XPWindowManager.update){window.XPWindowManager.update('work-viewer',d);}` +
+    `else{open(d);}}` +
+    `});})();</script>`
+  );
+}
+
+/* ---------------------------------------------------------------- 工具页 XP 桌面（2026-12-18） */
+/* 撤掉「小游戏 / 小工具」分类，整页做成一张 XP 桌面：apps.yml 的每项变成
+   一个桌面图标，双击（或键盘 Enter）打开 XP 小窗，复用共用窗口管理器。 */
+function desktopAppsHtml() {
+  const apps = dataFile('apps') || [];
+  if (!apps.length) return oneLine(
+    '<div class="xp-window"><div class="xp-window-title">' +
+    '<span class="xp-window-title-text">工具</span></div>' +
+    '<div class="xp-window-body"><p class="xp-empty">清单还没有内容</p></div></div>');
+  const icons = apps.map((a) => {
+    const key = String(a.name);
+    const icon = a.icon || 'icon-fallback';
+    return oneLine(
+      `<button type="button" class="xp-desktop-icon" data-app-id="${esc(key)}"` +
+      ` data-status="${esc(a.status || 'planned')}" title="${esc(a.desc || a.name)}">` +
+      `<svg aria-hidden="true"><use href="#${esc(icon)}"/></svg>` +
+      `<span class="xp-desktop-icon-label">${esc(a.name)}</span></button>`);
+  }).join('');
+  const payload = apps.map((a) => ({
+    id: String(a.name),
+    name: String(a.name),
+    desc: String(a.desc || ''),
+    status: String(a.status || 'planned'),
+    icon: String(a.icon || 'icon-fallback')
+  }));
+  const script = oneLine(
+    `<script>(function(){` +
+    `var apps=window.XP_DESKTOP_APPS||[];var map={};` +
+    `for(var i=0;i<apps.length;i++)map[apps[i].id]=apps[i];` +
+    `function openApp(d){if(!d||!window.XPWindowManager)return;` +
+    `var body='<div class="xp-app-window-body">' +` +
+    `'<div class="xp-app-window-icon"><svg width="64" height="64" aria-hidden="true">' +` +
+    `'<use href="'+'#'+d.icon+'"/></svg></div>' +` +
+    `'<h3>'+d.name+'</h3><p>'+d.desc+'</p>' +` +
+    `(d.status==='planned'?'<p class="xp-badge">开发中 · 敬请期待</p>':'') +` +
+    `'</div>';` +
+    `window.XPWindowManager.open({id:'app-'+d.id,title:d.name,icon:d.icon,` +
+    `html:body,width:420,height:340,className:'xp-app-window'});}` +
+    `document.addEventListener('dblclick',function(e){` +
+    `var b=e.target.closest?e.target.closest('.xp-desktop-icon'):null;` +
+    `if(b)openApp(map[b.getAttribute('data-app-id')]);});` +
+    `document.addEventListener('keydown',function(e){` +
+    `if(e.key!=='Enter')return;var b=document.activeElement;` +
+    `if(b&&b.classList&&b.classList.contains('xp-desktop-icon'))` +
+    `openApp(map[b.getAttribute('data-app-id')]);});` +
+    `})();</script>`);
+  /* 父级 .app-row 是 flex 容器：裸 <script> 会被当成 flex item 显示出来，
+     所以把数据脚注塞进一个隐藏的 <div> 里（display:none 的父元素不参与布局）。 */
+  return oneLine(
+    `<div class="xp-desktop-data" hidden><script>window.XP_DESKTOP_APPS=${json(payload)};</script></div>` +
+    `<div class="xp-desktop-icons">${icons}</div>` + script);
 }
 
 function workGallery() {
@@ -604,34 +707,18 @@ function workGallery() {
   const tags = Object.keys(tagCount)
     .sort((a, b) => (tagCount[b] - tagCount[a]) || String(a).localeCompare(String(b), 'zh'));
 
-  const tabs = workOrigins().map((o, i) => {
-    const n = posts.filter((p) => workOrigin(p) === o).length;
-    /* 2026-11-02：补全 ARIA 三件套 —— id / aria-controls / 漫游 tabindex。
-       原来每个 tab 只有 role="tab" + aria-selected，屏幕阅读器读不出
-       「这个标签页控制下面哪块内容」，键盘用户也不能用左右方向键在标签之间走。 */
-    return `<button type="button" class="work-tab${i === 0 ? ' is-active' : ''}" data-origin="${esc(o)}" id="work-tab-${i}" role="tab" aria-controls="work-pane-${i}" aria-selected="${i === 0 ? 'true' : 'false'}" tabindex="${i === 0 ? '0' : '-1'}">${esc(o)} <span class="tab-count">${n}</span></button>`;
-  }).join('');
-
   const pills = tags.map((t) => (
     `<button type="button" class="filter-pill" data-tag="${esc(t)}" aria-pressed="false">${esc(t)} <span class="pill-count">${tagCount[t]}</span></button>`
   )).join('');
 
-  /* 每个栏目一Pane，内容按时间从新到旧平铺成瀑布流（不再按分期折叠） */
-  const panes = workOrigins().map((origin, i) => {
-    const mine = posts.filter((p) => workOrigin(p) === origin)
-      .slice().sort((a, b) => (new Date(b.date) - new Date(a.date)) || String(b.path).localeCompare(String(a.path)));
-    return (
-      `<div class="work-pane${origin === workOrigins()[0] ? ' is-active' : ''}" data-origin="${esc(origin)}" id="work-pane-${i}" role="tabpanel" aria-labelledby="work-tab-${i}"${origin === workOrigins()[0] ? '' : ' hidden'}>` +
-      (mine.length
-        ? `<div class="work-grid">${mine.map(workCardHtml).join('')}</div>`
-        : '<p class="xp-empty">这个栏目还没有作品</p>') +
-      `</div>`
-    );
-  }).join('');
+  /* 2026-12-17 站主要求取消「原创 / 同人」分区：所有作品按时间倒序一起显示。
+     原来一个栏目一个 .work-pane、顶部一条 .work-tabs，现只留一张瀑布流。
+     文章的 origin: 字段仍可照写（导入脚本会写），只是不再用来分组或展示。 */
+  const sorted = posts.slice()
+    .sort((a, b) => (new Date(b.date) - new Date(a.date)) || String(b.path).localeCompare(String(a.path)));
 
   const toolbar =
     `<div class="work-toolbar">` +
-    `<div class="work-tabs" role="tablist" aria-label="作品栏目">${tabs}</div>` +
     `<div class="work-filter-bar">` +
     `<span class="filter-label">标签筛选</span>${pills}` +
     `<label class="filter-block"><input type="checkbox" id="work-block-mode"> 屏蔽模式</label>` +
@@ -643,39 +730,20 @@ function workGallery() {
   const script = oneLine(
     `<script>(function(){` +
     `var root=document.querySelector('.work-gallery');if(!root)return;` +
-    `var tabs=root.querySelectorAll('.work-tab');` +
-    `var panes=root.querySelectorAll('.work-pane');` +
+    `var cards=root.querySelectorAll('.work-card');` +
     `var pills=root.querySelectorAll('.filter-pill');` +
     `var mode=root.querySelector('#work-block-mode');` +
     `var clearBtn=root.querySelector('#work-filter-clear');` +
     `var status=root.querySelector('#work-filter-status');` +
     `var activeTags=[];` +
-    `function pane(){for(var i=0;i<panes.length;i++){if(!panes[i].hidden)return panes[i];}return null;}` +
     `function apply(){` +
-    `var p=pane();if(!p)return;var cards=p.querySelectorAll('.work-card');var shown=0;var blocked=(mode&&mode.checked);` +
+    `var shown=0;var blocked=(mode&&mode.checked);` +
     `for(var i=0;i<cards.length;i++){var c=cards[i];var list=(c.getAttribute('data-tags')||'').split(' ').filter(Boolean);` +
     `var hit=activeTags.length===0?false:activeTags.some(function(t){return list.indexOf(t)>=0;});` +
     `var hide=activeTags.length===0?false:(blocked?hit:!hit);` +
     `c.hidden=hide;if(!hide)shown++;}` +
-    /* 2026-11-02：没在筛标签时，数字应该报「全部栏目一共几件」，而不是「当前栏目几件」。
-       原来按当前 pane 数，切到「同人」就显示「共 1 件作品」，而页面头部的小标签写着
-       「3 件作品」，两个数字对不上，看着像少了两件。这里改成跨栏目总数。 */
-    `var total=0;for(var t=0;t<panes.length;t++){total+=panes[t].querySelectorAll('.work-card').length;}` +
-    `if(status){status.textContent=activeTags.length===0?('共 '+total+' 件作品'):((blocked?'已屏蔽':'只看')+'「'+activeTags.join('、')+'」：'+shown+' 件');}` +
+    `if(status){status.textContent=activeTags.length===0?('共 '+cards.length+' 件作品'):((blocked?'已屏蔽':'只看')+'「'+activeTags.join('、')+'」：'+shown+' 件');}` +
     `}` +
-    `for(var i=0;i<tabs.length;i++){(function(btn){btn.addEventListener('click',function(){` +
-    `for(var j=0;j<tabs.length;j++){tabs[j].classList.toggle('is-active',tabs[j]===btn);tabs[j].setAttribute('aria-selected',tabs[j]===btn?'true':'false');tabs[j].setAttribute('tabindex',tabs[j]===btn?'0':'-1');}` +
-    `for(var k=0;k<panes.length;k++){panes[k].hidden=panes[k].getAttribute('data-origin')!==btn.getAttribute('data-origin');}` +
-    `activeTags=[];for(var m=0;m<pills.length;m++){pills[m].classList.remove('is-active');pills[m].setAttribute('aria-pressed','false');}` +
-    `apply();});})(tabs[i]);}` +
-    /* 2026-11-02：标签页之间的左右方向键导航（ARIA 标签页的标准做法）。
-       原来只能一个一个 Tab 过去，键盘用户翻栏目很慢。 */
-    `for(var i=0;i<tabs.length;i++){(function(btn){btn.addEventListener('keydown',function(ev){` +
-    `if(ev.key!=='ArrowRight'&&ev.key!=='ArrowLeft')return;ev.preventDefault();` +
-    `var dir=ev.key==='ArrowRight'?1:-1;var idx=0;` +
-    `for(var j=0;j<tabs.length;j++){if(tabs[j]===btn){idx=j;break;}}` +
-    `var next=tabs[(idx+dir+tabs.length)%tabs.length];if(next){next.click();next.focus();}` +
-    `});})(tabs[i]);}` +
     `for(var i=0;i<pills.length;i++){(function(btn){btn.addEventListener('click',function(){` +
     `var t=btn.getAttribute('data-tag');var idx=activeTags.indexOf(t);` +
     `if(idx>=0){activeTags.splice(idx,1);btn.classList.remove('is-active');btn.setAttribute('aria-pressed','false');}` +
@@ -690,11 +758,129 @@ function workGallery() {
     `if(tagBtn){var t=tagBtn.getAttribute('data-tag');` +
     `for(var i=0;i<pills.length;i++){if(pills[i].getAttribute('data-tag')===t){pills[i].click();break;}}return;}` +
     `});` +
-    `apply();` +   /* 首次也走一遍：让状态栏数字与当前栏目一自 */
+    `apply();` +   /* 首次也走一遍：让状态栏数字与实际件数一致 */
     `})();</script>`
   );
 
-  return oneLine(`<div class="work-gallery">${toolbar}${panes}</div>` + script);
+  const viewer = oneLine(
+    `<script>window.XP_WORK_VIEWER=${json(workViewerPayload())};</script>` + workViewerScript());
+  return oneLine(`<div class="work-gallery">${toolbar}<div class="work-grid">${sorted.map(workCardHtml).join('')}</div></div>` + script + viewer);
+}
+
+/* ---------------------------------------------------------------- 友链页（/links/） */
+/* 数据真源是 source/_data/friends.yml：friends 列表 + ads.right / ads.bottom 广告位。
+   设计约定：
+     · 图标本地缓存 —— 卡片优先用 source/images/friends/ 下由
+       tools/fetch/fetch-friend-icons.py 下载好的文件；没有缓存就渲染「首字母」方块，
+       页面运行时不请求任何第三方 favicon 域名。
+     · 先不分组 —— friends 列表按 yml 顺序整批出卡片；group 字段先留着不显示。
+     · 申请友链区块 —— 读 profile.yml 的网名/头像/简介和 _config.yml 的 url，
+       生成一段可直接复制的模板，避免在两个文件里重复写站点信息。
+*/
+const FRIEND_ICON_EXTS = ['.ico', '.png', '.svg', '.jpg', '.jpeg', '.webp', '.gif'];
+
+/* 与 tools/fetch/fetch-friend-icons.py 的 slugify() 同一算法：
+   取主机名小写，非 [a-z0-9] 折成 '-'，去首尾 '-'。 */
+function friendSlug(rawUrl) {
+  let host = '';
+  try { host = new URL(String(rawUrl || '')).hostname.toLowerCase(); } catch (e) { host = ''; }
+  const s = host.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return s || 'friend';
+}
+
+function friendList() {
+  const raw = dataFile('friends');
+  const list = raw && !Array.isArray(raw) && Array.isArray(raw.friends) ? raw.friends : [];
+  return list.filter((f) => f && f.name && f.url);
+}
+
+/* 返回可用的本地图标路径：yml 里显式写了站内路径就直接用（存在才用），
+   否则按 slug 在 source/images/friends/ 下找下载脚本缓存下来的文件。 */
+function friendIconSrc(friend) {
+  const raw = String(friend.icon || '').trim();
+  if (raw && raw.charAt(0) === '/' && !/^https?:/i.test(raw)) {
+    const f = path.join(hexo.base_dir, 'source', raw.replace(/^\//, ''));
+    return fs.existsSync(f) ? raw : '';
+  }
+  const stem = friendSlug(friend.url);
+  for (const ext of FRIEND_ICON_EXTS) {
+    const rel = '/images/friends/' + stem + ext;
+    const f = path.join(hexo.base_dir, 'source', 'images', 'friends', stem + ext);
+    if (fs.existsSync(f)) return rel;
+  }
+  return '';
+}
+
+function friendCardHtml(friend) {
+  const name = String(friend.name || '').trim();
+  const url = String(friend.url || '').trim();
+  const desc = String(friend.desc || '').trim();
+  const src = friendIconSrc(friend);
+  /* 首字母兜底：中文取第一个字，英文取首字母大写；不请求任何外部域名。 */
+  const initial = (name.charAt(0) || '?').toUpperCase();
+  const avatar = src
+    ? `<img class="friend-avatar-img" src="${esc(src)}" alt="" loading="lazy" decoding="async" width="40" height="40">`
+    : `<span class="friend-avatar-letter" aria-hidden="true">${esc(initial)}</span>`;
+  return oneLine(
+    `<a class="friend-card" href="${esc(url)}" target="_blank" rel="noopener noreferrer">` +
+    `<span class="friend-avatar">${avatar}</span>` +
+    `<span class="friend-meta"><strong class="friend-name">${esc(name)}</strong>` +
+    (desc ? `<span class="friend-desc">${esc(desc)}</span>` : '') +
+    `<span class="friend-domain">${esc(url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</span></span>` +
+    `</a>`
+  );
+}
+
+function friendGallery() {
+  const list = friendList();
+  if (!list.length) {
+    return '<p class="xp-empty"><strong>友链位还空着</strong>在 friends.yml 里填几条，就能在这里看到朋友们的站点。</p>';
+  }
+  return oneLine(`<div class="friend-grid">${list.map(friendCardHtml).join('')}</div>`);
+}
+
+/* 申请友链：用 profile.yml + 站点 url 拼一段可复制的模板。
+   站名取网名列表的第一个，头像取 profile.avatar，简介取 tagline，地址为站点 url。 */
+function friendApplyHtml() {
+  const p = dataFile('profile');
+  const prof = p && !Array.isArray(p) ? p : {};
+  const names = Array.isArray(prof.names) ? prof.names : (prof.name ? [prof.name] : []);
+  const siteName = String((names[0] || hexo.config.author || hexo.config.title || 'Jawoo'));
+  const siteUrl = String((hexo.config && hexo.config.url) || '').replace(/\/$/, '');
+  const avatar = String(prof.avatar || '').trim();
+  const desc = String(prof.tagline || prof.bio || '').trim();
+  const template = [
+    '- name: ' + siteName,
+    '  url: ' + siteUrl,
+    (avatar ? '  icon: ' + (/^https?:/i.test(avatar) ? avatar : siteUrl + avatar) : '  icon: # 你的站点图标地址'),
+    '  desc: ' + (desc || '一句话介绍你的站点')
+  ].join('\n');
+  return oneLine(
+    `<div class="friend-apply">` +
+    `<p>想交换友链？把下面这段填好发给我就行（图标可留空，会自动用首字母兜底）：</p>` +
+    `<pre class="friend-template"><code>${esc(template)}</code></pre>` +
+    `<p class="friend-apply-note">本站信息取自 profile.yml 与站点配置；联系方式见首页图标行。</p>` +
+    `</div>`
+  );
+}
+
+/* 搞笑广告位：读 friends.yml 的 ads.right / ads.bottom，两条广告条即纯装饰整活。
+   image 是可选本地图；文案与 href 都来自 yml，站主后期补素材不用改页面。 */
+function friendAdsHtml(which) {
+  const raw = dataFile('friends');
+  const ads = raw && !Array.isArray(raw) && raw.ads ? raw.ads : {};
+  const list = Array.isArray(ads[which]) ? ads[which] : [];
+  if (!list.length) return '';
+  return oneLine('<div class="friend-ads friend-ads-' + esc(which) + '">' + list.map((ad) => {
+    if (!ad || !ad.title) return '';
+    const badge = ad.badge ? `<span class="friend-ad-badge">${esc(ad.badge)}</span>` : '';
+    const image = ad.image ? `<img class="friend-ad-image" src="${esc(ad.image)}" alt="" loading="lazy">` : '';
+    const link = ad.href && ad.link_text
+      ? `<a class="xp-btn xp-btn-small friend-ad-link" href="${esc(ad.href)}">${esc(ad.link_text)}</a>` : '';
+    return `<div class="friend-ad">` + badge +
+      `<h4 class="friend-ad-title">${esc(ad.title)}</h4>` + image +
+      `<p class="friend-ad-text">${esc(ad.text || '')}</p>` + link + `</div>`;
+  }).join('') + '</div>');
 }
 
 /* ---------------------------------------------------------------- 搜索索引 */
@@ -1228,14 +1414,83 @@ routeJs(hexo, '/js/xp-win-actions.js', () => `
     return win.classList.contains('content-container') || !!win.closest('.xp-page-fullwidth');
   }
   /* 窗口状态 → 任务栏项：最小化/已关闭时摘掉 .active（读作「没激活」），
-     还原时加回。任务栏那一格的点击入口在 xp-taskbar.js 的 taskItemToggle()。 */
+     还原时加回。同时同步 aria-pressed / title（2026-12-17：可点击的最小化入口
+     要让读屏和悬停提示都知道当前状态）。任务栏那一格的点击入口在
+     xp-taskbar.js 的 taskItemToggle()。 */
   function syncPageWin(win) {
     if (!isPageWin(win)) return;
     var item = document.getElementById('xpTaskbarItem');
     if (!item) return;
     var gone = win.hasAttribute('data-xp-closed') || win.classList.contains('is-minimized');
     item.classList.toggle('active', !gone);
+    item.setAttribute('aria-pressed', String(!gone));
+    var name = item.getAttribute('data-xp-title') || titleOf(win);
+    item.setAttribute('title', name + (gone ? ' · 点击还原窗口' : ' · 点击最小化窗口'));
   }
+
+  /* 最小化 / 还原（2026-12-17）：
+     · 最小化：先挂 .xp-min-out（CSS 让非标题栏内容 150ms 淡出 + 轻微下沉），
+       150ms 动画 + 20ms 余量后挂 .is-minimized；同时记住此刻 scrollY。
+     · 还原：立刻摘 .is-minimized 并挂 .xp-min-in（150ms 淡入），170ms 后
+       摘 .xp-min-in，再 scrollTo 回最小化前的位置。
+     · reduced-motion：跳过动画，直接切状态。
+     · 同一窗口动画进行中再点（连点）直接忽略，避免类名打架。 */
+  var MIN_ANIM_MS = 170;
+  var minScroll = new WeakMap();
+  var minTimer = new WeakMap();
+  function reducedMotion() {
+    try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+  }
+  function minClear(win) {
+    var t = minTimer.get(win);
+    if (t) { clearTimeout(t); minTimer.delete(win); }
+    win.classList.remove('xp-min-out', 'xp-min-in');
+  }
+  function minDone(win, minimize) {
+    minClear(win);
+    win.classList.toggle('is-minimized', !!minimize);
+    syncPageWin(win);
+    if (!minimize) {
+      var y = minScroll.get(win);
+      minScroll.delete(win);
+      if (typeof y === 'number') {
+        var apply = function () {
+          try {
+            if (reducedMotion()) window.scrollTo(0, y);
+            else window.scrollTo({ top: y, behavior: 'smooth' });
+          } catch (e) { try { window.scrollTo(0, y); } catch (e2) {} }
+        };
+        window.requestAnimationFrame(function () { window.setTimeout(apply, 0); });
+      }
+    }
+  }
+  function minimizeWithAnim(win, wantMin) {
+    if (!win) return;
+    if (win.classList.contains('xp-min-out') || win.classList.contains('xp-min-in')) return;
+    var minimize = (wantMin === undefined) ? !win.classList.contains('is-minimized') : !!wantMin;
+    if (win.hasAttribute('data-xp-closed')) return;
+    if (minimize) {
+      if (!win.classList.contains('is-minimized')) {
+        try { minScroll.set(win, window.scrollY || window.pageYOffset || 0); } catch (e) {}
+      }
+    }
+    if (window.xpBeep) window.xpBeep(minimize ? 'close' : 'open');
+    if (reducedMotion()) { minDone(win, minimize); return; }
+    if (minimize) {
+      win.classList.add('xp-min-out');
+      /* 动画挂的是子元素（> *:not(.xp-window-title)），animationend 会冒泡但
+         e.target 是子元素 —— 直接按时长收尾更可靠（150ms 动画 + 20ms 余量）。 */
+      var t = window.setTimeout(function () { minDone(win, true); }, MIN_ANIM_MS);
+      minTimer.set(win, t);
+    } else {
+      win.classList.remove('is-minimized');
+      win.classList.add('xp-min-in');
+      syncPageWin(win);
+      var t2 = window.setTimeout(function () { minDone(win, false); }, MIN_ANIM_MS);
+      minTimer.set(win, t2);
+    }
+  }
+  window.xpMinimizeWindow = minimizeWithAnim;
 
   function closeWindow(win) {
     if (win.hasAttribute('data-xp-closed')) return;
@@ -1266,7 +1521,7 @@ routeJs(hexo, '/js/xp-win-actions.js', () => `
      外面套的是 .content-container，不是 .xp-window。
      以前点最小化/最大化/关闭三个按钮毫无反应（btn.closest('.xp-window') 找不到就 return）。
      现在找不到 .xp-window 时退回外壳，外壳复用同一套状态类，
-     配套样式在 source/css/xp-custom.css 的「页面外壳的窗口状态」一节。 */
+     配套样式在 source/_css/03-window.css 的「页面外壳的窗口状态」一节。 */
   function windowOf(btn) {
     var win = btn.closest('.xp-window');
     if (win) return win;
@@ -1286,10 +1541,9 @@ routeJs(hexo, '/js/xp-win-actions.js', () => `
     if (!win) return;
     var a = btn.getAttribute('data-action');
     if (a === 'min') {
-      win.classList.toggle('is-minimized');
-      syncPageWin(win);
-      /* 窗口开合音（2026-11-08）：合成音、零文件；静音/配置门禁在 xpBeep 内部。 */
-      if (window.xpBeep) window.xpBeep(win.classList.contains('is-minimized') ? 'close' : 'open');
+      /* 最小化/还原走统一动画实现（2026-12-17）：见上面 minimizeWithAnim()。
+         开合音也在里面（静音/配置门禁在 xpBeep 内部）。 */
+      minimizeWithAnim(win);
     }
     else if (a === 'max') win.classList.toggle('is-maximized');
     else if (a === 'close') closeWindow(win);
@@ -1591,13 +1845,20 @@ hexo.extend.filter.register('before_generate', async () => {
   }
 });
 
-/* 加密了就返回锁形图标，否则空字符一 —— 让模板里少写一层三全 */
+/* 加密了就返回锁形图标，否则空字符串 —— 让模板里少写一层判断 */
 const lockMarkIf = (post) => (isLocked(post) ? lockMark() : '');
 
 /* ---------------------------------------------------------------- 点赞（本地点赞） */
 /* 为什么是「本地点赞」而不是真的计数：
-   本站是 GitHub Pages 纯静态站，没有服务端也没有数据库 —— 点赞数这类    **需要存储的数据本站自己存不了 *。三种做法里选了这个，      · 本地点赞（现在这样）：计数只存在**访客自己的浏览器**（localStorage），
-       刷新/重开都还在，但不同设备互不相通，站点管理员也看不到总数。        好处是零成本、零依赖、不收集任何个人信息、不产生 UGC —— 没有合规负担。      · 第三方托管（Twikoo / Waline / Gitalk）：才能做到"所有人看到同一个数字 （        但要部署后端、要按 UGC 的要求做内容管理与备案（详见 README 第 12 节）。      · 纯展示假数字：不推荐，会骗到你自己。    ⚠ 以后要换成第三方托管，只需改这个函数 + xp-like-driver 里的两个钩子
+   本站是 GitHub Pages 纯静态站，没有服务端也没有数据库 —— 点赞数这类**需要存储的数据**本站自己存不了。
+   三种做法里选了这个：
+     · 本地点赞（现在这样）：计数只存在**访客自己的浏览器**（localStorage），
+       刷新/重开都还在，但不同设备互不相通，站点管理员也看不到总数。
+       好处是零成本、零依赖、不收集任何个人信息、不产生 UGC —— 没有合规负担。
+     · 第三方托管（Twikoo / Waline / Gitalk）：才能做到「所有人看到同一个数字」，
+       但要部署后端、要按 UGC 的要求做内容管理与备案（详见 README 第 5 节）。
+     · 纯展示假数字：不推荐，会骗到你自己。
+   ⚠ 以后要换成第三方托管，只需改这个函数 + xp-like-driver 里的两个钩子
      （见下面的 window.XPLikeBackend），页面结构不用动。
 */
 function likeBlock(post, opts) {
@@ -2008,9 +2269,16 @@ registerTag('xp_apps', (args) => {
   return appsCards(a[0]);
 });
 registerTag('xp_work_gallery', () => workGallery());
-/* {% xp_wip %} —— 作品页「创作中」窗口的内容（source/_data/works-wip.yml）。
+/* {% xp_desktop_apps %} —— 工具页：apps.yml 里的应用变成 XP 桌面图标 */
+registerTag('xp_desktop_apps', () => desktopAppsHtml());
+/* {% xp_wip %} —— 作品页「创作中」窗口的内容（source/_data/works.yml 的 wip）。
    空列表时输出原占位，所以模板里不需要写两套。 */
 registerTag('xp_wip', () => wipBlock());
+/* 友链页（/links/）：卡片墙 / 申请模板 / 搞笑广告位（right 竖排、bottom 横排）。
+   数据都在 source/_data/friends.yml，站主改 yml 即可，不用动页面或脚本。 */
+registerTag('xp_friend_gallery', () => friendGallery());
+registerTag('xp_friend_apply', () => friendApplyHtml());
+registerTag('xp_friend_ads', (args) => friendAdsHtml(String(args[0] || 'right')));
 
 /* 文章页标题栏右侧的装饰按钮（`_ ▣ ×`）——模板里用 xp_bullet() 取。    （这里原来还注册过一一 xp_todo_mini：待办窗口改用 index.ejs 直接谢 xp_widget_todo()
      之后它就没有调用方了，已删。） */

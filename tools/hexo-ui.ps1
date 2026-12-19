@@ -1,5 +1,5 @@
 ﻿# ============================================================
-#  我的小站 —— 操作界面（唯一需要关心的引擎）
+#  Jawoo —— 操作界面（唯一需要关心的引擎）
 #
 #  这个文件由仓库根目录的「1 开始使用.cmd」启动。
 #  平时不需要打开它，双击那个 .cmd 就能看到中文菜单。
@@ -24,9 +24,8 @@
 $ErrorActionPreference = 'Continue'
 
 $Root        = Split-Path -Parent $PSScriptRoot   # 仓库根目录 = D:\tools\hexo
-$HexoHubPort = 4000      # HexoHub 编辑器的预览服务器占用的端口
 $LocalPort   = 4010      # 本脚本启动的本地预览端口（= npm run server）
-$SiteUrl     = 'https://Jawooth.github.io/'
+$SiteUrl     = 'https://jawooth.de5.net/'
 
 # ------------------------------------------------------------
 #  小工具
@@ -109,31 +108,6 @@ function Stop-PortOwner {
   }
 }
 
-# 如果 HexoHub 的预览服务器（端口 4000）在跑，问一句要不要关掉它。
-# 为什么必须先关：hexo clean 会删掉 public\，而 HexoHub 一旦发现端口被占
-# 就会杀掉我们的 node 进程，构建半途而废 —— 表现出来就是
-# 「我明明发布了，网站却没变」。
-function Confirm-Port4000Clear {
-  $owner = Get-PortOwner -Port $HexoHubPort
-  if (-not $owner) { return $true }
-
-  Write-Line
-  Write-Warn ("端口 4000 被占用 —— HexoHub 编辑器的预览服务器正在运行。")
-  Write-Line  ("      占用者：" + (Get-ProcessLabel -ProcessId $owner))
-  Write-Line  "      它会让这次的生成半途而废，public\ 会是不完整的，"
-  Write-Line  "      看起来就像「发布了但网站没变」。"
-  Write-Line
-  $ans = Read-Host "  先关掉这个预览再继续吗？(y = 关掉并继续 / 直接回车 = 取消)"
-  if ($ans -notmatch '^[yY]') {
-    Write-Line
-    Write-Host "  已取消，什么都没有改动。" -ForegroundColor Yellow
-    return $false
-  }
-  Write-Line
-  Stop-PortOwner -Port $HexoHubPort
-  return $true
-}
-
 # 找一个能用的 Python 3。本机「python」是 Microsoft Store 的假入口，
 # 真正的解释器要用「py -3」，所以先试 py -3，再退回 python。
 $script:PyExe = $null
@@ -164,6 +138,9 @@ function Invoke-Python {
 }
 
 # 在一个新窗口里跑 npm run server（预览服务器必须一直开着）
+# 返回 $true 表示端口真的起来了，$false 表示等了 20 秒还没监听。
+# 以前是固定 Start-Sleep 6：冷启动有时 7~8 秒才好，会误报「启动失败」；
+# 机器快的时候又白等。改成轮询端口，起来就走。
 function Start-PreviewWindow {
   $node = (Get-Command node -ErrorAction SilentlyContinue).Source
   if ($node) {
@@ -178,17 +155,20 @@ function Start-PreviewWindow {
     # 兜底：让 cmd 来跑（.cmd 文件必须显式用 cmd.exe 启动）
     Start-Process -FilePath 'cmd.exe' -ArgumentList '/k', 'npm run server' -WorkingDirectory $Root
   }
-  Start-Sleep -Seconds 6
+
+  for ($i = 0; $i -lt 40; $i++) {
+    if (Get-PortOwner -Port $LocalPort) { return $true }
+    Start-Sleep -Milliseconds 500
+  }
+  return $false
 }
 
 # ------------------------------------------------------------
-#  [1] 写 / 改文章 —— 打开 HexoHub
+#  [1] 写 / 改文章 —— 打开 Obsidian（库 = source\_posts）
 # ------------------------------------------------------------
-function Get-HexoHubPath {
-  # 顺序：① 卸载注册表记录 ② 本仓库旁边的安装目录 ③ 常见安装位置
-  # 注意：注册表里必须按「显示名称包含 HexoHub」过滤。这台电脑的卸载记录里
-  # 还有别的软件（例如 DeepSeek Harness）同样带 DisplayIcon，不按名字过滤
-  # 就会抓错程序（实测抓到了 DeepSeek Harness.exe）。
+function Get-ObsidianPath {
+  # 顺序：① 卸载注册表记录 ② 常见安装位置
+  # 注册表里按「显示名称包含 Obsidian」过滤，避免抓错别的软件。
   foreach ($hive in @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
                       'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall')) {
     try {
@@ -197,7 +177,7 @@ function Get-HexoHubPath {
               Where-Object {
                 $_.PSObject.Properties.Name -contains 'DisplayIcon' -and
                 $_.DisplayIcon -and
-                (([string]$_.DisplayName) -like '*HexoHub*')
+                (([string]$_.DisplayName) -like '*Obsidian*')
               }
       foreach ($h in $hits) {
         $icon = ([string]$h.DisplayIcon).Trim()
@@ -211,11 +191,9 @@ function Get-HexoHubPath {
   }
 
   $candidates = @(
-    'D:\tools\HexoHub\hexohub.exe',
-    (Join-Path (Split-Path -Parent $Root) 'HexoHub\hexohub.exe'),
-    (Join-Path $env:LOCALAPPDATA 'Programs\HexoHub\hexohub.exe'),
-    (Join-Path $env:ProgramFiles 'HexoHub\hexohub.exe'),
-    (Join-Path ${env:ProgramFiles(x86)} 'HexoHub\hexohub.exe')
+    (Join-Path $env:LOCALAPPDATA 'Programs\Obsidian\Obsidian.exe'),
+    (Join-Path $env:ProgramFiles 'Obsidian\Obsidian.exe'),
+    (Join-Path ${env:ProgramFiles(x86)} 'Obsidian\Obsidian.exe')
   )
   foreach ($c in $candidates) {
     if ($c -and (Test-Path -LiteralPath $c)) { return $c }
@@ -224,34 +202,32 @@ function Get-HexoHubPath {
 }
 
 function Invoke-WritePost {
-  $hub = Get-HexoHubPath
-  if (-not $hub) {
+  $obsidian = Get-ObsidianPath
+  $vault = Join-Path $Root 'source\_posts'
+
+  if (-not $obsidian) {
     Write-Line
-    Write-Bad "没有在这台电脑上找到 HexoHub 编辑器。"
+    Write-Bad "没有在这台电脑上找到 Obsidian。"
     Write-Line
-    Write-Line "      找过这些地方："
-    Write-Line "        卸载记录（注册表）"
-    Write-Line "        D:\tools\HexoHub"
-    Write-Line ("        " + (Join-Path (Split-Path -Parent $Root) 'HexoHub'))
-    Write-Line ("        " + (Join-Path $env:LOCALAPPDATA 'Programs\HexoHub'))
-    Write-Line ("        " + (Join-Path $env:ProgramFiles 'HexoHub'))
+    Write-Line "      请到 https://obsidian.md/download 下载安装（免费），"
+    Write-Line "      装好后再双击一次这个菜单的 [1]。"
     Write-Line
-    Write-Line "      请到下面这个网址下载安装（免费、开源）："
-    Write-Host  "        https://github.com/forever218/HexoHub" -ForegroundColor Cyan
+    Write-Line "      也可以直接用资源管理器打开文章目录自己写："
+    Write-Host ("        " + $vault) -ForegroundColor Cyan
     Write-Line
-    Write-Line "      装好以后再双击一次「1 开始使用.cmd」的 [1] 就行。"
     return
   }
 
   Write-Line
-  Write-Line ("  正在打开：" + $hub)
-  Start-Process -FilePath $hub
+  Write-Line ("  正在打开 Obsidian：" + $obsidian)
+  # obsidian://open?path=... 用绝对路径直接打开该目录作为库
+  $uri = 'obsidian://open?path=' + [uri]::EscapeDataString($vault)
+  Start-Process -FilePath $obsidian -ArgumentList $uri
   Write-Line
-  Write-OK   "HexoHub 已经启动。"
-  Write-Line "      如果它问你要「博客文件夹」，请选："
-  Write-Host ("        " + $Root) -ForegroundColor Cyan
-  Write-Line
-  Write-Line "      在它里面写完文章、拖进图片，记得按 Ctrl+S 保存。"
+  Write-OK  "Obsidian 已启动。"
+  Write-Line "      它应把「" + $vault + "」当作库打开；"
+  Write-Line "      每次保存的 .md 就是一篇 Hexo 文章。"
+  Write-Line "      注意：Obsidian 的 [[双链]] 本站不解析，链接要用 Markdown 格式。"
   Write-Line "      保存完回到这里，选 [2] 看效果。"
 }
 
@@ -266,18 +242,13 @@ function Open-PreviewBrowser {
 # ------------------------------------------------------------
 #  预览的公共逻辑（[2] 看效果 与 [6] 菜单里的「开预览」共用）
 # ------------------------------------------------------------
-# 为什么要抽出来：这两处原本各写了一份「4000 优先、否则 4010、都没有就起一个」
-# 的近 30 行重复代码。本项目吃过「改一处忘一处」的亏（见 README 第 13 节 6.1b
-# 附近），所以只留这一份。
+# 为什么要抽出来：这两处原本各写了一份「查端口、没有就起一个」的近 30 行重复代码。
+# 本项目吃过「改一处忘一处」的亏，所以只留这一份。
 #
-# 返回值：'hub' 表示用的是 HexoHub 的 4000；'local' 表示用的是 4010；
-#         'failed' 表示 4010 起不来。调用方据此决定要不要补一句「没有热重载」。
+# 返回值：'local' 表示用的是 4010；'missing' 表示 4010 没起；
+#         'failed' 表示尝试启动失败。调用方据此决定提示语。
 function Resolve-PreviewTarget {
   param([switch]$StartIfMissing)
-
-  # 4000 是 HexoHub 的预览端口。HexoHub 的「服务器预览」模式要嵌 iframe
-  # 指过来，所以优先复用它；它没跑就用我们自己的 4010。
-  if (Get-PortOwner -Port $HexoHubPort) { return 'hub' }
 
   if (-not (Get-PortOwner -Port $LocalPort)) {
     if (-not $StartIfMissing) { return 'missing' }
@@ -287,9 +258,9 @@ function Resolve-PreviewTarget {
     Write-Warn "新开的那个窗口（写着 Hexo server is running）要一直开着，"
     Write-Line "      关掉它预览就停了。这个菜单窗口可以留着。"
     Write-Line
-    Start-PreviewWindow
+    $ok = Start-PreviewWindow
 
-    if (-not (Get-PortOwner -Port $LocalPort)) {
+    if (-not $ok -or -not (Get-PortOwner -Port $LocalPort)) {
       Write-Bad ("启动失败：端口 " + $LocalPort + " 上没有监听到服务。")
       Write-Line "      请把新窗口里红色/报错的文字发给帮你维护网站的人。"
       return 'failed'
@@ -298,26 +269,10 @@ function Resolve-PreviewTarget {
   return 'local'
 }
 
-# 预览用的地址与「怎么在 HexoHub 里用它」的说明，两种入口共用。
-function Show-PreviewHint {
-  param([string]$Target)
-
-  if ($Target -eq 'hub') {
-    Write-Line "      在 HexoHub 里看文章效果，记得：设置 -> 预览模式 ->「服务器预览」，"
-    Write-Line "      「iframe地址获取方式」选「根地址」。"
-    Write-Line "      （不要选「Hexo标准地址」：它会拼出 /年/月/日/标题/ 这种地址，"
-    Write-Line "        而本站的 permalink 是 :title/ 不含日期，一定会报 Cannot GET。）"
-  }
-}
-
 function Open-ResolvedPreview {
   param([string]$Target)
 
-  if ($Target -eq 'hub') {
-    $url = "http://localhost:" + $HexoHubPort + "/"
-  } else {
-    $url = "http://127.0.0.1:" + $LocalPort + "/"
-  }
+  $url = "http://127.0.0.1:" + $LocalPort + "/"
   Write-Host ("  正在打开浏览器：" + $url) -ForegroundColor Cyan
   Open-PreviewBrowser -Url $url
   return $url
@@ -328,10 +283,6 @@ function Open-ResolvedPreview {
 # ------------------------------------------------------------
 function Invoke-Look {
   Write-Head "看效果：重新生成，然后打开本地预览"
-
-  # 构建时 4000 必须让开（HexoHub 的预览会锁住 public\），所以这里单独检查，
-  # 不能直接复用 Resolve-PreviewTarget。
-  if (-not (Confirm-Port4000Clear)) { return }
 
   Write-Line "  生成网站（hexo clean + hexo generate）..."
   Write-Line
@@ -352,7 +303,6 @@ function Invoke-Look {
   $target = Resolve-PreviewTarget -StartIfMissing
   if ($target -eq 'failed') { return }
 
-  Show-PreviewHint -Target $target
   Open-ResolvedPreview -Target $target | Out-Null
 }
 
@@ -373,10 +323,7 @@ function Invoke-OpenPreview {
   $target = Resolve-PreviewTarget -StartIfMissing
   if ($target -eq 'failed') { return }
 
-  if ($target -eq 'hub') {
-    Write-OK ("检测到 HexoHub 的预览服务器已经在端口 " + $HexoHubPort + " 上运行。")
-    Write-Line
-  } elseif (Get-PortOwner -Port $LocalPort) {
+  if (Get-PortOwner -Port $LocalPort) {
     Write-OK ("本地预览（端口 " + $LocalPort + "）已经在跑了。")
   } else {
     Write-OK "预览服务器已启动。"
@@ -388,7 +335,6 @@ function Invoke-OpenPreview {
   Write-Line "    它的价值是省掉反复关停预览，不是省掉重新生成。"
   Write-Line
 
-  Show-PreviewHint -Target $target
   $url = Open-ResolvedPreview -Target $target
   Write-Line
   Write-Line ("  建议把 " + $url + " 加进浏览器收藏夹，")
@@ -399,67 +345,75 @@ function Invoke-OpenPreview {
 #  [3] 发布上线
 # ------------------------------------------------------------
 function Invoke-DeploySteps {
-  param([bool]$SkipBuild)
+  param([bool]$CommitFirst)
 
-  if (-not $SkipBuild) {
-    Write-Line "  第 1/3 步：清理旧的生成结果（hexo clean）..."
-    Write-Line
-    & npx hexo clean
-    if ($LASTEXITCODE -ne 0) {
-      Write-Line
-      Write-Bad "这一步失败了，已经停下，线上没有任何改动。"
-      return $false
-    }
+  # 发布走 CI：提交 + 推送 master，GitHub Actions 自动构建、自检、部署 gh-pages。
+  # 不再用 hexo deploy 直推 gh-pages —— 该分支受保护，会被仓库规则拒绝
+  # （报错 push declined due to repository rule violations，2026-12 实测）。
 
-    Write-Line
-    Write-Line "  第 2/3 步：重新生成网站（hexo generate）..."
-    Write-Line
-    & npx hexo generate
-    if ($LASTEXITCODE -ne 0) {
+  $branch = (& git branch --show-current).Trim()
+  if ($branch -ne 'master') {
+    Write-Bad "当前不在 master 分支（在 $branch），CI 只监听 master。"
+    Write-Line "      请先切回 master 再发布。"
+    return $false
+  }
+
+  if ($CommitFirst) {
+    $st = (& git status --porcelain)
+    if ($st) {
       Write-Line
-      Write-Bad "生成失败，已经停下，线上没有任何改动。"
-      Write-Line "      建议先跑菜单里的 [6] 全面自检，看看是不是有文章写坏了。"
-      return $false
+      Write-Line "  第 1/3 步：暂存所有改动..."
+      & git add -A
+      if ($LASTEXITCODE -ne 0) { Write-Bad "暂存失败。"; return $false }
+
+      Write-Line
+      Write-Line "  第 2/3 步：提交..."
+      $msg = "site: 更新站点内容 $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
+      & git commit -m $msg
+      if ($LASTEXITCODE -ne 0) { Write-Bad "提交失败。"; return $false }
+    } else {
+      Write-Line
+      Write-Line "  第 1/3 步：暂存 —— 没有新改动，跳过"
+      Write-Line "  第 2/3 步：提交 —— 没有新改动，跳过"
     }
-  } else {
-    Write-Line "  第 1/3 步：清理 —— 已跳过（只重传）"
-    Write-Line "  第 2/3 步：生成 —— 已跳过（只重传，直接传 public\ 里现成的东西）"
+  }
+
+  # 检查是否有尚未推送的提交（git status -sb 首行形如 ## master...origin/master [ahead 2]）
+  $sb = (& git status -sb | Select-Object -First 1)
+  if ($sb -notmatch 'ahead') {
+    Write-Warn "本地没有需要推送的提交，也没有新改动。"
+    Write-Line "      如果只是想重新触发 CI，去 GitHub Actions 页面点 Run workflow。"
+    return $true
   }
 
   Write-Line
-  Write-Line "  第 3/3 步：上传到线上（hexo deploy）..."
-  Write-Line
-  & npx hexo deploy
+  Write-Line "  第 3/3 步：推送 master，触发 CI 部署..."
+  & git push origin master
   if ($LASTEXITCODE -ne 0) {
-    Write-Line
-    Write-Bad "上传失败。"
-    Write-Line "      最常见的原因是本机代理（Clash Verge）掉线了，"
-    Write-Line "      报错里会出现 TLS connect error 或 unable to access。"
-    Write-Line
-    Write-Line "      你的内容一点都没丢：网站已经生成好了，重新选 [3] 发布上线、"
-    Write-Line "      再选 [1] 只重传，几秒钟就能补传上去。"
+    Write-Bad "推送失败。"
+    Write-Line "      常见原因是本机代理（Clash Verge）掉线或 TLS 报错。"
+    Write-Line "      改动已提交在本地，网络恢复后再选 [3] 发布上线、"
+    Write-Line "      [1] 只推送即可，不会重复提交。"
     return $false
   }
   return $true
 }
 
 function Invoke-Publish {
-  Write-Head "发布上线：生成并上传，别人就能看到了"
+  Write-Head "发布上线：提交并推送，CI 自动构建部署"
 
-  if (-not (Confirm-Port4000Clear)) { return }
-
-  Write-Line "  你想怎么发布？"
+  Write-Line "  发布走 GitHub Actions：推送 master 后自动构建、自检、部署。"
+  Write-Line "  不再直推 gh-pages（该分支受保护，会被仓库规则拒绝）。"
   Write-Line
-  Write-Line "    [1] 只重传        最快。上次卡在上传那一步（代理/TLS 报错），"
-  Write-Line "                      而且之后没改过任何内容时，选这个。"
-  Write-Line "    [2] 重建并上传    平时正常发布，选这个。"
+  Write-Line "    [1] 只推送        改动已提交、上次卡在推送那一步时选这个。"
+  Write-Line "    [2] 提交并推送    平时正常发布，选这个（暂存+提交+推送）。"
   Write-Line "    [3] 算了，退出"
   Write-Line
   $choice = Read-Host "  输入 1、2 或 3，然后按回车"
 
   switch ($choice) {
-    '1' { $skip = $true }
-    '2' { $skip = $false }
+    '1' { $commitFirst = $false }
+    '2' { $commitFirst = $true }
     '3' { Write-Line; Write-Host "  已取消，什么都没有改动。" -ForegroundColor Yellow; return }
     default {
       Write-Line
@@ -469,22 +423,23 @@ function Invoke-Publish {
   }
 
   Write-Line
-  if ($skip) {
-    Write-Line "  == 只重传：把 public\ 里现成的网站推上去 =="
+  if ($commitFirst) {
+    Write-Line "  == 提交并推送：暂存 → 提交 → 推送 master =="
   } else {
-    Write-Line "  == 重建并上传：清理 → 生成 → 上传 =="
+    Write-Line "  == 只推送：把已有的提交推到 master =="
   }
 
-  $ok = Invoke-DeploySteps -SkipBuild $skip
+  $ok = Invoke-DeploySteps -CommitFirst $commitFirst
   Write-Line
   Write-Host ('-' * 60) -ForegroundColor DarkCyan
   if ($ok) {
-    Write-Host "  ✓ 完成" -ForegroundColor Green
+    Write-Host "  ✓ 已推送" -ForegroundColor Green
     Write-Line
-    Write-Line ("  现在打开 " + $SiteUrl)
+    Write-Line "  CI 正在构建部署，去 GitHub 仓库的 Actions 页看进度。"
+    Write-Line "  部署完成后打开 " + $SiteUrl
     Write-Line "  然后按 Ctrl+F5（强制刷新，不然浏览器会给你看旧页面）。"
     Write-Line
-    Write-Warn "GitHub Pages 需要 30～120 秒才更新完，马上看不到是正常的，等两分钟再刷。"
+    Write-Warn "CI 构建约 1～2 分钟，GitHub Pages 再需 30～120 秒同步，等两分钟再刷。"
   } else {
     Write-Line "  发布没有完成，请看上面的提示。"
   }
@@ -502,22 +457,31 @@ function Invoke-Backup {
   New-Item -ItemType Directory -Force -Path $dest | Out-Null
 
   $items = @(
-    @{ rel = 'source\_posts'; name = '_posts' },
-    @{ rel = 'source\images'; name = 'images' },
-    @{ rel = 'source\_data';  name = '_data'  }
+    @{ rel = 'source\_posts';            name = '_posts'      },
+    @{ rel = 'source\images';            name = 'images'      },
+    @{ rel = 'source\_data';             name = '_data'       },
+    @{ rel = 'source\_css';              name = '_css'        },
+    @{ rel = '_config.yml';              name = '_config.yml' },
+    @{ rel = '_config.minimalism.yml';   name = '_config.minimalism.yml' }
   )
 
   $missing = 0
   foreach ($it in $items) {
     $src = Join-Path $Root $it.rel
-    if (Test-Path -LiteralPath $src) {
+    if (-not (Test-Path -LiteralPath $src)) {
+      Write-Warn ($it.name.PadRight(9) + " 没找到，跳过了 —— 备份路径可能不对。")
+      $missing++
+      continue
+    }
+    if (Test-Path -LiteralPath $src -PathType Container) {
       $target = Join-Path $dest $it.name
       Copy-Item -LiteralPath $src -Destination $target -Recurse -Force
       $n = (Get-ChildItem -LiteralPath $target -Recurse -File | Measure-Object).Count
-      Write-Line ("    " + $it.name.PadRight(9) + " 已经备份 " + $n + " 个文件")
+      Write-Line ("    " + $it.name.PadRight(20) + " 已经备份 " + $n + " 个文件")
     } else {
-      Write-Warn ($it.name.PadRight(9) + " 没找到这个文件夹，跳过了 —— 备份路径可能不对。")
-      $missing++
+      # 单文件（两份站点配置）：直接复制到备份目录根部
+      Copy-Item -LiteralPath $src -Destination (Join-Path $dest $it.name) -Force
+      Write-Line ("    " + $it.name.PadRight(20) + " 已经备份 1 个文件")
     }
   }
 
@@ -525,6 +489,16 @@ function Invoke-Backup {
   Write-Line "  备份放在："
   Write-Host ("    " + $dest) -ForegroundColor Cyan
   Write-Line "  backup\ 这个文件夹不会被上传到网上，也不会进 git，放心用。"
+
+  # 只留最新一份：定时命名的备份夹（yyyy-MM-dd_HHmm）超过一份就删旧的。
+  # backup\images-original\（图片脚本备份原图的地方）名字不符合这个格式，不会被误删。
+  $old = @(Get-ChildItem -LiteralPath (Join-Path $Root 'backup') -Directory -ErrorAction SilentlyContinue |
+           Where-Object { $_.Name -match '^\d{4}-\d{2}-\d{2}_\d{4}$' -and $_.FullName -ne $dest })
+  if ($old.Count -gt 0) {
+    foreach ($d in $old) { Remove-Item -LiteralPath $d.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+    Write-Line ("  已清掉 " + $old.Count + " 份更早的备份（只保留最新一份，省磁盘）。")
+  }
+
   if ($missing -gt 0) {
     Write-Line
     Write-Warn ("有 " + $missing + " 个来源文件夹没找到，请把上面这句话发给帮你维护网站的人。")
@@ -551,6 +525,17 @@ function Invoke-Undo {
 
   $status | ForEach-Object { Write-Host ("    " + $_) -ForegroundColor Yellow }
   Write-Line
+
+  # git checkout 只能把「已被 git 记录的文件」退回原样，新建出来、还没提交的文件
+  # 它不动 —— 这些会留在原地。必须说清楚，否则用户以为已经全部复原。
+  $untracked = @($status | Where-Object { $_ -match '^\?\?' })
+  if ($untracked.Count -gt 0) {
+    Write-Warn ("上面有 " + $untracked.Count + " 项是新建的文件（前面标着 ??），")
+    Write-Line "      撤回【不会】删掉它们，会继续留在文件夹里。"
+    Write-Line "      如果这些是不要的（比如试出来的图、草稿），请到 windows 资源管理器里手动删掉。"
+    Write-Line
+  }
+
   Write-Warn "再往下走，上面这些改动会被【全部丢掉】，而且是没法撤销的。"
   Write-Line  "      上次保存的那份（可靠版本）会回来。"
   Write-Line  "      只是看看不想丢的话，现在就按回车。"
@@ -652,13 +637,13 @@ function Invoke-SelfCheck {
 function Show-Menu {
   Write-Line
   Write-Rule
-  Write-Host  "  我的小站 —— 只双击这一个文件" -ForegroundColor Cyan
+  Write-Host  "  Jawoo —— 只双击这一个文件" -ForegroundColor Cyan
   Write-Rule
   Write-Line
   Write-Host  "  ── 日常 ──────────────────────────────────" -ForegroundColor DarkGray
-  Write-Host  "  [1] " -ForegroundColor Yellow -NoNewline; Write-Host "写 / 改文章     打开 HexoHub 编辑器（写文章、拖图片）"
+  Write-Host  "  [1] " -ForegroundColor Yellow -NoNewline; Write-Host "写 / 改文章     打开 Obsidian 编辑 source\_posts"
   Write-Host  "  [2] " -ForegroundColor Yellow -NoNewline; Write-Host "看效果          重新生成，然后用浏览器打开本地预览"
-  Write-Host  "  [3] " -ForegroundColor Yellow -NoNewline; Write-Host "发布上线        生成并上传到线上（别人就能看到了）"
+  Write-Host  "  [3] " -ForegroundColor Yellow -NoNewline; Write-Host "发布上线        提交并推送 master，CI 自动构建部署上线"
   Write-Line
   Write-Host  "  ── 改错了 / 不放心 ───────────────────────" -ForegroundColor DarkGray
   Write-Host  "  [4] " -ForegroundColor Yellow -NoNewline; Write-Host "先备份          动手删东西/换图片之前，先留个底"
@@ -666,7 +651,7 @@ function Show-Menu {
   Write-Host  "  [6] " -ForegroundColor Yellow -NoNewline; Write-Host "全面自检        检查断链、没渲染的标签、图片大小"
   Write-Line
   Write-Host  "  ── 更多功能 ──────────────────────────────" -ForegroundColor DarkGray
-  Write-Host  "  [7] " -ForegroundColor Yellow -NoNewline; Write-Host "其他功能        开预览（不重新生成）、更新歌单"
+  Write-Host  "  [7] " -ForegroundColor Yellow -NoNewline; Write-Host "其他功能        开预览、更新歌单"
   Write-Line
   Write-Host  "  [0] " -ForegroundColor Yellow -NoNewline; Write-Host "退出"
   Write-Line

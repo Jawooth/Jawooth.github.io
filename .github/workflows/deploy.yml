@@ -1,15 +1,14 @@
 name: 构建并部署到 GitHub Pages
 
 # 为什么要有这个工作流（2026-10-12 审查新增）：
-#   本机 hexo-deployer-git 部署依赖本机网络与 git 凭据，站主在 README 0.1 节
-#   记过 Clash 代理对 registry.npmjs.org / GitHub 的 TLS 失败坑。改成 CI 部署后，
-#   push 即构建发布，本机只保留菜单 [3] 作为手动通道。
+#   本机 hexo-deployer-git 部署依赖本机网络与 git 凭据，站主记过 Clash 代理对
+#   registry.npmjs.org / GitHub 的 TLS 失败坑（旧版 README 0.1 节，现行记录见 docs/lessons.md）。
+#   改成 CI 部署后，push 即构建发布，本机只保留菜单 [3] 作为手动通道。
 #
-# ⚠ 首次启用前必须先提交构建资源：
-#   目前 source/fonts/（两个 woff2 + OFL.txt）、source/images/decor/、
-#   以及未提交的新文章都还没 git add。本地部署不需要它们入库（public/ 是本地
-#   构建的），但 CI 是从仓库 checkout 的——缺一个字体会让全站掉系统字体。
-#   先执行：git add source/fonts source/images/decor 并提交，再推上去。
+# ⚠ CI 从仓库 checkout，不读本机 public/：
+#   source/fonts/（两个 woff2 + OFL.txt）与 source/images/decor/ 必须入库，
+#   缺一个字体会让全站掉系统字体。这两组文件 2026-12 已在库（git ls-files 可见），
+#   以后新增字体或装饰图时记得一并提交。
 
 on:
   push:

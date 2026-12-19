@@ -1,0 +1,197 @@
+/* ============ 1) 设计令牌 ============ */
+:root {
+  /* 全站正文字体：像素字体优先。它没收录的少数符号与 emoji 会自动落到后面的
+     系统字体，所以不会出现豆腐块。
+     想换回原来的系统字体：把这行改成 "Tahoma", "Microsoft YaHei", "PingFang SC", sans-serif; */
+  --font-ui: 'Fusion Pixel 12px', "Microsoft YaHei", "PingFang SC", sans-serif;
+
+  /* 强调文字（只有 24px 的用户名标题 / 侧栏作者名用）：命中上面第二个
+     @font-face（weight 700 的真·粗体像素字体）。
+     以前这里是用 text-shadow 往右再画一遍来"假加粗"（--bold-24），
+     现在有真粗体了就别再叠 —— 两者同时用会让笔画发毛。 */
+  --font-display: 'Fusion Bold Pixel 12px', "Microsoft YaHei", "PingFang SC", sans-serif;
+
+  /* 长文阅读字体：系统界面字体栈，不加载任何新字体文件。
+      2026-12-17「字体分工」改造：像素字体（--font-ui / --font-display）继续负责窗口
+      标题、按钮、标签、任务栏等**界面零件**；成段阅读的文字（文章正文、作品说明、
+      归档列表、便签句子、关于本站段落）改用这套清晰的系统字体 —— 12px 点阵放大到
+      16px 后笔画粗细不匀，长段落读起来发糊，系统字体在正文尺寸下更稳。
+      这里不含 system-ui / Inter / Roboto / Arial（体检 10.3 的反规则清单），
+      Tahoma 是 XP 时代的系统无衬线字体，中文依次落到微软雅黑 / 苹方。 */
+  --font-text: Tahoma, "Microsoft YaHei", "PingFang SC", sans-serif;
+
+  /* ---------------- 字号：五层（表在 README 13.3.3） ----------------
+     界面与正文今天都是 16px，但**刻意分成两个 token**：界面字号是 XP 材质的一部分，
+     调阅读字号时不该带着按钮、任务栏、窗口标题一起长 —— 21px 的窗口按钮和 28px 的
+     标题栏会被直接撑破。要整站缩放，两个一起改，并且必须重跑 audit-layout。
+     屏内那五个（--lcd-*）是**第二套尺度**，只用于复古播放器的 LCD 屏（200–340px 宽），
+     每个都跟一条写死的行高成对（24/20/18/17/15px），单独调字号会让五格歌词窗重排。 */
+  --fs-ui: 16px;        /* 界面：按钮、标题栏、任务栏、芯片、播放器 chrome —— 44 处 */
+  --fs-text: 16px;      /* 阅读文字：正文、摘要、日期、列表项、页脚 —— 67 处 */
+  --fs-note: 14px;      /* 注脚：屏外补充说明（致谢栏、相关文章日期、简介、404 提示） —— 9 处。
+                           比正文小 2px 是**看得见的差**；13 太小、15 与 16 只差 1px 等于没差。
+                           ⚠ 屏内不要用它，那是 --lcd-* 那套 */
+  --fs-h1: 32px;        /* 文章标题四级。12px 是像素字体设计尺寸，只有 24 是整数倍 */
+  --fs-h2: 24px;
+  --fs-h3: 20px;
+  --fs-h4: 18px;
+  --lcd-xs: 11px;       /* 屏内：译文 / 浮动形态署名 */
+  --lcd-sm: 12px;       /* 屏内：非当前歌词、曲序、提示条 */
+  --lcd-md: 13px;       /* 屏内：署名变体、进度时间 */
+  --lcd-lg: 14px;       /* 屏内：歌名、品牌条、手机端当前行 */
+  --lcd-xl: 15px;       /* 屏内：桌面当前歌词行 */
+
+  /* XP 主色板 */
+  --xp-blue-light: #3590f3;
+  --xp-blue-dark: #003399;
+  --xp-blue-border: #0054e3;
+  --xp-hover: #316ac5;
+  --xp-status-done: #3f8f3f;
+  /* 浅色下的「进行中」橙：必须压到这个深度才能在近白底上达到 4.5:1
+     （原 #c07818 只有 3.5:1，角标文字读起来发虚）。深色模式另有更亮的一份。 */
+  --xp-status-doing: #9a5c10;
+  --xp-status-todo: #6b6b6b;
+  /* 「小站数据」从 3 行增到 4 行（绘画/文章/杂谈/待办），三种状态色不够用，
+     补一个 XP 蓝给「文章」行 —— 四种圆点各不相同，扫一眼就能分辨。 */
+  --xp-status-info: #0054e3;
+
+  /* 语义层（浅色） */
+  --surface: #ffffff;             /* 窗口/卡片底 */
+  --surface-2: #f7f6f0;           /* 次级面：按钮、芯片底 */
+  --surface-3: #ece9d8;           /* 三级面：轨道、空状态 */
+  --text: #000000;
+  --text-muted: #616161;          /* 对白底 6.2:1；对窗口面 #ece9d8 5.1:1（原来 #6b6b6b 只有 4.37:1，文章日期、计数、「开发中」徽标都卡在 4.5 以下） */
+  --text-heading: #003399;
+  --text-sub: #4a4a4a;
+  /* 正文色（2026-11-03 从主题 post.styl / night-node.styl 收归）：
+     探针实测明暗两套是**两条不同的色带**，别合并成一个 token：
+       · 段落 p      浅 #4e616c / 深 #c9d1d9
+       · 列表 ul,ol  浅 #4e616c / 深 #c0c0c0
+     合并会改掉深色下列表的对比度（深色列表原本比段落浅一档）。 */
+  --text-body: #4e616c;
+  --text-list: #4e616c;
+  --border: #d0cfbf;
+  --border-strong: #a8a79a;
+  --link: #0000ee;
+  --face: linear-gradient(to bottom, #f5f4ed 0%, #e5e4db 50%, #d8d7c9 100%);
+  --face-hover: linear-gradient(to bottom, #fffbf0 0%, #ffe8b8 50%, #ffd766 100%);
+  --face-active: linear-gradient(to bottom, #d8d7c9 0%, #e5e4db 50%, #f5f4ed 100%);
+  --btn-border: #003c74;
+  --btn-shadow-light: #ffffff;
+  --btn-shadow-dark: #aca899;
+  /* 标题栏渐变：最上面那一档原来是 #0997ff，白字压在它上面只有 3.05:1，
+     读不清（2026-11-02 对比度修复）。改成 #1179c8（4.57:1），
+     视觉上仍是 XP 那种亮蓝，只是压深了一点。 */
+  --title-grad: linear-gradient(180deg, #1179c8 0%, #0053ee 8%, #0050ee 40%, #0066ff 88%, #0066ff 93%, #005bff 95%, #003dd7 96%, #003dd7 100%);
+  --taskbar-grad: linear-gradient(to bottom, #245edb 0%, #3a7bd5 10%, #245edb 50%, #1a4ab8 100%);
+  --tray-grad: linear-gradient(to bottom, #1a4ab8 0%, #245edb 50%, #3a7bd5 100%);
+  --win-shadow: 3px 3px 0 rgba(0, 0, 0, 0.18), 6px 6px 16px rgba(0, 0, 0, 0.15);
+  --win-shadow-hover: 4px 4px 0 rgba(0, 0, 0, 0.22), 8px 10px 22px rgba(0, 0, 0, 0.18);
+  /* XP.css 原版窗口框（botoxparty.github.io/XP.css 的 .window）：
+     米色窗脸 + 6 层 inset 蓝边。暗色模式在 html.dark 里换深色版。 */
+  --win-face: #ece9d8;
+  --win-drop: 2px 2px 0 rgba(0, 0, 0, 0.15);
+  --win-frame: inset -1px -1px #00138c, inset 1px 1px #0831d9, inset -2px -2px #001ea0, inset 2px 2px #166aee, inset -3px -3px #003bda, inset 3px 3px #0855dd;
+
+  /* 桌面背景。
+     ⚠ 兜底色**不能省**（2026-10-15 修）：壁纸 70-80KB，弱网/首访/强刷时
+     图片没回来之前 body 是全透明的，整页泛白 —— 站主遇到的"偶发背景缺失"
+     就是这段窗口期。颜色取壁纸的平均色（#bde5f7 浅青），
+     图片加载完成后立即被 cover 的壁纸盖住，肉眼无切换感。
+     深色那份（html.dark 里）一直有兜底（#1a1a2e），所以深色没这个问题。 */
+  --desktop-bg: url('/images/xp-desktop-bg.webp') center/cover no-repeat fixed #bde5f7;
+  /* 两侧装饰图 2026-10-13 起改为数据驱动：图和位置都在 source/_data/decor.yml 里配，
+     这里不再写死图片路径（规则见下面第 2 节的 .xp-decor） */
+  --taskbar-height: 36px;
+
+  /* ---- 首页句子便利贴（复古便利贴：暖黄纸面 + 直角 + 右下角卷边）---------
+     想换成别的颜色/大小，改下面这几个数就够了（浅色和深色各一份，
+     深色那份在本节末尾的 html.dark 里）。
+     · paper：纸面颜色（上下两个色做出纸的层次）
+     · crease：卷角投在纸面上的那道细阴影
+     · ink / ink-soft：字色（正文 / 出处）
+     · shadow：把纸「抬起来」的投影 —— 便利贴没有描边，全靠它和纸色跟桌面区分
+     · min-h / max-h：高度随文字长短变化，但不会比 min-h 更矮，也不会比
+       max-h 更高。max-h 必须小于右边「用户账户」窗口的高度，否则长句子会把
+       便利贴撑得比它还高（实测用户账户窗口高约 205px，所以这里取 190px）。
+       以后若改了头像尺寸或介绍文字行数，觉得高度不合适就调这两个数。 */
+  --bubble-paper: linear-gradient(180deg, #fff8b5 0%, #f6e78a 100%);
+  --bubble-crease: rgba(70, 52, 0, 0.18);
+  --bubble-ink: #1a1508;
+  /* 出处行的颜色（比正文淡一档）。
+     ⚠ 2026-11-01 对比度实测：纸面是黄渐变（顶 #fff8b5 / 底 #f6e78a），
+     原来的 #85743f 对纸底只有 3.66:1、对纸顶 4.24:1，15px 的小字卡在 4.5 以下。
+     改成 #756534 后：纸底 4.56:1、纸顶 5.28:1，两头都过 4.5。 */
+  --bubble-ink-soft: #756534;
+  --bubble-shadow: 0 7px 16px rgba(70, 52, 0, 0.22), 0 1px 3px rgba(70, 52, 0, 0.16);
+  --bubble-min-h: 104px;
+  --bubble-max-h: 190px;
+  /* 首页便签格的最大高度：与「用户账户」卡同源（96px 行高 × 2 + 18px 行距 = 210px）。
+     两格在 source/index.md 里都是 grid-row: span 2，占同一批网格行，所以这个数
+     就是账户卡最矮时的高度 —— 站主要求「便签高度不要超过账户卡」。
+     改 .xp-bento 的行高/行距时这里要跟着改（首页 <style> 里有同名注释）。 */
+  --bubble-bento-max: 210px;
+
+  /* 站标（正脸兔 icon-user）—— 与浏览器标签页那个 favicon 是同一个图形。
+     由 tools/icons/emit-favicon.js 生成 source/images/site-mark.svg，
+     这里只在「空状态」里当装饰用（见 .xp-empty）。 */
+  --site-mark: url("/images/site-mark.svg");
+  --mark-size: 28px;
+
+  /* 断点参考：1200 / 900 / 640（全站统一） */
+}
+
+html.dark {
+  --xp-status-done: #7ed07e;
+  --xp-status-doing: #f0b060;
+  --xp-status-todo: #a6a6ba;
+  /* 深色模式下的「小站数据·文章」圆点：不能用浅色那份 #0054e3，
+     在深底上几乎看不见，换成提亮的蓝。 */
+  --xp-status-info: #6aa6ff;
+
+  /* 语义层（深色） */
+  --surface: #2a2a3a;
+  --surface-2: #363648;
+  --surface-3: #2f2f3f;
+  --text: #e8e8ee;
+  --text-muted: #aeaec2;          /* 对深底 6.5:1；对药丸底（蓝 10% 叠在 surface-2）4.5:1（原来 #a6a6ba 只有 4.1:1，致谢页授权条不过） */
+  --text-heading: #9cc2ff;
+  --text-sub: #c8c8d6;
+  /* 正文色的暗色配对（见 :root 里 --text-body / --text-list 的说明） */
+  --text-body: #c9d1d9;
+  --text-list: #c0c0c0;
+  --border: #4a4a5e;
+  --border-strong: #5f5f78;
+  --link: #8ab4ff;
+  /* 交互态用的蓝色。浅色下是深蓝 #316ac5，深色下必须换成浅蓝，
+     否则图标/文字 hover 时反而"塌"进深底（对比度约 2.6:1）。
+     2026-10 审计发现漏了这一条，影响 --xp-hover 的 11 处引用。 */
+  --xp-hover: #7ea8e8;
+  --face: linear-gradient(to bottom, #4a4a5c 0%, #3c3c4e 50%, #333344 100%);
+  --face-hover: linear-gradient(to bottom, #5a5a70 0%, #4a4a60 50%, #40405a 100%);
+  --face-active: linear-gradient(to bottom, #333344 0%, #3c3c4e 100%);
+  --btn-border: #6a7fa8;
+  --btn-shadow-light: #6c6c85;
+  --btn-shadow-dark: #1e1e2a;
+  --win-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45), 6px 6px 16px rgba(0, 0, 0, 0.4);
+  --win-shadow-hover: 4px 4px 0 rgba(0, 0, 0, 0.5), 8px 10px 22px rgba(0, 0, 0, 0.45);
+  /* XP.css 窗口框的暗色版：窗脸换深灰，蓝边整体压暗一档 */
+  --win-face: #3a3a4a;
+  --win-drop: 2px 2px 0 rgba(0, 0, 0, 0.45);
+  --win-frame: inset -1px -1px #001042, inset 1px 1px #1a49c8, inset -2px -2px #00166e, inset 2px 2px #2a6ae0, inset -3px -3px #0028a0, inset 3px 3px #2f7df0;
+  /* 深色模式桌面背景：换图就替换 source/images/xp-desktop-bg-dark.webp
+     （末尾的 #1a1a2e 是纯色兜底：图片缺失时也不会变成白底）
+     2026-10-19：壁纸从 jpg/png 全部改用 webp（同画质体积 1/6~1/9，见 README 3.1） */
+  --desktop-bg: url('/images/xp-desktop-bg-dark.webp') center/cover no-repeat fixed #1a1a2e;
+
+  /* 句子便利贴（深色）：原来的暗黄褐（#4c4527→#3b3520）压得太闷，
+     在深蓝桌面上像一块脏橄榄，与壁纸不搭（2026-10-15 站主指出）。
+     改成「夜色便签」：低饱和蓝灰纸 + 淡青字，与深色壁纸同一色相家族，
+     又保留便签"另一张纸"的质感；字色对比按 4.5:1 校过。 */
+  --bubble-paper: linear-gradient(180deg, #2e3a55 0%, #232c42 100%);
+  --bubble-crease: rgba(0, 0, 0, 0.5);
+  --bubble-ink: #cfe0f5;
+  --bubble-ink-soft: #8ea6c4;
+  --bubble-shadow: 0 7px 18px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+

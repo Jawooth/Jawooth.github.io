@@ -4,8 +4,7 @@ public/
 .deploy_git/
 db.json
 
-# 放在仓库里但与站点无关的软件目录（例如 Hexo Pro Desktop 客户端，600+ MB）
-# 只忽略，不删除；磁盘上的文件保持原样
+# 本地使用的桌面客户端遗留目录（Hexo Pro Desktop 等，体积大且不属于站点源码）
 HexoPro/
 data/
 blogInfoList.json
@@ -13,7 +12,7 @@ blogInfoList.json
 # 本地备份（原图、被替换页面的 .bak 等）：留在磁盘上，不进仓库
 backup/
 
-# 万一以后用到：任何形式的密钥/凭据都不要提交
+# 密钥/凭据：任何形式都不要提交
 .env
 .env.*
 *.pem
@@ -29,6 +28,13 @@ credentials.json
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Obsidian（vault 开在 source\_posts；配置目录属于本机，不进仓库）
+.obsidian/
+.workspace/
+
+# Syncthing 的本地同步标记，不属于文章或站点资源
+**/.stfolder/
 
 # 日志与临时文件
 *.log
@@ -47,20 +53,13 @@ source/_discarded/
 # Hexo Pro 客户端的部署设置（它还会顺带重写 _config.yml，见 README.md 第 10 节）
 deploy_config.json
 
-# HexoHub 客户端（现在装在仓库外面 D:\tools\HexoHub，见 README.md 第 10 节）
-# 这两行只是保险：万一客户端又被放进仓库目录，也不会被提交
-HexoHub/
-HexoHub*.exe
-
 # 客户端生成的空配置（曾被误提交，已清理）
 _admin-config.yml
 
-# DSH 沙箱排查时留下的 ACL 审计记录（2026-10-18）
-# 只有记录、不含站点内容；真要留证据就挪进 backup\，别放在仓库根目录显眼处
+# 沙箱排查时留下的 ACL 审计记录
 .acl-recovery/
 
-# 调试用的截图与临时产物：留在磁盘上，不进仓库
-# （截图是排查问题时留的证据，重新截一次就有；83 MB 进仓库没意义）
+# 调试截图与临时产物
 .screenshots/
 tools/shots/
 tools/icons/preview/
@@ -75,8 +74,7 @@ tools/_*.js
 tools/_*.py
 _favicon_*.png
 
-# 无头浏览器的临时 profile（跑 tools/check 里的探针时生成）
-# 放在仓库内是因为 Edge 拿不到 %TEMP% 的 ACL 就起不来；profile 体积很大，别进仓库
+# 无头浏览器临时 profile（跑 tools/check 探针时生成，体积大）
 .edge-audit/
 .edge-probe*/
 .tmp-edge/
@@ -85,6 +83,11 @@ tools/icons/_*.js
 tools/icons/_*.html
 tools/icons/preview.html
 
-# 工作目录里的助手笔记（.workbuddy/memory 下的每日工作日志）
-# 只服务本机接续，不是站点内容，别跟着仓库一起公开
+# 本机助手笔记，不是站点内容
 .workbuddy/
+
+# 本机下载/安装残留（安装包、临时下载脚本等）
+*.exe
+*.msi
+*.zip
+.dl-*.js

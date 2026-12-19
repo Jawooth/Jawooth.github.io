@@ -1,0 +1,790 @@
+/* ============ 10) 文章 / 列表页 XP 外壳与侧栏 ============ */
+/* 结构由主题模板直接产出（themes/minimalism/layout/ 下的 post / index / archive / tag / page）：
+     .content-container.xp-shell
+       ├─ .xp-window-title          窗口标题栏
+       ├─ .post-info                文章信息条（仅文章页）
+       └─ .xp-shell-body            两栏主体
+            ├─ .xp-shell-main       正文 / 卡片流 / 时间线
+            └─ .xp-aside            侧栏 widget 栏
+   自定义桌面页（layout: xp-page）不走这里，它们自己画桌面。
+   注意：早期版本是用 after_render 过滤器往 HTML 里注入外壳的，已改为模板直出，
+   结构更可靠、也不再有正则匹配失败的风险。 */
+
+/* 带侧栏的页面（文章 / 杂谈 / 归档 / 标签 / 分类）宽度。
+   这个数字直接决定「一行有多少字」：主列 = 总宽 − 边框 4 − 内边距 36 − 间距 18 − 侧栏 292。
+   2026-12-14 站主要求「正文显示区域再宽一些」：1000 → 1120。
+   1120 → 主列 770px → 16px 中文每行约 48 字（中文舒适区 30–45 字，这里已到边缘）。
+   再往上（1240 时约 56 字/行）换行时容易看丢行，2026-11-02 就因为这个从 1240 收到过 1000。
+   真要更宽，请先确认站主接受「一行 50 字以上」。 */
+.main:has(.xp-shell) { max-width: 1120px; }
+
+/* 外壳 + 侧栏的两列排布（2026-11-08）
+   ------------------------------------------------------------
+   以前侧栏是 .xp-shell-body 里的第二个 flex 子项，**在同一扇窗口里**：
+   一篇 224 字的短文，窗口被 6 个侧栏小窗拉到 1510px 高，正文下方空出 882px
+   纯白 —— 那一片没有任何内容，却带着窗口的白底和边框，看起来像「没加载完」。
+   现在把侧栏挪到窗口外面：
+     · 文章窗口的高度只由正文决定（正文 700px 就 700px）；
+     · 侧栏的每个 widget 本来就是 .xp-window（自带标题栏与投影），
+       单独摆在桌面上才符合「桌面上的窗口」这个隐喻 ——
+       窗口里再套窗口，恰恰是本文件 .post-related 那一节明确避免的画法。
+   列宽算式：1120（.main 上限）− 18（间距）− 292（侧栏）= 810，
+   减去边框 4 与内距 36 是 770px 正文列（16px 中文约 48 字/行，2026-12-14 起）。 */
+.xp-shell-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 292px;
+  gap: 18px;
+  align-items: start;
+  margin-top: 14px;
+}
+
+.content-container.xp-shell {
+  background: var(--surface);
+  border: 2px solid var(--xp-blue-border);
+  border-radius: 8px 8px 0 0;
+  box-shadow: var(--win-shadow);
+  padding: 0;
+  margin-top: 0;              /* 外边距由 .xp-shell-wrap 统一给 */
+  overflow: hidden;
+  min-height: 50vh;
+}
+.content-container.xp-shell .xp-window-title { margin: 0; }
+/* 阅读主窗标题栏：顶端加一道 2px 高光，和首页三个主窗同一笔法
+   （见 11-home-overrides.css 的「首页视觉权重」节），让内容页标题栏
+   也压得住正文。⚠ 不动 .content-container.xp-shell 的白底/实蓝边/投影，
+   那三样是高风险改动，之前单独讨论过。 */
+.content-container.xp-shell .xp-window-title {
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+.xp-shell .post-title-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 文章信息条 */
+.xp-shell > .post-info {
+  display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
+  padding: 7px 16px; font-size: var(--fs-text); color: var(--text-muted);
+  background: var(--surface-2); border-bottom: 1px solid var(--border);
+}
+.xp-shell > .post-info a { color: var(--link); text-decoration: none; }
+.xp-shell > .post-info a:hover { text-decoration: underline; }
+.xp-shell > .post-info .icon { margin-right: 3px; font-size: 12px; }
+/* 主题 list.styl 的三条（2026-11-03 收归）。注意 .post-info 不止在文章页：
+   首页便当格里的「小站数据」窗口也是 .post-info，主题那条是**全局**规则，
+   所以这几条也按全局写，不然首页会少掉 10px 的上边距。 */
+.post-info { margin-top: 10px; }
+.post-info span { margin-right: 16px; }
+.post-info .icon { font-size: 12px; }
+
+/* 两栏主体：侧栏已经搬到 .xp-shell-wrap 的第二列（2026-11-08），
+   这里只剩主栏一个子项。保留 flex 是为了 .xp-shell-main 的 flex:1 与
+   ≤900px 那条「改纵向」的规则不失效（单栏页仍然走同一套模板）。 */
+.xp-shell-body { display: flex; align-items: flex-start; gap: 18px; padding: 16px 18px 22px; }
+.xp-shell-main { flex: 1 1 auto; min-width: 0; }
+.xp-aside {
+  width: 100%; min-width: 0;
+  display: flex; flex-direction: column; gap: 14px;
+  /* 长文章里跟着滚：.xp-shell-wrap 的高度是两列里较高的一列，
+     sticky 会在窗口到底之前一直把侧栏钉在视口顶部 14px 处。 */
+  position: sticky; top: 14px;
+}
+
+/* ⚠ 2026-11-07 删除：`.xp-shell .feature-container`（文章顶部大图，height 280px /
+   手机 190px）两条规则。全站产物里这个类名 0 命中 —— 布局模板从来没输出过这块
+   DOM（正文顶部大图走的是 .xp-post-card-cover 与正文里的 <img>），属于纯死码。 */
+
+/* 正文排版 */
+.xp-shell .post-content {
+  color: var(--text);
+  /* 主题 post.styl：正文列在 flex 行里不参与收缩 */
+  flex-shrink: 0;
+  width: 100%;
+}
+.xp-shell .post-content h1,
+.xp-shell .post-content h2,
+.xp-shell .post-content h3,
+.xp-shell .post-content h4 {
+  border-bottom: 2px solid var(--border);
+  /* padding-top 16px 是主题 post.styl 的 `h1..h6{padding:16px 0}` 留下的上内边距，
+     下内边距 5px 是本文件后加的（给下划线留气口）。收归时两条都得留着。 */
+  padding-top: 16px;
+  padding-bottom: 5px;
+  margin-top: 25px;
+  color: var(--text-heading);
+  /* 字体分工：正文标题也是成段阅读的一部分，跟 p/li 一起走系统字体 */
+  font-family: var(--font-ui);
+  /* 2026-11-08：行高从继承的 1.15 放宽到 1.35。全局标题行高 1.15 是给
+     窗口标题栏那种「单行 + 写死高度」的 chrome 定的；正文里的 h2/h3 是会折行的
+     中文长标题，1.15 折行后上下两行贴在一起（24px 标题行距只有 27.6px，
+     两行像素字几乎咬住）。1.35 折行仍清晰，单行标题只是盒高多 5px，观感不变。 */
+  line-height: 1.35;
+}
+/* 深色下正文标题不走站点蓝，而是近白 #ddd（主题 night-node.styl 的既有行为）。
+   它比 #9cc2ff 更压得住深色底，也让代码块旁边的标题不跟语法高亮抢色。 */
+html.dark .xp-shell .post-content h1,
+html.dark .xp-shell .post-content h2,
+html.dark .xp-shell .post-content h3,
+html.dark .xp-shell .post-content h4 { color: #ddd; }
+/* 正文链接：光靠颜色区分不够（WCAG 1.4.1），补一条下划线；
+   悬停时换成点阵粗体色，和站点的标题色一致。 */
+.xp-shell .post-content a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  /* 主题 post.styl 的三条（收归）：正文里的长 URL 要能断行，链接整体加粗一档 */
+  word-break: break-all;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+.xp-shell .post-content a:hover { color: var(--text-heading); }
+.xp-shell .post-content p,
+.xp-shell .post-content li { line-height: 1.75; font-size: var(--fs-text); font-family: var(--font-ui); }
+/* 主题 post.styl：段落本体是灰蓝而不是纯黑（--text-body），这让 16px 的正文
+   在米白底上看着不那么扎眼。**只给 p**，li 的颜色由下面的 ul/ol 决定。 */
+.xp-shell .post-content p { color: var(--text-body); margin-bottom: 16px; }
+/* 主题 post.styl：列表整体比段落低一档对比度（深色下是 #c0c0c0，比段落的 #c9d1d9 灰）。
+   行高原先跟主题的 1.725（比段落 1.75 差一点点），2026-11-07 收敛统一到 1.75。
+   注意这条只作用于 ul/ol 自身：li 被上面 `.post-content p, li { 1.75 }` 直接命中，
+   从不继承这个 1.725 —— 即改前它就没有可见效果（实测 li 一直是 28px）。 */
+.xp-shell .post-content ul,
+.xp-shell .post-content ol {
+  color: var(--text-list);
+  padding-left: 24px;
+  line-height: 1.75;
+  margin-bottom: 16px;
+}
+.xp-shell .post-content blockquote {
+  margin: 14px 0; padding: 8px 14px;
+  background: var(--surface-2);
+  border-left: 4px solid var(--xp-blue-light);
+  color: var(--text-sub);
+  font-family: var(--font-ui);
+}
+html.dark .xp-shell .post-content blockquote { background: var(--surface-2); }
+/* 文章标题的锚点跳转图标（hexo 的 headerlink）：默认透明、悬停/聚焦时才显示一个 ¶。
+   以前它是 0 宽空链接 —— 既看不见也不好点，还白占 5 个 Tab 停靠点。 */
+.xp-shell .post-content .headerlink {
+  color: var(--link); opacity: 0; text-decoration: none;
+  margin-left: 6px; font-size: 1em; vertical-align: middle;
+  transition: opacity 0.12s;
+}
+.xp-shell .post-content .headerlink:hover,
+.xp-shell .post-content .headerlink:focus-visible { opacity: 1; }
+.xp-shell .post-content h1:hover .headerlink,
+.xp-shell .post-content h2:hover .headerlink,
+.xp-shell .post-content h3:hover .headerlink,
+.xp-shell .post-content h4:hover .headerlink { opacity: 1; }
+.xp-shell .post-content img {
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface-3);
+  cursor: zoom-in;
+  display: block;
+  margin: 14px auto;
+  max-width: 100%;
+  /* 主题 post.styl：图片外面一圈很淡的漫射光，浅色下像压在纸上 */
+  box-shadow: 0 0 30px #eee;
+}
+html.dark .xp-shell .post-content img { box-shadow: none; }
+.xp-shell .post-content code {
+  background: var(--surface-2);
+  padding: 2px 5px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  font-size: var(--fs-text);
+  font-family: 'Perfect DOS VGA 437 Win', 'Fusion Pixel 12px', Consolas, "Courier New", monospace;
+}
+.xp-shell .post-content pre {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  padding: 10px;
+  overflow-x: auto;
+  border-radius: 2px;
+  font-family: 'Perfect DOS VGA 437 Win', 'Fusion Pixel 12px', Consolas, "Courier New", monospace;
+}
+.xp-shell .post-content table { border-collapse: collapse; width: 100%; overflow-x: auto; }
+.xp-shell .post-content th,
+.xp-shell .post-content td { border: 1px solid var(--border); padding: 6px 10px; line-height: 1.5; font-family: var(--font-ui); }
+/* 主题 post.styl：只给「正文里的表格」加了块级排布 —— 这张表其实是
+   highlight.js 的产物（figure.highlight > table），它需要撑满并自己横向滚。 */
+.xp-shell .post-content figure table { margin: 1rem 0; display: block; }
+
+/* 代码块里的行内 code 不该再套一层灰底和边框（现在的产物里 highlight.js
+   直接把 token 包成 span，没有 <code>；但换高亮器版本就可能出现）。
+   这里显式清掉，避免出现「框中框」。 */
+.xp-shell .post-content pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+/* 代码块外壳（figure.highlight）—— 2026-11-01
+   主题给的 figure 底色是写死的 #fafafa，深色模式下会在代码区外面留一圈刺眼的白框。
+   这里把外壳换成语义层 token：明暗两套自动成对，不用额外写 html.dark。 */
+.xp-shell .post-content .highlight {
+  background: var(--surface);
+  color: var(--text-sub);
+  border-radius: 2px;
+  /* 2026-11-02：代码块原来永远是整列宽（710px），可里面最长的一行才 117px，
+     四分之三以上是空的。改成按内容收宽，代码块变成「有多长就多宽」的小块。
+     max-width 兜底：长行不会把版面顶破，pre 内部自己横向滚。
+     padding 上方留 24px 给左上角那个语言标签（主题里它绝对定位在 top:4px）。 */
+  width: fit-content;
+  max-width: 100%;
+  padding: 24px 12px 10px;
+  /* 以下六条从主题 figure.styl 收归（2026-11-03）。它们一直在生效：
+     position:relative 是语言标签和复制按钮绝对定位的参照物，
+     line-height 1.375 决定代码行的盒高（22px），margin-bottom 16px 是块间距。 */
+  position: relative;
+  display: block;
+  margin-bottom: 16px;
+  font-size: var(--fs-text);
+  line-height: 1.375;
+  font-family: 'Source Code Pro', Consolas, Menlo, Monaco, 'Courier New', monospace;
+}
+/* 主题 figure.styl：highlight 里那张 table 的「margin/padding/border 全清」
+   没有一起搬过来 —— 逐条量过，它其实一条都没赢：
+     · table 的 margin 被紧跟着的 figure table 规则（更高特异性）改回 1rem 0；
+     · td 的 padding/border 被本文件的 .post-content td 压过（6px 10px + 1px 边框，
+       基线实测就是这样，搬过来反而会把代码框的边和留白削掉）。
+   ⚠ 别「顺手补全」，那不是等价迁移。 */
+/* 主题 figure.styl：源码列是 flex，行号列（.gutter）直接不显示 */
+.xp-shell .post-content .highlight .code { display: flex; }
+.xp-shell .post-content .highlight .gutter { display: none; }
+/* 主题里有 `html.dark .post-content table { color:#c0c0c0 }`，
+   会盖住外壳的颜色，代码正文在深色下就变成一坨写死的灰。
+   这里让表格继承外壳的语义色，明暗两套自动对上。 */
+.xp-shell .post-content .highlight table { color: inherit; }
+/* 左上角的语言标签（bash / js …）
+   之前是写死的 #476582（深色下几乎看不见），字体还落在等宽栈上。
+   改成点阵粗体（--font-display，跟站点标题同一套）+ 语义色。 */
+.xp-shell .post-content .highlight:after {
+  /* content / position / left / top / font-size / font-weight 全部来自主题 figure.styl：
+     main.js 的 setLanguageAttributes() 会给每个 .highlight 挂 data-content-after，
+     这里不写 content 就什么都不显示 —— 那是视觉回归，不是瘦身。 */
+  content: attr(data-content-after);
+  position: absolute;
+  left: 8px;
+  top: 4px;
+  font-size: var(--fs-text);
+  font-weight: bold;
+  display: block;
+  color: var(--text-sub);
+  font-family: var(--font-display);
+}
+/* 复制按钮的定位与显隐（主题 figure.styl）：绝对定位到代码块右上角，
+   只在悬停代码块时出现。图标本身是 xp-icons.css 的 data-URI 背景图。 */
+.xp-shell .post-content .highlight .copy-code {
+  cursor: pointer;
+  display: none;
+  position: absolute;
+  right: 8px;
+  top: 4px;
+  font-size: 24px;
+  color: var(--text-sub);
+}
+.xp-shell .post-content .highlight:hover .copy-code { display: block; }
+.xp-shell .post-content .highlight .copy-success { font-size: var(--fs-text); }
+
+/* 语法着色（2026-11-01）
+   之前浅色下 highlight.js 的所有 token 是同一个颜色（#476582），一整块代码读不出结构；
+   深色下主题才有颜色（night-node.styl），但那套是主题写死的、跟本站 token 无关。
+   现在明暗共用四个语义 token：
+     · 关键字 / 属性 / 数字 / 函数 → --text          （最深 = 强调）
+     · 字符串 / 正则             → --text-heading  （站点蓝，和标题同一套语言）
+     · 注释 / 元信息             → --text-muted    （灰）
+     · 其余正文                  → --text-sub
+   四个颜色在浅色底（#f7f6f0）和深色底（#363648）上实测对比度都 ≥ 4.8:1，
+   而且没有新增任何十六进制颜色（README 13.7.1）。 */
+.xp-shell .post-content .highlight .keyword,
+.xp-shell .post-content .highlight .built_in,
+.xp-shell .post-content .highlight .type,
+.xp-shell .post-content .highlight .literal,
+.xp-shell .post-content .highlight .selector-tag,
+.xp-shell .post-content .highlight .subst,
+.xp-shell .post-content .highlight .attr,
+.xp-shell .post-content .highlight .attribute,
+.xp-shell .post-content .highlight .property,
+.xp-shell .post-content .highlight .variable,
+.xp-shell .post-content .highlight .params,
+.xp-shell .post-content .highlight .number,
+.xp-shell .post-content .highlight .tag,
+.xp-shell .post-content .highlight .name,
+.xp-shell .post-content .highlight .title,
+.xp-shell .post-content .highlight .function,
+.xp-shell .post-content .highlight .class { color: var(--text); }
+.xp-shell .post-content .highlight .string,
+.xp-shell .post-content .highlight .regexp,
+.xp-shell .post-content .highlight .symbol,
+.xp-shell .post-content .highlight .template-variable,
+.xp-shell .post-content .highlight .addition { color: var(--text-heading); }
+.xp-shell .post-content .highlight .comment,
+.xp-shell .post-content .highlight .quote,
+.xp-shell .post-content .highlight .meta,
+.xp-shell .post-content .highlight .deletion { color: var(--text-muted); }
+/* 分隔线：主题没给 hr 样式，浏览器默认是一条灰色内凹线，和像素风割裂。
+   这里统一成「上下细边框、中间留白」的 XP 式分隔，明暗自适应。 */
+.xp-shell .post-content hr {
+  border: 0; height: 0; margin: 20px 0;
+  border-top: 1px solid var(--border); border-bottom: 1px solid var(--surface-3);
+}
+/* 引用块里的段落不留段间距（主题 post.styl 的 blockquote p{margin-bottom:0}，
+   原来只对 :last-child 生效，中间段会漏出 16px 空档）。 */
+.xp-shell .post-content blockquote p { margin-bottom: 0; }
+
+/* 作品「过程对比」组件 —— 它嵌在 .post-content 里，所以选择器必须带上
+   `.xp-shell .post-content` 前缀（2026-11-03）：正文排版那几条是
+   `.xp-shell .post-content h4/p/img`（两个类），比 `.work-compare-item h4`
+   （一个类）更具体，不带前缀就会被正文的首行距、段落灰蓝、图片上下留白盖掉 ——
+   实测这会让组件里多出 16px 上内边距和 16px 段间距，整块高 32px。 */
+.xp-shell .post-content .work-compare { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 16px 0; }
+.xp-shell .post-content .work-compare-item {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 10px 12px;
+}
+.xp-shell .post-content .work-compare-item h4 { margin: 0 0 8px; font-size: var(--fs-text); color: var(--text-heading); border: none; padding: 0; }
+.xp-shell .post-content .work-compare-item img { margin: 0 0 8px; width: 100%; }
+.xp-shell .post-content .work-compare-item p { margin: 0; font-size: var(--fs-text); color: var(--text-muted); line-height: 1.6; }
+
+/* ---------- 视频（{% xp_bilibili %} / {% xp_video %}，见 scripts/xp-content.js） ---------- */
+/* 哔哩哔哩：iframe 本身没有"固有尺寸"，必须给它一个固定宽高比的盒子，
+   否则要么塌成浏览器默认的 150px 高、要么把外面的 XP 窗口撑破。 */
+.xp-embed {
+  position: relative; width: 100%; aspect-ratio: 16 / 9;
+  margin: 16px 0;
+  background: #000; border: 1px solid var(--border); border-radius: 3px; overflow: hidden;
+}
+.xp-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+
+/* 本地视频：**不写死宽高比** —— 浏览器读到文件头就知道真实尺寸；
+   写死比例反而会把竖屏（手机拍的）视频压扁或加上很宽的黑边。 */
+.xp-video { margin: 16px 0; }
+.xp-video video {
+  display: block; width: 100%; max-width: 100%; height: auto;
+  background: #000; border: 1px solid var(--border); border-radius: 3px;
+}
+
+/* 图片放大（xp-enhance.js 注入的轻量 lightbox） */
+.xp-lightbox {
+  position: fixed; inset: 0; z-index: 10050;
+  background: rgba(0, 0, 0, 0.82);
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px; cursor: zoom-out;
+  opacity: 0; animation: xpFadeIn 0.18s forwards;
+}
+.xp-lightbox img {
+  max-width: 96vw; max-height: 88vh;
+  border: 3px solid var(--xp-blue-border);
+  border-radius: 4px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6);
+  background: #fff;
+}
+.xp-lightbox-close {
+  position: absolute; top: 14px; right: 18px;
+  width: 30px; height: 26px;
+  background: linear-gradient(to bottom, #e04343 0%, #b03030 100%);
+  border: 1px solid #fff; border-radius: 3px;
+  color: #fff; font-size: var(--fs-ui); line-height: 1; cursor: pointer;
+}
+@keyframes xpFadeIn { to { opacity: 1; } }
+
+/* ---------- 文章卡片流（杂谈 / 标签页） ---------- */
+.xp-card-list { display: flex; flex-direction: column; gap: 14px; }
+.xp-post-card {
+  display: flex; gap: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+  text-decoration: none; color: inherit;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.xp-post-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--xp-hover);
+  box-shadow: 3px 5px 10px rgba(0, 0, 0, 0.18);
+}
+/* 封面用绝对定位：否则竖图的固有宽高比会把卡片撑高，导致每张卡片高度不一致 */
+.xp-post-card-cover { position: relative; flex: 0 0 200px; min-height: 152px; background: var(--surface-3); overflow: hidden; }
+.xp-post-card-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s; }
+.xp-post-card:hover .xp-post-card-cover img { transform: scale(1.04); }
+.xp-post-card-body { flex: 1 1 auto; min-width: 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.xp-post-card-title { margin: 0; font-size: var(--fs-text); color: var(--text-heading); display: flex; align-items: center; gap: 6px; }
+.xp-post-card:hover .xp-post-card-title { text-decoration: underline; }
+/* 标题文字**不抢剩余宽度**（flex: 0 1 auto）：只有它不撑满，后面的徽标才会
+   紧跟着标题文字，而不是被推到卡片最右端 —— 2026-11-08 第一版写成 1 1 auto，
+   截图里「置顶」又回到了距标题 500px 的右边缘，等于白改。
+   标题过长时文字在这行内折行，徽标留在行尾，仍与标题同属一行。 */
+.xp-post-card-text { flex: 0 1 auto; min-width: 0; }
+.xp-post-card-title .xp-mark { margin-left: 0; }
+
+/* 置顶 / 加密：文字徽标（2026-11-08 重做，见 scripts/xp-content.js 的 pinMark/lockMark）。
+   旧版是两枚 16px 小图，还被 margin-left:auto 顶到 650px 宽卡片的右端 ——
+   离标题 500 多像素，孤零零一个红点/黄块，读不出含义，也不像"属性"。
+   新版既能读（「置顶」「加密」两个词），又贴着标题说话；观感与 .xp-chip 同源：
+   2px 圆角 + 1px 描边 + --fs-note 字号。颜色借状态色令牌，深色模式自动跟着走。
+   ⚠ 这里的 margin-left 只是「标题与徽标之间那一口气」，不要写成 auto ——
+     一旦 auto，徽标又会被推回卡片最右端，等于退回旧问题。
+   ⚠ 类名用 .xp-mark 而不是 .xp-badge：后者是本文件 3) 节早就有的通用小标签
+     （作品卡的「开发中」），同名会把那条规则的 display/padding/字号统统改掉。 */
+.xp-mark {
+  display: inline-flex; align-items: center; flex: 0 0 auto;
+  height: 18px; padding: 0 5px; margin-left: 6px;
+  border: 1px solid;
+  border-radius: 2px;
+  font-size: var(--fs-note);
+  line-height: 1;
+  white-space: nowrap;
+}
+.xp-post-card-title > .xp-mark:first-child,
+.xp-mark + .xp-mark { margin-left: 4px; }
+/* 置顶：暖橙。描边要够实（0.75 不透明度），否则在浅色卡片上会被读成
+   和日期/分类一样的中性徽章 —— 「置顶」是需要被认出来的一类状态，不是普通属性。 */
+.xp-mark-pin {
+  color: var(--xp-status-doing);
+  border-color: rgba(154, 92, 16, 0.75);
+  background: rgba(247, 146, 64, 0.16);
+}
+html.dark .xp-mark-pin { border-color: rgba(240, 176, 96, 0.5); background: rgba(240, 176, 96, 0.14); }
+.xp-mark-lock {
+  color: var(--text-sub);
+  border-color: var(--border);
+  background: var(--surface-2);
+}
+
+/* ---------- 相关文章（2026-11-05，位于文章页 .post-nav 之后） ----------
+   刻意不用 .xp-window 外壳：文章页里已经有一个大窗口（正文外壳），
+   再套一个窗口会变成「窗口里嵌窗口」，XP 本身不这么画。这里用一条
+   2px 顶线 + 小标题的做法，与 .post-info 的分隔线同一套语言。 */
+.post-related {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 2px solid var(--border);
+}
+.post-related-title {
+  margin: 0 0 8px;
+  padding: 0;
+  border: none;                 /* 正文 h2 有 border-bottom + padding-bottom，这里不要 */
+  font-size: var(--fs-text);
+  line-height: 1.4;
+  color: var(--text-heading);
+}
+.post-related-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.post-related-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.post-related-list li:last-child { border-bottom: none; }
+.post-related-link {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--link);
+  text-decoration: none;
+  /* 中文长标题允许换行，不要 ellipsis —— 相关文章的标题被截断就没法选了 */
+  word-break: break-word;
+}
+.post-related-link:hover { color: var(--text-heading); text-decoration: underline; }
+.post-related-link:focus-visible { outline: 2px solid var(--xp-hover); outline-offset: 2px; }
+.post-related-date {
+  flex: 0 0 auto;
+  font-size: var(--fs-note);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+/* 加密标记在「相关文章」列表里的落位（2026-11-08 换成 .xp-mark 文字徽标后）。
+   这一行是链接列表，行高比卡片标题紧，徽标默认按基线对齐会往上飘一截，
+   所以往下压 2px；左边距比卡片标题略小，因为它紧跟在标题文字后面，
+   不需要跟日期分栏较劲。 */
+.post-related-link .xp-mark { margin-left: 5px; vertical-align: -2px; }
+html.dark .post-related-link { color: var(--link); }
+
+/* ---------- 点赞（本地点赞，数据只存访客自己的浏览器） ---------- */
+.xp-like {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 1px 8px; border-radius: 3px;
+  font-size: var(--fs-ui); font-family: inherit; cursor: pointer;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+/* 平面版（2026-12-19 站主要求回退）：常态/悬停都只用纯色，不走 --face 渐变、
+   不弹跳。先前那套 XP 化观感（--face-hover 渐变底、bump 缩放、淡红半透明底）
+   一并撤掉，按钮回到干净的一维色块。 */
+.xp-like:hover { background: var(--surface-3); border-color: var(--border-strong); color: var(--text); }
+.xp-like:focus-visible { outline: 2px solid var(--xp-hover); outline-offset: 2px; }
+.xp-like svg { display: block; }
+/* 爱心改成两张点阵图（灰心 = 未赞，红心 = 已赞），只切换显示，不改颜色 */
+.xp-like-ico-on { display: none !important; }
+.xp-like.is-liked .xp-like-ico-off { display: none !important; }
+.xp-like.is-liked .xp-like-ico-on { display: block !important; }
+/* 已赞：纯文字/描边红，不加半透明底色 */
+.xp-like.is-liked { color: #e0455a; border-color: #e0455a; background: var(--surface-2); }
+
+/* 「点赞 / 取消赞」文字标签（只有文章页那个大按钮有；卡片上的紧凑版没有文字）。
+   已赞时文字也变红，和爱心、计数保持一致，一眼能看出"这个能取消"。 */
+.xp-like-label { font-size: var(--fs-ui); }
+.xp-like.is-liked .xp-like-label { font-weight: bold; }
+/* 已赞状态下悬停：纯色加深一档，不加 rgba 淡底 */
+.xp-like.is-liked:hover { background: var(--surface-3); border-color: #c2304a; color: #c2304a; }
+/* 键盘用户：焦点环在已赞态也别被红色吃掉 */
+.xp-like.is-liked:focus-visible { outline-color: #c2304a; }
+.xp-post-card-excerpt {
+  margin: 0; font-size: var(--fs-text); line-height: 1.6; color: var(--text-muted); font-family: var(--font-ui);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.xp-post-card-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+.xp-chip {
+  display: inline-block; padding: 1px 8px; border-radius: 3px;
+  font-size: var(--fs-ui); background: var(--surface-2);
+  border: 1px solid var(--border); color: var(--text-muted);
+  white-space: nowrap;
+}
+.xp-chip.primary { border-color: var(--xp-blue-light); color: var(--text-heading); }
+
+/* 分页 */
+.xp-shell .pagination-container {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 14px 0 0;
+}
+.xp-shell .pagination-container a {
+  display: inline-block; padding: 4px 12px; font-size: var(--fs-ui);
+  background: var(--face); border: 1px solid var(--btn-border); border-radius: 3px;
+  color: var(--text); text-decoration: none;
+  box-shadow: inset 1px 1px 0 var(--btn-shadow-light), inset -1px -1px 0 var(--btn-shadow-dark);
+}
+.xp-shell .pagination-container a:hover { background: var(--face-hover); }
+
+/* ---------- 归档时间线 ---------- */
+.xp-timeline-year {
+  display: flex; justify-content: space-between; align-items: baseline;
+  background: var(--title-grad); color: #fff;
+  padding: 5px 12px; margin: 18px 0 10px;
+  font-size: var(--fs-text); font-weight: bold;
+  border-radius: 3px;
+  text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.5);
+}
+.xp-timeline-year:first-child { margin-top: 0; }
+.xp-timeline-year .count { font-weight: normal; font-size: var(--fs-text); opacity: 0.9; }
+/* 2026-11-02：年份条里的年份本身是链接（指向 /archives/<年>/）。
+   链接要保持白色 —— 条子底色是蓝色渐变，默认链接蓝会看不见；
+   加下划线是因为光靠颜色区分不出是不是能点。 */
+.xp-timeline-year-link { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+.xp-timeline-year-link:hover { color: #fff; opacity: 0.85; }
+.xp-timeline-list { list-style: none; margin: 0; padding: 0 0 0 18px; position: relative; }
+.xp-timeline-list::before {
+  content: ""; position: absolute; left: 4px; top: 8px; bottom: 8px;
+  width: 1px; background: var(--border);
+}
+.xp-timeline-item { position: relative; }
+.xp-timeline-item a { display: flex; gap: 10px; align-items: baseline; padding: 5px 0 5px 6px; text-decoration: none; color: var(--text-heading); font-family: var(--font-ui); }
+.xp-timeline-dot {
+  position: absolute; left: -18px; top: 11px;
+  width: 9px; height: 9px; border-radius: 50%;
+  background: var(--surface); border: 2px solid var(--xp-blue-border);
+}
+.xp-timeline-item a:hover .xp-timeline-title { color: var(--xp-blue-border); text-decoration: underline; }
+.xp-timeline-date { flex: 0 0 46px; font-size: var(--fs-text); color: var(--text-muted); }
+.xp-timeline-title { flex: 1 1 auto; min-width: 0; font-size: var(--fs-text); color: var(--text-heading); }
+.xp-timeline-cat { flex: 0 0 auto; font-size: var(--fs-text); color: var(--text-muted); }
+
+/* ---------- 侧栏 widget ---------- */
+.xp-widget .xp-window-body { font-size: var(--fs-text); }
+.xp-widget .xp-window-title { font-size: var(--fs-ui); padding: 4px 8px; }
+
+.xp-aside-author { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+.xp-aside-author img {
+  width: 72px; height: 72px; border-radius: 6px;
+  border: 2px solid var(--xp-blue-border); background: var(--surface-3);
+  /* ⚠ 这里**不能**用 pixelated（2026-10-14 修）。
+     源图是 450×450 的插画头像，显示成 72px 是 **0.16 倍缩小**；
+     pixelated 是「最近邻插值」，只适合整数倍放大（像素游戏那种 2×/3×），
+     拿它做大幅缩小时浏览器会直接丢像素 —— 头像边缘锯齿、整体发虚。
+     照片/插画类头像一律用默认的平滑缩放。 */
+  image-rendering: auto;
+  object-fit: cover;   /* 万一以后换成非正方形头像，也不会被拉变形 */
+}
+.xp-aside-author .name { font-family: var(--font-display); font-weight: 700; font-size: 24px; color: var(--text-heading); }
+.xp-aside-author .bio { font-size: var(--fs-text); line-height: 1.6; color: var(--text-muted); }
+.xp-aside-author .links { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+
+/* 目录（跟随滚动） */
+.xp-toc { list-style: none; margin: 0; padding: 0; max-height: 46vh; overflow: auto; }
+.xp-toc a {
+  display: block; padding: 4px 6px; font-size: var(--fs-text);
+  color: var(--text-muted); text-decoration: none;
+  border-left: 2px solid transparent;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.xp-toc a:hover { color: var(--xp-blue-border); background: var(--surface-2); }
+.xp-toc a.current { color: var(--xp-blue-border); border-left-color: var(--xp-blue-border); background: var(--surface-2); font-weight: bold; }
+html.dark .xp-toc a:hover,
+html.dark .xp-toc a.current { color: var(--link); border-left-color: var(--link); }
+
+/* 主列里的独立窗口（如杂谈页顶部的待办窗口）与后续内容拉开距离 */
+.xp-shell-main > .xp-widget { margin: 0 0 16px; }
+.xp-shell-main > .xp-widget:last-child { margin-bottom: 0; }
+
+/* 标签 / 分类索引页容器 */
+.xp-index-page { max-width: 900px; margin: 0 auto; }
+
+/* 单栏页（/tags/、/thanks/、404）底部的播放器条。
+   这些页既没有侧栏也没有便当格，播放器只能排在内容之后；
+   宽度对齐 .xp-index-page（900px），与上面最后一个窗口留 18px。
+   /thanks/ 与 404 是 xp-page-fullwidth（1440px 容器），这条会居中回 900px，
+   与正文的阅读宽度一致。 */
+.xp-page-player { margin: 18px auto 0; }
+.xp-page-player:last-child { margin-bottom: 0; }
+/* ★ 2026-11-05 站主「/works/ 这个播放器有点奇怪，能和其他地方统一吗」：
+   原来写死 max-width:900px 居中，于是：
+   · /tags/（内容列 .xp-index-page 本来就是 900px）⇒ 播放器贴边，看着正常；
+   · /works/ /games/ /thanks/ 404（.xp-page-fullwidth，内容 1363px）⇒ 播放器缩成一条
+     900px 的窄条飘在通栏卡片下面，左右各空 230px，和上面那排边缘完全不对齐 ——
+     这就是「奇怪」的来源。
+   规则改成「跟着这一页的内容列走」：
+   · 有 .xp-index-page 的页（900px 内容列）→ 播放器也 900px；
+   · 全宽页（1363px 内容列）→ 播放器铺满 1363px。
+   这样每一页的播放器都和自己正上方的内容左右对齐。 */
+.xp-page-player { max-width: 100%; }
+.content-container:has(.xp-index-page) .xp-page-player { max-width: 900px; }
+.xp-page-player > .xp-music-slot { width: 100%; }
+
+/* 单栏页的站内导航条（2026-11-08，标记由 scripts/xp-content.js 的 xp_browse_bar 出）。
+   它是这些页面上**唯一**的页面内出口 —— 单栏页没有侧栏，也就没有「浏览」卡，
+   实测原先页面内指向站内主要目的地的链接数是 0，只剩任务栏的「开始」菜单。
+   宽度跟着内容列走，规则与上面的 .xp-page-player 完全一致（含 :has 那条），
+   这样它和下方的播放器左右边缘对齐、和上方内容也对齐。 */
+.xp-browse-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px;
+  /* 宽度贴着内容走、整条居中（2026-11-08 实测）：/games/ 的内容列 1240px，
+     铺满时右边空掉 800px，只剩一条灰带子；fit-content（= max-content 与可用
+     宽度取小）在窄屏仍会正常换行，不会溢出。 */
+  width: fit-content;
+  margin: 14px auto 0;
+  padding: 4px 6px;
+  max-width: 100%;
+  /* 给它一个容器再谈排版（2026-11-08）：原来只有一排光按钮悬浮在壁纸上，
+     与上下两个窗口都没有关系，看着像没做完。现在收成一条工具条：灰面、
+     一圈描边、左对齐，前面带「前往」二字。 */
+  background: var(--face);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+.xp-browse-label {
+  font-size: var(--fs-note); color: var(--text-muted);
+  padding: 0 2px 0 1px;
+}
+/* 当前页压暗、不响应 hover：仍然可点（点一下等于刷新），但视觉上不像
+   「下一个目的地」。样式挂在 aria-current 上，不与语义分家。 */
+.xp-browse-bar .xp-btn[aria-current='page'] { opacity: 0.55; }
+.xp-browse-bar .xp-btn[aria-current='page']:hover { background: var(--face); }
+
+/* 侧栏里的标签胶囊与统计行沿用已有组件，只调间距 */
+.xp-widget .tag-cloud { gap: 5px; }
+.xp-widget .stat-row { font-size: var(--fs-text); padding: 4px 0; }
+.xp-widget .article-mini-list li { padding: 6px 0; }
+.xp-widget .article-title { font-size: var(--fs-text); }
+.xp-widget .article-meta { font-size: var(--fs-text); }
+
+/* 上一篇 / 下一篇（按时间的相邻两篇，见 post.ejs 里的说明）。
+   两块并排：左＝更新的那篇，右＝更早的那篇；只有一边有时另一边留空占位，
+   这样单个链接不会横跨整行、看起来像"这块没做完"。
+   （原来的「相关文章」窗口已删掉，相关样式也一并删除。） */
+.post-nav { display: flex; gap: 12px; align-items: stretch; margin: 20px 0 0; }
+.post-nav-item {
+  flex: 1 1 0; min-width: 0;
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 8px 12px;
+  /* 按钮化：从扁平 chip 改成和分页按钮/.xp-btn 同款的 XP 按钮观感
+     （浅色高光在上、深色内阴影在下），与同页分页按钮语言统一。 */
+  background: var(--face);
+  border: 1px solid var(--btn-border); border-radius: 3px;
+  box-shadow: inset 1px 1px 0 var(--btn-shadow-light), inset -1px -1px 0 var(--btn-shadow-dark);
+  text-decoration: none; color: inherit;
+  transition: background 0.15s, border-color 0.15s;
+}
+.post-nav-item:hover { background: var(--face-hover); border-color: var(--xp-hover); }
+.post-nav-item.next { text-align: right; }
+.post-nav-label { font-size: var(--fs-text); color: var(--text-muted); }
+.post-nav-title {
+  font-size: var(--fs-text); color: var(--text-heading);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.post-nav-spacer { flex: 1 1 0; min-width: 0; }
+@media (max-width: 640px) {
+  .post-nav { flex-direction: column; }
+  .post-nav-item.next { text-align: left; }
+  .post-nav-spacer { display: none; }
+}
+
+/* 索引页（/tags/）。/categories/ 总页 2026-11-09 删除，见 README 14.3 */
+.xp-index-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.xp-index-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 12px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 4px;
+  text-decoration: none; color: var(--text);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.06);
+  transition: transform 0.15s, border-color 0.15s;
+}
+.xp-index-item:hover { transform: translateY(-2px); border-color: var(--xp-hover); }
+.xp-index-item .name { font-size: var(--fs-text); color: var(--text-heading); font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xp-index-item .count { flex: 0 0 auto; font-size: var(--fs-text); color: var(--text-muted); }
+
+/* 页脚 */
+.site-footer { padding: 18px 16px; font-size: var(--fs-text); color: var(--text-muted); text-align: center; }
+.site-footer a { color: var(--link); text-decoration: none; }
+.site-footer .social-container { display: flex; justify-content: center; gap: 12px; margin-bottom: 6px; }
+.site-footer .social-container a { font-size: var(--fs-text); }
+/* 侧栏在中等屏幕移到内容下方
+   断点 900px 与全站其它断点（640/900/1200）对齐 —— 原来是 1000px 的野值，
+   是 2026-10-14 修手机密码界面时单独加的，2026-10 统一到 900。
+   安全性：.xp-shell 最大宽 1060px、侧栏固定 292px、主体左右内距 36px、间距 18px，
+   并到 900 后 900px 窗口的主列 = 900−4−36−18−292 ≈ 550px（中文约 30 字/行），
+   仍在舒适区；比原来多出的 900~1000px 这段会从「有侧栏」变「无侧栏」，
+   是站主看 960px 与 880px 对比后拍板的取舍。 */
+@media (max-width: 900px) {
+  /* 两列回到单列：外壳在上、侧栏在下（DOM 顺序即视觉顺序）。
+     2026-11-08 随 .xp-shell-wrap 一起加 —— 侧栏以前在 .xp-shell-body 里，
+     靠 flex-direction:column 落到底部，现在它已经是网格的第二列了。 */
+  .xp-shell-wrap { grid-template-columns: minmax(0, 1fr); }
+  /* 改纵向之后，父容器的 align-items: flex-start（为横向两栏准备的）会让子项
+     **按内容宽度收缩**而不是占满整行 —— 实测主内容只剩 231px，右边空出 139px，
+     整个密码界面看起来又窄又偏左（2026-10-14 站主在手机上发现）。
+     这里显式恢复拉伸，主内容与侧栏都占满整行、左右对齐。 */
+  .xp-shell-body { flex-direction: column; align-items: stretch; }
+  /* 侧栏掉到下方后，主列不再受「总宽 − 侧栏」的天然约束，会一路撑到 1060px 全宽。
+     实测每行字数：930px 窗口 → 52 字、1000px → 58 字，都超出上面「正文每行 30–45 字」的
+     舒适区。所以这里补一个上限把它按回 45 字以内（45 × 16px ≈ 720px），
+     并居中，免得宽屏下正文贴着左边、右边空一大块。
+     注意：只在没有侧栏的这段生效，有侧栏时主列本来就 ≤710px，不受影响。 */
+  .xp-shell-main { width: 100%; max-width: 720px; margin: 0 auto; }
+  .xp-aside {
+    position: static; width: 100%; flex: none;
+    flex-direction: row; flex-wrap: wrap; align-items: flex-start;
+  }
+  .xp-aside > * { flex: 1 1 260px; }
+  .xp-toc { max-height: none; }
+}
+@media (max-width: 640px) {
+  .xp-shell-body { padding: 12px 12px 16px; gap: 12px; }
+  .xp-shell .post-content p,
+  .xp-shell .post-content li { font-size: var(--fs-text); }
+  .xp-post-card-cover { display: none; }
+  .xp-aside { flex-direction: column; }
+  .xp-aside > * { flex: none; width: 100%; }
+  .xp-timeline-date { flex-basis: 42px; font-size: var(--fs-text); }
+  .xp-timeline-cat { display: none; }
+}

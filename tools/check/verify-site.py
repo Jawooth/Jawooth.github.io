@@ -16,7 +16,7 @@
     8. XP.css 自托管库：副本还在、@layer 包裹完好、每页都引上且顺序正确
        （少了 @layer 包裹会让全站 500+ 元素的字号/按钮尺寸/链接颜色一起变，详见第 8 节）
     9. 依赖安全审计 npm audit（--no-audit 跳过）
-   10. 审美门禁：把 README 13.7 节「反规则清单」里标 ⭐ 的几条变成机器检查
+   10. 审美门禁：把 README 第 12 节「写样式前」里那几条变成机器检查
        （圆角语义表 / 深色成对 / 禁用字体与渐变 / 组件样式不外泄 / 字号阶梯）
 
 退出码：0 = 全部通过；1 = 有失败项（便于以后接自动化）。
@@ -92,6 +92,11 @@ for f in pages:
     # 先去掉注释，避免把注释里提到的 id 当成元素。
     strip = re.sub(r"<!--.*?-->", " ", s, flags=re.S)
     strip = re.sub(r"<script[\s\S]*?</script>", " ", strip)
+    # <svg> 内部的 defs id（clipPath / linearGradient / mask）不参与 HTML
+    # getElementById，且常因同一枚图标既内联又进 sprite 而重复出现多次；
+    # 这些内部 id 与图标缺色无关（缺色已在 sprite 侧用 sp- 前缀隔离），
+    # 这里只检查真正参与 getElementById 的 HTML 元素 id。
+    strip = re.sub(r"<svg[\s\S]*?</svg>", " ", strip)
     seen_ids = {}
     for m in re.finditer(r'\sid="([^"]+)"', strip):
         seen_ids[m.group(1)] = seen_ids.get(m.group(1), 0) + 1
@@ -186,12 +191,24 @@ if "friend-links" in home:
 # 改为从源文件反推：有 front matter `permalink:` 用它，否则用文件名。
 posts_dir = os.path.join(ROOT, "source", "_posts")
 POST_PATHS = []  # [(相对路径, 网址 key)]，下面的「网址撞车」检查也复用它
+UNPUBLISHED = []  # front matter 写了 published: false 的文章：不生成，别当缺失报错
 for f in sorted(glob.glob(os.path.join(posts_dir, "**", "*.md"), recursive=True)):
+    # 下划线开头的文件是模板/参考（如 _obsidian-template.md），Hexo 不生成页面，别当文章检查。
+    if os.path.basename(f).startswith("_"):
+        continue
     src = open(f, encoding="utf-8", errors="replace").read()
     fm = re.match(r"^---\r?\n(.*?)\r?\n---", src, re.S)
-    pm = re.search(r"^permalink:\s*(.+?)\s*$", fm.group(1) if fm else "", re.M)
+    fm_txt = fm.group(1) if fm else ""
+    # published: false 是 Hexo 的「不生成」开关（如《写作参考》只留文件不上线），
+    # 这类文章在 public/ 里本来就没有页面 —— 2026-12-13 加，否则会误报 permalink 写错。
+    if re.search(r"^published:\s*false\s*$", fm_txt, re.M | re.I):
+        UNPUBLISHED.append(os.path.relpath(f, ROOT))
+        continue
+    pm = re.search(r"^permalink:\s*(.+?)\s*$", fm_txt, re.M)
     key = pm.group(1).strip().strip("'\"") if pm else os.path.splitext(os.path.basename(f))[0]
     POST_PATHS.append((os.path.relpath(f, ROOT), key.strip("/")))
+if UNPUBLISHED:
+    print("   · %d 篇未发布（published: false）不检查：%s" % (len(UNPUBLISHED), "、".join(os.path.basename(x) for x in UNPUBLISHED)))
 
 posts = []
 for _who, _key in POST_PATHS:
@@ -242,16 +259,19 @@ for rel in ["tags/index.html"]:
 if os.path.exists(os.path.join(ROOT, "public", "categories", "index.html")):
     fail("产物里又出现了 /categories/ 总页（已删除，README 14.3）—— 先 hexo clean 再构建")
 
-# 作品页：瀑布流画廊（栏目 / 筛选 / 卡片只含 封面/标题/简介/标签，点卡片直接进详情页）
+# 作品页：瀑布流画廊（按日期混排 / 筛选 / 卡片只含 封面/标题/简介/标签，点卡片直接进详情页）
 # 2026-10-18 瀑布流改版：时间轴分期、data-work、works-bodies.json 已随「就地展开全文」下线。
+# 2026-12-17 站主要求取消「原创 / 同人」分区：不再有栏目切换，作品按日期倒序混排。
 works = read("works/index.html")
 if not works:
     fail("缺少作品页 works/index.html")
 else:
     if works.count('class="work-gallery"') != 1:
         fail("作品页画廊出现 %d 次（应为 1 次，多于 1 次通常是注释里写了标签）" % works.count('class="work-gallery"'))
-    if 'class="work-tab' not in works:
-        fail("作品页缺少「原创 / 同人」栏目切换")
+    if 'class="work-tab' in works or 'class="work-pane' in works or 'data-origin=' in works:
+        fail("作品页残留旧版「原创 / 同人」栏目切换结构（已取消分区，应无 work-tab/work-pane/data-origin）")
+    if 'works-note' not in works:
+        fail("作品页缺少日期口径脚注（works-note）")
     if 'class="filter-pill"' not in works:
         fail("作品页缺少标签筛选")
     if 'id="work-block-mode"' not in works:
@@ -276,8 +296,10 @@ if "credits-list" not in homes:
 if "sticky-note" in homes:
     fail("首页仍在使用旧便签样式（sticky-note）")
 
-# 主题里那些从不加载的厂商资源（评论/放大/动画库等）应当已被删除，别再被带回产物里
-DEAD_ASSETS = ["gitalk", "twikoo", "jquery.fancybox", "simple-lightbox",
+# 主题里那些从不加载的厂商资源（评论/放大/动画库等）应当已被删除，别再被带回产物里。
+# 例外：twikoo.min.js 在 2026-12 启用 Twikoo 评论后是**有意自托管**的（comment.ejs
+# 从主题 source/js/ 本地加载，避免运行时依赖 CDN），不算死资产。
+DEAD_ASSETS = ["gitalk", "jquery.fancybox", "simple-lightbox",
                "jquery.min.js", "animate.min.css", "prism.css"]
 for root_dir, _, files in os.walk(PUB):
     for name in files:
@@ -414,7 +436,7 @@ print("\n== 图片（合计 %.2f MB） ==" % (total_img / 1048576.0))
 for sz, rel in imgs[:6]:
     print("   %8.1f KB  %s" % (sz / 1024.0, rel))
 if total_img > 1.5 * 1048576:
-    warn("图片总量 %.2f MB 偏大（可用 tools/images/optimize-images.py 压缩）" % (total_img / 1048576.0))
+    warn("图片总量 %.2f MB 偏大（作品图用 tools/images/make-work-images.py 或 import-artworks.py 重出多尺寸，别直接放原图）" % (total_img / 1048576.0))
 
 # ---------------------------------------------------------------- 6 静默失效三查
 # 下面这些问题都不会让构建报错，只会在页面上「悄悄少一块」，
@@ -482,7 +504,7 @@ except ImportError:
     warn("没装 PyYAML，跳过数据文件与菜单校验（py -3 -m pip install PyYAML）")
 
 # 6.5 文档链接必须指向真实存在的文件（改文档时最容易留死链）
-#     根目录的 *.md 与 tools/ 下的 *.md 都查（README 第 13 节 是给 AI 看的一页纸约束）
+#     根目录的 *.md 与 tools/ 下的 *.md 都查（README 第 7、12 节是给人和 AI 看的约束）
 _doc_link_targets = sorted(glob.glob(os.path.join(ROOT, "*.md")))
 _doc_link_targets += sorted(glob.glob(os.path.join(ROOT, "tools", "**", "*.md"), recursive=True))
 for doc in _doc_link_targets:
@@ -495,16 +517,14 @@ for doc in _doc_link_targets:
 
 # 6.6 文档与注释别再教「已经删掉的东西」。
 #     2026-10 整理时，6 个 .cmd + deploy.ps1 + tools\backup.ps1 合并成了一个入口
-#     （1 开始使用.cmd + tools\hexo-ui.ps1）。这里只提醒、不判失败：
-#     文档里可能是在讲「以前是什么样」的历史说明，机器分不清历史与指令。
-#     扫描范围包含 source/_data/*.yml 与 tools/*.py —— 本轮就曾在
-#     music.yml / works.yml / fetch-netease.py 的注释里留下过时的启动器名。
+#     （1 开始使用.cmd + tools\hexo-ui.ps1）。
+#     这里只提醒、不判失败：文档里可能是在讲「以前是什么样」的历史说明，
+#     机器分不清历史与指令。扫描范围包含 source/_data/*.yml 与 tools/*.py。
 STALE_IN_DOCS = {
     "重新生成.cmd": "已合并进「1 开始使用.cmd」的菜单 [2]",
     "看效果.cmd": "已合并进菜单 [2]",
     "发布上线.cmd": "已合并进菜单 [3]",
     "更新歌单.cmd": "已合并进菜单 [6]",
-    "写文章打开 HexoHub.cmd": "已合并进菜单 [1]",
     "先备份.cmd": "已合并进菜单 [4]",
     "deploy.ps1": "逻辑已并入 tools\\hexo-ui.ps1",
     "backup.ps1": "逻辑已并入 tools\\hexo-ui.ps1",
@@ -527,7 +547,7 @@ for doc in _doc_targets:
 
 # ---------------------------------------------------------------- 7 用字 ∩ 字体覆盖
 # 正文字体（fusion-pixel-12px-proportional-zh_hans.woff2）目前是全量文件，
-# 但如果哪天按 README 第 10 节的计划用 cn-font-split 做子集化，新文章里出现
+# 但如果将来用 cn-font-split 做子集化（目前只是计划，README 第 10 节只写了字体口径），新文章里出现
 # 字体未收录的字符就会**静默**回退成系统字体（Microsoft YaHei），像素风破功
 # 而且构建不报错。这里提前把「站点实际用字 ∩ 字体 cmap」算一遍：
 # 缺字时提醒重裁字体，让「子集化省钱」和「不掉字」两边好处都拿到。
@@ -701,7 +721,7 @@ else:
             warn("npm audit 超时（180s），跳过本次审计")
 
 # ---------------------------------------------------------------- 10 审美门禁
-# README 第 13 节 把视觉约束写成了给人和 AI 看的一页纸。但文档靠自觉 ——
+# README 第 12 节 把视觉约束写成了给人和 AI 看的几条。但文档靠自觉 ——
 # 这份检查把其中**最容易在无意中被写回去**的几条变成机器拦截（源自 Patina 的
 # /check-y2k 思路：把审美规则做成构建门禁，而不是只写在文档里）。
 #
@@ -709,14 +729,19 @@ else:
 #   * 只拦「一定是错的」→ fail。判不准的一律 warn，宁可漏报不可误报，
 #     否则门禁会被「反正总在报错」而整体绕开，比没有更糟。
 #   * 不做「全量规则扫描」那种大而全的东西 —— 只查真正踩过的坑。
-print("\n== 审美门禁（README 13.7 节反规则清单的可检查部分） ==")
-CSS_MAIN = os.path.join(ROOT, "source", "css", "xp-custom.css")
+print("\n== 审美门禁（README 第 12 节「写样式前」的可检查部分） ==")
+# 设计系统已拆成 source/_css/*.css 分片（按顶层分节，拼接顺序即文件名序），
+# 构建时由 scripts/build-css.js 拼成 /css/xp-custom.css。这里按同样顺序读回全文。
+CSS_DIR = os.path.join(ROOT, "source", "_css")
+CSS_PARTS = sorted(glob.glob(os.path.join(CSS_DIR, "*.css")))
 gate_passed, gate_notes = [], []
 
-if not os.path.exists(CSS_MAIN):
-    fail("缺少 source/css/xp-custom.css（本站设计系统的唯一真源）")
+if not CSS_PARTS:
+    fail("缺少 source/_css/*.css（本站设计系统的唯一真源，已拆成按节分片）")
 else:
-    css = open(CSS_MAIN, encoding="utf-8", errors="replace").read()
+    css = "\n".join(
+        open(p, encoding="utf-8", errors="replace").read() for p in CSS_PARTS
+    )
     css_lines = css.splitlines()
 
     # --- 10.1 圆角：只允许 DESIGN.md 5.2 列表里的值 -----------------------
@@ -751,7 +776,7 @@ else:
              "要么改回表里的值（3px 是默认），要么先把它加进 5.2 并写明用在哪" % detail)
         gate_notes.append("圆角有 %d 种表外值" % len(bad_radius))
     else:
-        gate_passed.append("圆角全部落在 5.2 语义表内")
+        gate_passed.append("圆角全部落在语义表内（卡片 5px / 窗口 8px / 控件 3px）")
 
     # --- 10.2 深色模式成对：:root 定义的「颜色类」变量须在 html.dark 有对应 ---
     # 本站出错最多的地方。只查 :root 第一个块里的变量，且**排除**两类：
@@ -844,7 +869,7 @@ else:
     # 曾经 v3.0 时代组件样式被抄到 6 个页面各自演化，同一组件三套值。
     # 这里查「同一组件样式是否又散落在其它 .css」。
     other_css = [f for f in glob.glob(os.path.join(ROOT, "source", "**", "*.css"), recursive=True)
-                 if os.path.normcase(f) != os.path.normcase(CSS_MAIN)
+                 if not os.path.normcase(f).startswith(os.path.normcase(CSS_DIR) + os.sep)
                  and "vendor" not in os.path.normcase(f).split(os.sep)]
     dup = []
     for f in other_css:
@@ -858,7 +883,7 @@ else:
     else:
         gate_passed.append("XP 组件样式未外泄（唯一真源）")
 
-    # --- 10.5 字号：只能取 13.3.3 那张表里的档 --------------------------------
+    # --- 10.5 字号：只能取字号阶梯表里的档 -----------------------------------
     # 2026-11-07 收敛注脚那轮加的。此前「小一号灰字」散在四档：致谢栏 14、
     # 相关文章日期 13、404 提示 15、首页简介 13 —— 同一个语义四个值，
     # 改一次要翻四处，还看不出哪个是基准。现在屏外注脚统一走 --fs-note。
@@ -912,12 +937,12 @@ else:
     if bad_fs:
         detail = "；".join("%s（L%s）" % (v, ",".join(str(x) for x in ls[:3]))
                           for v, ls in sorted(bad_fs.items()))
-        warn("xp-custom.css 出现 13.3.3 字号表之外的取值：%s —— 屏外注脚用 "
+        warn("xp-custom.css 出现字号阶梯之外的取值：%s —— 屏外注脚用 "
              "--fs-note，屏内用 --lcd-*；确实是组件专属值就加进本节的 "
              "FS_LITERAL_OK 并写明用在哪" % detail)
         gate_notes.append("字号有 %d 种表外值" % len(bad_fs))
     else:
-        gate_passed.append("字号全部落在 13.3.3 阶梯内（token / 登记值 / 关键词）")
+        gate_passed.append("字号全部落在阶梯内（token / 登记值 / 关键词）")
 
     # --pill-size 由 scripts/xp-content.js 按文章数写成行内样式，CSS 里只有引用，
     # 不能算「未定义」。
@@ -1039,7 +1064,8 @@ else:
         print("   （无检查项）")
 
 # ---------------------------------------------------------------- 10.7 JS 语法门禁
-# README 13.3a「注入的 JS 必须单独做语法检查」—— 2026-11-01 曾因 xp-content.js 里
+# README 第 12 节「塞进页面的 JSON 要过 json()」那条的延伸：注入的 JS 必须单独做语法检查
+# —— 2026-11-01 曾因 xp-content.js 里
 # routeJs 的模板字符串引号没闭合，生成出 public/js/xp-win-actions.js 语法错误，
 # 导致全站 40 个页面的窗口「最小化/最大化/关闭」三键全部失效。原因正是没有机器拦。
 # 这里把「每个注入到产物的 JS 都能过 node --check」变成硬门禁。

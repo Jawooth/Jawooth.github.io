@@ -3,12 +3,12 @@
  * 底部 XP 任务栏 + 开始菜单
  *
  * 结构说明：
- *   - 样式已全部移入 source/css/xp-custom.css（可缓存，不再每页内联 3.5KB）
+ *   - 样式已全部移入 source/_css/ 分片（构建期拼成 /css/xp-custom.css，可缓存，不再每页内联 3.5KB）
  *   - 本文件只保留 HTML 骨架与交互 JS
  *   - 待办窗口改为构建期注入（见 scripts/xp-enhance.js），不再运行时插 DOM
  */
 
-const SITE_TITLE = (hexo.config && hexo.config.title) || '我的小站';
+const SITE_TITLE = (hexo.config && hexo.config.title) || 'Jawoo';
 /* ⚠ 这个兜底值故意和 scripts/xp-enhance.js 里的 '' 不同：那边用空串当
    「不补标题后缀」的开关，这边是关机错误框/蓝屏上的显示文案，必须有个能看的名。 */
 
@@ -47,17 +47,49 @@ const START_ICONS = {
   /* 「文章」：蓝头纸 —— 导航把「文章」和「杂谈」合并成了「文字」（见
      _config.minimalism.yml 里 Essays: /blog/ 那段），这张纸**挪给「文字」用**。 */
   '/blog/': pixOrThrow('icon-post'),         /* 蓝头纸，与窗口标题 icon-post 同一张画 */
-  '/games/': pixOrThrow('icon-gamepad'),     /* 像素手柄 */
+  '/games/': pixOrThrow('icon-wrench'),      /* 工具：菜单改叫「工具」，用扳手（m02738） */
   '/archives/': pixOrThrow('nav-archives'),  /* 档案盒 */
   /* 致谢页（/thanks/）不在导航里，所以不会出现在开始菜单；但任务栏的
      "当前页面"图标要认它，否则会退化成兜底的文档图标（2026-10-15 补）。 */
-  '/thanks/': pixOrThrow('nav-thanks')       /* 像素爱心 */
+  '/thanks/': pixOrThrow('nav-thanks'),      /* 像素爱心 */
+  /* 友链页：两个人像（Silk Group，icon-friends）。 */
+  '/links/': pixOrThrow('icon-friends'),
+  /* 404 页（2026-12-13）：不登记就退成灰色问号兜底（截图里那个「?」）。
+     用 warning 图标的同一份画 —— 和 404 窗口标题里那颗图标保持一致。 */
+  '/404.html': pixOrThrow('icon-warn')       /* 黄底红叹号警告牌 */
 };
 /* 兜底图标：一张折角文档（导航里加了未知页面、或打开了文章/作品详情页时用）。
    配色用"白纸 + 深蓝描边"：任务栏按钮是浅灰底、开始菜单是白底，
    这种配色的对比度在两种底色上都够（2026-10-15 统一）。
    2026-10-22 起也走像素点阵（icon-fallback，画在 xp-icons.js）。 */
 const START_ICON_FALLBACK = pixOrThrow('icon-fallback');
+
+/* 当前页面的图标：先查 START_ICONS，查不到再按「页面类型」归到对应栏目的图标。
+   2026-12-14 站主要求：文章页任务栏别再显示兜底的灰问号文档，用「文字」那张橙纸；
+   作品页用调色板；游戏子页用手柄（/games/ 本身已在表里）。
+
+   为什么在**构建期**决定、而不是运行时看 DOM 猜：
+   Hexo 的 locals.page 带着真实分类，比运行时嗅探 .post-content 可靠；
+   而且图标从一开始就是对的，不会出现「先灰问号、再跳成橙纸」的闪动。 */
+function pageCategoryNames(page) {
+  const cats = page && page.categories;
+  if (!cats) return [];
+  try {
+    if (typeof cats.toArray === 'function') return cats.toArray().map((c) => String(c.name));
+    if (Array.isArray(cats.data)) return cats.data.map((c) => String(c.name));
+  } catch (e) { /* 分类对象形状变了就当没有分类，别让构建炸在这一步 */ }
+  return [];
+}
+function pageIcon(currentPath, page) {
+  const p = normalizeRoutePath(currentPath);
+  if (START_ICONS[p]) return START_ICONS[p];
+  if (p.indexOf('/games/') === 0) return START_ICONS['/games/'];
+  const isPost = !!(page && (page.__post === true || page.layout === 'post'));
+  if (isPost) {
+    return pageCategoryNames(page).indexOf('作品') >= 0 ? START_ICONS['/works/'] : START_ICONS['/blog/'];
+  }
+  return START_ICON_FALLBACK;
+}
 
 /* 页面显示名：一律由 buildPageTitles() 从导航配置（_config.minimalism.yml 的 menu）
    生成。曾有一份 START_NAMES 常量表当「helper 不传名字时的兜底」，但它没有任何
@@ -144,7 +176,9 @@ function buildQuickLaunch(currentPath) {
 // ---------------------------------------------------------------- 任务栏 HTML
 /* ⚠ 是函数不是常量：里面的 ${buildStartItems()} 要读主题配置（menu），
    而常量会在模块加载时就把值定死 —— 那时配置还是空的（见上面的说明）。 */
-function taskbarHTML(currentPath) {
+function taskbarHTML(currentPath, page) {
+  /* 构建期就定好这一页的图标：模板里先渲染对的那个，运行时不再覆盖（见 setCurrentPage）。 */
+  const pageIconSvg = pageIcon(currentPath, page);
   return `
 <!-- 阅读进度条（2026-11-05）。贴在窗口最顶端、任务栏之外的一条 3px 细线。
      放在这里而不是文章模板里：任务栏脚本每页都注入，而进度条只需要 DOM
@@ -163,7 +197,9 @@ function taskbarHTML(currentPath) {
 <div class="xp-taskbar">
   <div class="xp-taskbar-left">
     <button class="xp-start-btn" id="xpStartBtn" type="button" title="开始菜单" aria-haspopup="true" aria-expanded="false" aria-controls="xpStartMenu">
-      <svg class="xp-start-icon" viewBox="0 0 16 16" width="1.2em" height="1.2em" aria-hidden="true"><g>${pixOrThrow('tray-start')}</g></svg>
+      <!-- 2026-12-13：开始徽标从 Win10/11 平铺方块（pixOrThrow('tray-start')）换成 XP 飘旗。
+           手绘矢量，左列下沉 + 整体微斜，19px 下才有「飘」的观感；不依赖 emit-smooth 重跑。 -->
+      <svg class="xp-start-icon" viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true"><g transform="rotate(-5 12 12)"><path fill="#E2452F" d="M2.6 7.4 C6 5.2 9 7.6 11.2 6.0 L11.2 13.0 C9 14.8 6 12.2 2.6 14.4 Z"/><path fill="#79B62C" d="M12.6 4.6 C15.6 2.6 18.8 5.0 21.6 3.4 L21.6 10.4 C18.8 12.2 15.6 9.6 12.6 11.4 Z"/><path fill="#1E5FD0" d="M2.6 15.6 C6 13.4 9 15.8 11.2 14.2 L11.2 21.2 C9 23.0 6 20.4 2.6 22.4 Z"/><path fill="#F0AE14" d="M12.6 12.8 C15.6 10.8 18.8 13.2 21.6 11.6 L21.6 18.6 C18.8 20.4 15.6 17.8 12.6 19.6 Z"/></g></svg>
       <span class="xp-start-text">开始</span>
     </button>
 ${buildQuickLaunch(currentPath)}  </div>
@@ -174,10 +210,11 @@ ${buildQuickLaunch(currentPath)}  </div>
          行为在下面 taskItemToggle()，状态同步在 xp-content.js 的 syncPageWin()。 -->
     <div class="xp-taskbar-item active" id="xpTaskbarItem" role="button" tabindex="0"
          aria-label="窗口按钮：点击最小化或还原当前页面窗口">
-      <!-- 图标内容由 setCurrentPage() 按当前页面的 URL 从 START_ICONS 取，
-           与开始菜单里那一项**同一个图标**（2026-10-15 站主要求两处对应）。
-           这里先放兜底的文档图标：JS 跑起来前的一瞬间、或 JS 被禁用时也说得过去。 -->
-      <svg class="xp-taskbar-icon" id="xpTaskbarIcon" viewBox="0 0 16 16" width="1.2em" height="1.2em" aria-hidden="true">${START_ICON_FALLBACK}</svg>
+      <!-- 图标内容：构建期由 pageIcon() 按当前路径与页面分类决定（文章 → 橙纸、
+           作品 → 调色板、栏目首页 → 该栏目图标），与开始菜单里那一项**同一个图标**
+           （2026-10-15 站主要求两处对应；2026-12-14 补上文章/作品详情页）。
+           运行时 setCurrentPage 只在 START_ICONS 命中时才改写，不会把这里的值冲掉。 -->
+      <svg class="xp-taskbar-icon" id="xpTaskbarIcon" viewBox="0 0 16 16" width="1.2em" height="1.2em" aria-hidden="true">${pageIconSvg}</svg>
       <span class="xp-taskbar-title" id="xpTaskbarTitle">页面</span>
     </div>
   </div>
@@ -188,7 +225,7 @@ ${buildQuickLaunch(currentPath)}  </div>
          浮球会压内容（播放器就为此从右下角浮层改成页内），托盘天然不占地。
          默认 hidden，滚动超过一屏才出现 —— 在页面顶部时它没有意义。
          箭头手绘、不走图标管线：node_modules 里 icon-park 的包是空的，
-         现在无法重跑 emit-smooth，加新 id 会构建失败（见 README 第 14 节）。 -->
+         现在无法重跑 emit-smooth，加新 id 会构建失败（管线说明见 tools/README.md「图标」一节）。 -->
     <button class="xp-tray-btn" id="xpTopBtn" type="button" title="回到顶部" aria-label="回到顶部" hidden>
       <svg viewBox="0 0 16 16" width="1.2em" height="1.2em" aria-hidden="true"><path d="M8 3.2L3.1 8h2.6v4.8h4.6V8h2.6z" fill="currentColor"/></svg>
     </button>
@@ -197,8 +234,16 @@ ${buildQuickLaunch(currentPath)}  </div>
       <svg id="xpVolOff" viewBox="0 0 16 16" width="1.2em" height="1.2em" aria-hidden="true" style="display:none"><g>${pixOrThrow('tray-vol-off')}</g></svg>
     </button>
     <button class="xp-tray-btn" id="xpThemeBtn" type="button" title="切换深色模式" aria-pressed="false" aria-label="切换深色模式">
-      <svg id="xpThemeSun" viewBox="0 0 16 16" width="1.2em" height="1.2em" aria-hidden="true"><g>${pixOrThrow('tray-sun')}</g></svg>
-      <svg id="xpThemeMoon" viewBox="0 0 16 16" width="1.2em" height="1.2em" aria-hidden="true" style="display:none"><g>${pixOrThrow('tray-moon')}</g></svg>
+      <svg id="xpThemeSun" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+        <circle cx="8" cy="8" r="5" fill="#ffff00" stroke="#ffffff" stroke-width="0.5"/>
+        <circle cx="8" cy="2" r="1" fill="#ffffff"/><circle cx="8" cy="14" r="1" fill="#ffffff"/>
+        <circle cx="2" cy="8" r="1" fill="#ffffff"/><circle cx="14" cy="8" r="1" fill="#ffffff"/>
+        <circle cx="3.5" cy="3.5" r="0.8" fill="#ffffff"/><circle cx="12.5" cy="12.5" r="0.8" fill="#ffffff"/>
+        <circle cx="3.5" cy="12.5" r="0.8" fill="#ffffff"/><circle cx="12.5" cy="3.5" r="0.8" fill="#ffffff"/>
+      </svg>
+      <svg id="xpThemeMoon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" style="display:none">
+        <path d="M11 2a6 6 0 1 0 3 11A7 7 0 0 1 11 2z" fill="#e8e8ff" stroke="#ffffff" stroke-width="0.5"/>
+      </svg>
     </button>
     <div class="xp-taskbar-clock" id="xpClock">
       <span id="xpClockTime">--:--</span>
@@ -240,7 +285,7 @@ function buildPageTitles() {
   map['/tags/'] = '标签';
   map['/categories/'] = '分类';
   /* 致谢页不在导航里，但任务栏标题也该显示干净的「致谢」而不是
-     document.title 拼出来的「致谢 | 我的小站」（2026-10-15 补）。 */
+      document.title 拼出来的「致谢 | Jawoo」（2026-10-15 补）。 */
   map['/thanks/'] = '致谢';
   return map;
 }
@@ -263,6 +308,19 @@ function shutdownText() {
     /* 音效开关：见 shutdownText 上方注释的两层开关说明。 */
     sound: c.sound === undefined ? true : (c.sound === true || c.sound === 'true'),
     button: str(c.button, '关机'),
+    /* 关机三选面板（2026-12-17）：点「关机」先弹 XP 的「关闭计算机」面板，
+       三条去路 + 取消。文案都在 _config.yml 的 shutdown: 段。 */
+    dialogTitle: str(c.dialog_title, '关闭计算机'),
+    dialogLead: str(c.dialog_lead, '选择您希望计算机执行的操作：'),
+    standby: str(c.standby, '待机'),
+    standbyHint: str(c.standby_hint, '让计算机进入睡眠状态'),
+    poweroff: str(c.poweroff, '关闭计算机'),
+    poweroffHint: str(c.poweroff_hint, '关闭 Windows'),
+    restart: str(c.restart, '重新启动'),
+    restartHint: str(c.restart_hint, '重新启动 Windows'),
+    cancel: str(c.cancel, '取消'),
+    restartHead: str(c.restart_head, '正在重新启动...'),
+    restartSub: str(c.restart_sub, '正在保存设置...'),
     errorTitle: str(c.error_title, SITE_TITLE),
     errorLines: arr(c.error_lines, ['关闭计算机时发生严重错误。', '系统即将停止响应，未保存的内容将会丢失。']),
     errorOk: str(c.error_ok, '确定'),
@@ -364,12 +422,19 @@ return `
     var titleEl = document.getElementById('xpTaskbarTitle');
     if (titleEl) titleEl.textContent = title;
     var item = document.getElementById('xpTaskbarItem');
-    if (item) item.setAttribute('title', title);
+    if (item) {
+      /* 任务栏那一格同时是最小化 / 还原入口（2026-12-17）：记下页面名供状态同步用，
+        初始是「窗口在桌面」态，aria-pressed=true。 */
+      item.setAttribute('data-xp-title', title);
+      item.setAttribute('aria-pressed', 'true');
+      item.setAttribute('title', title + ' · 点击最小化窗口');
+    }
 
     /* 图标：与开始菜单**同一份 START_ICONS**，按 URL 取（2026-10-15 站主要求两处对应）。
-       取不到就退成兜底的文档图标 —— 文章/作品详情页的 URL 不在导航里，走这一支。 */
+       URL 不在表里（文章 / 作品 / 游戏详情页）时**什么都不做** —— 构建期 pageIcon()
+       已经按页面分类渲染好了那一枚，这里再用兜底图标覆盖会把它们打回灰问号。 */
     var iconEl = document.getElementById('xpTaskbarIcon');
-    if (iconEl) iconEl.innerHTML = PAGE_ICONS[path] || PAGE_ICON_FALLBACK;
+    if (iconEl && PAGE_ICONS[path]) iconEl.innerHTML = PAGE_ICONS[path];
   }
   setCurrentPage();
 
@@ -382,21 +447,21 @@ return `
      状态同步（act/closeWindow → 任务栏）在 xp-content.js；这里是反向的点击入口。 */
   var taskItem = document.getElementById('xpTaskbarItem');
   function taskItemToggle() {
-    var min = document.querySelector('.content-container.is-minimized') ||
-              document.querySelector('.xp-page-fullwidth .xp-window.is-minimized');
-    if (min) {
-      min.classList.remove('is-minimized');
-      taskItem.classList.add('active');
-      try { min.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
-      if (window.xpBeep) window.xpBeep('open');
+    if (!taskItem) return;
+    /* 优先取页面里唯一那扇「当前页窗口」；已关闭的排除掉（只能从「恢复」chip 回来）。 */
+    var win = document.querySelector('.content-container:not([data-xp-closed])') ||
+              document.querySelector('.xp-page-fullwidth .xp-window:not([data-xp-closed])');
+    if (!win) return;
+    var minimized = win.classList.contains('is-minimized') || win.classList.contains('xp-min-out');
+    /* 最小化/还原的全部逻辑（淡出淡入、滚动位置记忆、任务栏 aria/title 同步、提示音）
+       在 xp-content.js 的 /js/xp-win-actions.js 里统一实现，经 window.xpMinimizeWindow 暴露。 */
+    if (typeof window.xpMinimizeWindow === 'function') {
+      window.xpMinimizeWindow(win, !minimized);
       return;
     }
-    var open = document.querySelector('.content-container:not(.is-minimized):not([data-xp-closed])');
-    if (open) {
-      open.classList.add('is-minimized');
-      taskItem.classList.remove('active');
-      if (window.xpBeep) window.xpBeep('close');
-    }
+    win.classList.toggle('is-minimized', !minimized);
+    taskItem.classList.toggle('active', minimized);
+    if (window.xpBeep) window.xpBeep(minimized ? 'open' : 'close');
   }
   if (taskItem) {
     taskItem.addEventListener('click', taskItemToggle);
@@ -412,6 +477,98 @@ return `
      的上次访问时间 —— 静态站没有推送，这里只服务「回访」场景：
      首次来访只记账不提示，手机上整段跳过（任务栏太挤，气球会压内容）。
      节流：同一篇最新文章只提示一次（xp-balloon-seen），关掉/点掉都算看过。 */
+  (function notifyInit() {
+    var bal = document.getElementById('xpBalloon');
+    var txt = document.getElementById('xpBalloonText');
+    if (!bal || !txt) return;
+    var queue = [], busy = false, closing = false, timer = null, current = null, titleEl = null;
+
+    function ensureTitle() {
+      if (!titleEl) {
+        titleEl = document.createElement('p');
+        titleEl.className = 'xp-balloon-title';
+        titleEl.id = 'xpBalloonTitle';
+        bal.insertBefore(titleEl, txt);
+      }
+      return titleEl;
+    }
+    function arm(ms) {
+      clearTimeout(timer);
+      if (ms > 0) timer = window.setTimeout(finish, ms);
+    }
+    /* 淡出（.show 摘掉 → 260ms 后藏）走完再排下一条（2026-12-17）：
+       排队中的通知一次只显示一条，避免两条叠在一起。 */
+    function finish() {
+      if (!busy || closing) return;
+      closing = true;
+      clearTimeout(timer);
+      timer = null;
+      var item = current;
+      bal.classList.remove('show');
+      if (item && typeof item.onHide === 'function') item.onHide();
+      window.setTimeout(function () {
+        bal.hidden = true;
+        busy = false;
+        closing = false;
+        current = null;
+        pump();
+      }, 280);
+    }
+    function pump() {
+      if (busy || closing || !queue.length) return;
+      var item = queue.shift();
+      busy = true;
+      current = item;
+      if (item.title) {
+        ensureTitle().textContent = item.title;
+        titleEl.hidden = false;
+      } else if (titleEl) {
+        titleEl.hidden = true;
+        titleEl.textContent = '';
+      }
+      txt.textContent = item.text || '';
+      bal.hidden = false;
+      window.requestAnimationFrame(function () { bal.classList.add('show'); });
+      if (typeof item.onShow === 'function') item.onShow();
+      var ms = (item.timeout === undefined || item.timeout === null) ? 6000 : Number(item.timeout);
+      if (ms > 0) arm(ms);          /* timeout <= 0：不自动消失，等用户关掉 */
+    }
+
+    bal.addEventListener('mouseenter', function () {
+      if (busy) { clearTimeout(timer); timer = null; }
+    });
+    bal.addEventListener('mouseleave', function () {
+      if (busy && !closing) arm(2500);
+    });
+    bal.addEventListener('click', function (e) {
+      var close = (e.target && e.target.closest) ? e.target.closest('.xp-balloon-close') : null;
+      if (close) { e.stopPropagation(); finish(); return; }
+      var item = current;
+      finish();
+      if (item && item.href) window.location.href = item.href;
+    });
+
+    /* 对外接口 window.XP.notify({ title, text, timeout, href })（2026-12-17）：
+       复用现有气球 DOM/CSS；队列一次一条；>=901px 才显示（手机上任务栏太挤）。
+       timeout 默认 6000ms，<=0 表示常驻；hover 暂停、移出后 2500ms 自动散。 */
+    window.XP = window.XP || {};
+    window.XP.notify = function (opts) {
+      if (!opts) return;
+      var text = String(opts.text === undefined ? '' : opts.text);
+      if (!text) return;
+      try { if (!window.matchMedia('(min-width: 901px)').matches) return; } catch (e) {}
+      queue.push({
+        title: opts.title ? String(opts.title) : '',
+        text: text,
+        timeout: opts.timeout,
+        href: opts.href ? String(opts.href) : '',
+        onShow: opts.onShow,
+        onHide: opts.onHide
+      });
+      pump();
+    };
+  })();
+
   (function balloonInit() {
     var BALLOON_ON = ${balloonCfg().enabled};
     var BALLOON_DELAY = ${balloonCfg().delayMs};
@@ -427,39 +584,18 @@ return `
     if (!dates.length || !last || !(dates[0] > last)) return;
     try { if (localStorage.getItem(KEY_SEEN) === dates[0]) return; } catch (e) {}
     try { if (!window.matchMedia('(min-width: 901px)').matches) return; } catch (e) {}
-    var bal = document.getElementById('xpBalloon');
-    var txt = document.getElementById('xpBalloonText');
-    if (!bal || !txt) return;
     var latest = dates[0];
     var n = 0;
     for (var i = 0; i < dates.length; i++) if (dates[i] > last) n++;
-    var timer = null, shown = false;
-    function markSeen() { try { localStorage.setItem(KEY_SEEN, latest); } catch (e) {} }
-    function hide() {
-      if (!shown) return;
-      shown = false;
-      bal.classList.remove('show');
-      clearTimeout(timer);
-      window.setTimeout(function () { bal.hidden = true; }, 260);   /* 等淡出走完再藏 */
-      markSeen();
-    }
-    function arm(ms) { clearTimeout(timer); timer = window.setTimeout(hide, ms); }
-    txt.textContent = '自你上次来访，多了 ' + n + ' 篇新文章。点击查看归档。';
     window.setTimeout(function () {
-      bal.hidden = false;
-      window.requestAnimationFrame(function () { bal.classList.add('show'); });
-      shown = true;
-      markSeen();
-      arm(6000);
+      if (!window.XP || typeof window.XP.notify !== 'function') return;
+      window.XP.notify({
+        text: '自你上次来访，多了 ' + n + ' 篇新文章。点击查看归档。',
+        timeout: 6000,
+        href: '/archives/',
+        onShow: function () { try { localStorage.setItem(KEY_SEEN, latest); } catch (e) {} }
+      });
     }, BALLOON_DELAY);
-    bal.addEventListener('mouseenter', function () { clearTimeout(timer); });
-    bal.addEventListener('mouseleave', function () { arm(2500); });
-    bal.addEventListener('click', function (e) {
-      var close = (e.target && e.target.closest) ? e.target.closest('.xp-balloon-close') : null;
-      if (close) { e.stopPropagation(); hide(); return; }
-      hide();
-      window.location.href = '/archives/';
-    });
   })();
 
   // ========== 开始菜单 ==========
@@ -576,17 +712,20 @@ return `
       ticking = false;
       var vh = window.innerHeight || document.documentElement.clientHeight;
       var y = window.pageYOffset || document.documentElement.scrollTop || 0;
-      var maxY = Math.max(0, (document.documentElement.scrollHeight || 0) - vh);
-      /* 进度按「整页可滚动距离」算，不按正文元素算。
-         试过按 .post-content 自身算，短文章上完全不成立 —— 实测 /about-me/ 的正文
-         只比视口高 152px，那条线只在 150px 的滚动窗口里闪一下就到 100% 然后隐藏，
-         等于没有。整页口径虽然把页脚那 100 多 px 也算进去，但单调、可预期，
-         和读者「我这页看到哪了」的直觉一致。 */
-      var p = maxY > 0 ? y / maxY : 0;
+      /* 进度只按「正文」算，不按整页：页脚、评论、侧栏都不该算进阅读进度。
+         getBoundingClientRect 是视口坐标，换算成文档坐标要加上当前滚动量。 */
+      var rect = body.getBoundingClientRect();
+      var top = rect.top + y;
+      var height = body.offsetHeight || rect.height;
+      /* 长文：正文顶对齐视口顶 = 0%，正文底对齐视口底 = 100%。
+         短文（正文比视口还矮）：没有「底对齐底」的位置，改用正文自身高度作分母，
+         否则一进正文就 100%，那根线等于不会动。 */
+      var denom = height > vh ? height - vh : height;
+      var p = denom > 0 ? (y - top) / denom : 0;
       if (p < 0) p = 0;
       if (p > 1) p = 1;
-      /* 页顶不显示（还没开始读）；页面本来就一屏时不显示（没有进度可言）。 */
-      var show = maxY > 120 && y > 40 && p > 0.005;
+      /* 正文太短（本来一屏）就不显示；读完保留 100%，让读者知道读完了。 */
+      var show = height > 120 && y > 40 && p > 0.005;
       /* ⚠ 判断写「!==」不是「===」：hidden 与 show 应当是相反的，
          hidden === !show 表示「状态已经对了」，这时什么都不用做。
          写成 === 再进分支，就等于「状态对了才去改」，会把该显示的按回隐藏 ——
@@ -777,7 +916,7 @@ return `
       '<div class="xp-window-title">' +
         '<span class="xp-window-title-text">' +
           '<svg width="1.15em" height="1.15em" viewBox="0 0 16 16" aria-hidden="true">' +
-            '<use href="#icon-warn"></use>' +
+            '<use href="#icon-critical"></use>' +
           '</svg> ' + T.errorTitle +
         '</span>' +
         '<span class="xp-window-btns" role="group" aria-label="窗口操作">' +
@@ -884,8 +1023,147 @@ return `
     setTimeout(restore, 30000);
   }
 
+  // ---- 关机三选面板（2026-12-17 站主要求，仿 XP「关闭计算机」） ----
+  /* 点「关机」先弹这一层：待机 / 关闭计算机 / 重新启动 + 取消。
+     · 待机     → 调 xp-screensaver.js 的 show()（经 window.XP_SCREENSAVER_SHOW 暴露）
+     · 关闭计算机 → 原 shutdownSequence()（错误窗 → 蓝屏）
+     · 重新启动 → .xp-reboot 黑屏 + 三点进度条 → location.reload()
+     做这一层但不设 shuttingDown：面板打开期间不算「正在关机」，取消后一切照旧。
+     按钮类名用 .xp-power-option / .xp-power-cancel-btn，不用 .xp-window-btn，绕开
+     xp-content.js 的通用窗口处理器（data-xp-local / data-action 那套）。 */
+  var powerOpen = false;
+  function openPowerDialog() {
+    if (powerOpen || shuttingDown) return;
+    if (document.querySelector('.xp-power-layer')) return;
+    powerOpen = true;
+    setMenu(false);
+    var T = ${JSON.stringify(shutdownText())};
+    var layer = document.createElement('div');
+    layer.className = 'xp-power-layer';
+    layer.setAttribute('role', 'dialog');
+    layer.setAttribute('aria-modal', 'true');
+    layer.setAttribute('aria-label', T.dialogTitle);
+
+    function powerSvg(size) {
+      return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M12 3v9"/><path d="M7.1 5.6a8 8 0 1 0 9.8 0"/></svg>';
+    }
+    var restartSvg = '<svg class="xp-power-option-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
+    /* 待机图标用内联月牙（Feather 风格线条，stroke=currentColor 与另外两枚图标同风格；
+       原先试过 <use href="#tray-moon">，Silk 渐变在 24px 下偏淡且符号要额外进 sprite）。 */
+    var standbySvg = '<svg class="xp-power-option-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+    var powerSvgOpt = '<svg class="xp-power-option-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M12 3v9"/><path d="M7.1 5.6a8 8 0 1 0 9.8 0"/></svg>';
+
+    var box = document.createElement('div');
+    box.className = 'xp-window xp-power-dialog';
+    box.innerHTML =
+      '<div class="xp-window-title">' +
+        '<span class="xp-window-title-text">' +
+          powerSvg('1.15em') + ' ' + T.dialogTitle +
+        '</span>' +
+        '<span class="xp-window-btns" role="group" aria-label="窗口操作">' +
+          '<i class="xp-window-btn xp-error-close" role="button" tabindex="0" aria-label="关闭">' +
+            '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>' +
+          '</i>' +
+        '</span>' +
+      '</div>' +
+      '<div class="xp-window-body">' +
+        '<p class="xp-power-lead">' + T.dialogLead + '</p>' +
+        '<div class="xp-power-actions">' +
+          '<button type="button" class="xp-power-option" data-power="standby">' + standbySvg +
+            '<span class="xp-power-option-text"><span class="xp-power-option-title">' + T.standby + '</span>' +
+            '<span class="xp-power-option-hint">' + T.standbyHint + '</span></span></button>' +
+          '<button type="button" class="xp-power-option" data-power="poweroff">' + powerSvgOpt +
+            '<span class="xp-power-option-text"><span class="xp-power-option-title">' + T.poweroff + '</span>' +
+            '<span class="xp-power-option-hint">' + T.poweroffHint + '</span></span></button>' +
+          '<button type="button" class="xp-power-option" data-power="restart">' + restartSvg +
+            '<span class="xp-power-option-text"><span class="xp-power-option-title">' + T.restart + '</span>' +
+            '<span class="xp-power-option-hint">' + T.restartHint + '</span></span></button>' +
+        '</div>' +
+        '<div class="xp-power-cancel">' +
+          '<button type="button" class="xp-btn xp-power-cancel-btn">' + T.cancel + '</button>' +
+        '</div>' +
+      '</div>';
+    layer.appendChild(box);
+    document.body.appendChild(layer);
+
+    function closeDialog() {
+      if (!powerOpen) return;
+      powerOpen = false;
+      document.removeEventListener('keydown', onKey, true);
+      if (layer.parentNode) layer.parentNode.removeChild(layer);
+      var sd = document.getElementById('xpShutdown');
+      if (sd) { try { sd.focus(); } catch (e) {} }
+    }
+    function choose(action) {
+      if (action === 'standby') {
+        closeDialog();
+        if (typeof window.XP_SCREENSAVER_SHOW === 'function') window.XP_SCREENSAVER_SHOW();
+      } else if (action === 'poweroff') {
+        closeDialog();
+        shutdownSequence();
+      } else if (action === 'restart') {
+        closeDialog();
+        showReboot();
+      }
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') { e.preventDefault(); closeDialog(); return; }
+      var active = document.activeElement;
+      if ((e.key === 'Enter' || e.key === ' ') && active && active.classList && active.classList.contains('xp-error-close')) {
+        e.preventDefault(); closeDialog(); return;
+      }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        var items = Array.prototype.slice.call(layer.querySelectorAll('.xp-power-option, .xp-power-cancel-btn'));
+        if (!items.length) return;
+        var idx = items.indexOf(active);
+        var next = (e.key === 'ArrowDown') ? (idx < 0 ? 0 : idx + 1) : (idx < 0 ? -1 : idx - 1);
+        next = (next + items.length) % items.length;
+        items[next].focus();
+        e.preventDefault();
+      }
+    }
+    layer.addEventListener('click', function (e) {
+      if (e.target === layer) { e.stopPropagation(); closeDialog(); return; }
+      var opt = e.target.closest ? e.target.closest('.xp-power-option') : null;
+      if (opt) { e.stopPropagation(); choose(opt.getAttribute('data-power')); return; }
+      var cancel = e.target.closest ? e.target.closest('.xp-power-cancel-btn') : null;
+      if (cancel) { e.stopPropagation(); closeDialog(); return; }
+      var closeIco = e.target.closest ? e.target.closest('.xp-error-close') : null;
+      if (closeIco) { e.stopPropagation(); closeDialog(); return; }
+    });
+    document.addEventListener('keydown', onKey, true);
+    var defaultOpt = box.querySelector('.xp-power-option[data-power="poweroff"]') || box.querySelector('.xp-power-option');
+    if (defaultOpt) { try { defaultOpt.focus(); } catch (e) {} }
+  }
+
+  // ---- 重新启动幕（2026-12-17）：短黑屏 + 三点进度条 → location.reload() ----
+  function showReboot() {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    setMenu(false);
+    beep('shutdown');
+    var T = ${JSON.stringify(shutdownText())};
+    var layer = document.createElement('div');
+    layer.className = 'xp-reboot';
+    layer.setAttribute('role', 'status');
+    layer.setAttribute('aria-live', 'polite');
+    layer.innerHTML =
+      '<p class="xp-reboot-head">' + T.restartHead + '</p>' +
+      '<p class="xp-reboot-sub">' + T.restartSub + '</p>' +
+      '<div class="xp-reboot-bar" aria-hidden="true"><i></i><i></i><i></i></div>';
+    document.body.appendChild(layer);
+    window.setTimeout(function () { window.location.reload(); }, 1600);
+  }
+
+  /* vme50 暗号（xp-desk.js:232 调 window.XP_SHUTDOWN_EGG）直接进彩蛋，不经过三选面板。 */
+  window.XP_SHUTDOWN_EGG = shutdownSequence;
+
   var sd = document.getElementById('xpShutdown');
-  if (sd) sd.addEventListener('click', function (e) { e.stopPropagation(); shutdownSequence(); });
+  if (sd) sd.addEventListener('click', function (e) { e.stopPropagation(); openPowerDialog(); });
 })();
 `;
 }
@@ -916,10 +1194,10 @@ hexo.extend.generator.register('xpjs_taskbar', () => {
 hexo.extend.filter.register('after_render:html', (str, locals) => {
   if (!str || str.indexOf('</body>') < 0) return str;
   const ver = taskbarJsVer ? `?v=${taskbarJsVer}` : '';
-  return str.replace('</body>', taskbarHTML(locals && locals.path) + `\n<script src="/js/xp-taskbar.js${ver}" defer></script>\n</body>`);
+  return str.replace('</body>', taskbarHTML(locals && locals.path, locals && locals.page) + `\n<script src="/js/xp-taskbar.js${ver}" defer></script>\n</body>`);
 });
 
-/* ---------------------------------------------------------------- 图标标签（README 第 14 节） */
+/* ---------------------------------------------------------- 图标标签（页面用法见 README 第 10 节） */
 /* 一个页面只有一个图标，所有地方都从这里取（见上面 START_ICONS 的说明）。
    对外只暴露两个 tag：
 

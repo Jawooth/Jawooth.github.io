@@ -1,0 +1,228 @@
+/* ============ 8) 作品页组件 ============ */
+.filter-status { margin: 8px 0 0; font-size: var(--fs-ui); color: var(--text-muted); }
+
+/* ---- 作品集画廊：栏目切换 + 标签筛选 + 时间轴折叠 + 均等卡片 ---- */
+.work-toolbar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.work-tabs { display: flex; gap: 0; }
+.work-tab {
+  font-family: inherit; font-size: var(--fs-ui); font-weight: bold;
+  padding: 6px 18px; cursor: pointer;
+  color: var(--text);
+  background: var(--face);
+  border: 1px solid var(--btn-border);
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  box-shadow: inset 1px 1px 0 var(--btn-shadow-light), inset -1px 0 0 var(--btn-shadow-dark);
+  position: relative;
+}
+.work-tab + .work-tab { margin-left: -1px; }
+.work-tab:hover { background: var(--face-hover); }
+.work-tab:active { background: var(--face-active); box-shadow: inset -1px -1px 0 var(--btn-shadow-light), inset 1px 1px 0 var(--btn-shadow-dark); }
+.work-tab.is-active {
+  background: var(--surface);
+  color: var(--text-heading);
+  border-bottom: 1px solid var(--surface);
+  margin-bottom: -1px;
+  z-index: 1;
+}
+.work-tab .tab-count { font-weight: normal; font-size: var(--fs-ui); color: var(--text-muted); }
+.work-filter-bar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 2px;
+}
+.filter-label { font-size: var(--fs-ui); color: var(--text-muted); }
+.filter-pill {
+  font-family: inherit; font-size: var(--fs-ui); cursor: pointer;
+  padding: 3px 9px; border-radius: 11px;
+  color: var(--text-heading);
+  background: rgba(53, 144, 243, 0.12);
+  border: 1px solid rgba(53, 144, 243, 0.35);
+  transition: background 0.15s, color 0.15s;
+}
+.filter-pill:hover { background: rgba(53, 144, 243, 0.24); }
+/* 按下：药丸压暗并轻微凹陷，和其它 XP 控件的按下反馈方向一致。 */
+.filter-pill:active { background: rgba(53, 144, 243, 0.34); box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.18); }
+html.dark .filter-pill { color: #d6e7ff; }
+.filter-pill.is-active { background: var(--xp-blue-border); border-color: var(--xp-blue-border); color: #fff; }
+.filter-pill .pill-count { opacity: 0.75; margin-left: 2px; font-size: var(--fs-ui); }
+/* 2026-11-08：整条 label 才是「屏蔽模式」的热区（点字也能勾上），实测 82×18.4，
+  高比触控最小尺寸矮 5.6px。给 label 撑到 24，方块本身仍是 13×13 —— 不是把
+   原生控件放大（那会连带把勾选框画大），只是把可点范围补足。同一行的药丸 29px，
+   所以行高不变。 */
+.filter-block { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; font-size: var(--fs-ui); color: var(--text-muted); margin-left: 6px; cursor: pointer; }
+.filter-clear {
+  font-family: inherit; font-size: var(--fs-ui); cursor: pointer;
+  padding: 3px 10px; border-radius: 3px;
+  color: var(--text); background: var(--face);
+  border: 1px solid var(--btn-border);
+  box-shadow: inset 1px 1px 0 var(--btn-shadow-light), inset -1px -1px 0 var(--btn-shadow-dark);
+}
+.filter-clear:hover { background: var(--face-hover); }
+.filter-clear:active { background: var(--face-active); box-shadow: inset -1px -1px 0 var(--btn-shadow-light), inset 1px 1px 0 var(--btn-shadow-dark); }
+.work-pane[hidden], .work-card[hidden] { display: none; }
+
+/* 分期折叠树（.work-era*）与「展开全文」（.work-expand/.work-card-full）已随
+   2026-10-18 瀑布流改版下线，规则已删。 */
+
+/* 瀑布流（2026-10-18 站主定稿，参考小红书）：CSS columns 自适应列数 ——
+   不写死列数，只给最小列宽，容器宽就多排几列、窄就自动减（左右优先铺满）。
+   · columns: <最大列数> <每列最小宽>：1400 宽容器 ≈ 4 列，1000 ≈ 3 列，
+     700 ≈ 2 列，手机 ≈ 1~2 列，全部由浏览器按宽度自动决定。
+   · column-fill: balance 让各列高度尽量均匀，卡片优先横向铺开而不是堆一列。
+   已知特性：列内自上而下排列（先填满一列再开下一列），不是严格
+   「从左到右按时间」；作品多了想换时间序再改 JS 均列。
+   封面不再 4:3 预裁剪（.work-thumb 的 aspect-ratio 已删），按图片实际比例显示，
+   高低错落正是瀑布流的样子；<img> 上有构建期写好的 width/height，
+   加载前占位比例正确，不会跳。 */
+.work-grid {
+  columns: 4 240px;
+  column-gap: 14px;
+  column-fill: balance;
+  padding: 14px;
+}
+.work-card {
+  break-inside: avoid;              /* 卡片不许被拦腰切到两列 */
+  -webkit-column-break-inside: avoid;
+  display: block;                   /* ⚠ 不能写 inline-flex/flex：flex 容器在
+     columns 里被当作一个不可分的整体没问题，但本站全局给 article 设了
+     display:block 之外的规则时会打架；实测 inline-flex 会退化成单列。 */
+  width: 100%;
+  margin: 0 0 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px; overflow: hidden;
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.work-card:hover { transform: translateY(-3px); border-color: var(--xp-hover); box-shadow: var(--win-shadow); }
+/* 按下：作品卡整卡被点击时取消上浮、轻微凹陷，反馈方向与按钮一致。 */
+.work-card:active { transform: translateY(0); box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.16); }
+.work-thumb { display: block; width: 100%; background: var(--surface-3); }
+.work-thumb img { width: 100%; height: auto; display: block; transition: transform 0.3s; }
+.work-card:hover .work-thumb img { transform: scale(1.03); }
+.work-card-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.work-card-title { margin: 0; font-size: var(--fs-text); line-height: 1.35; display: flex; align-items: center; gap: 6px; }
+/* 作品卡片的加密徽标（写了 password 的作品才有）与杂谈卡片同一套 .xp-mark；
+   标题链接吃掉剩余宽度，徽标跟在后面、不参与换行。 */
+.work-card-title a { flex: 1 1 auto; min-width: 0; }
+.work-card-title .xp-mark { margin-left: 0; }
+.work-card-title a { color: var(--text-heading); text-decoration: none; }
+.work-card-title a:hover { text-decoration: underline; }
+/* 简介：front-matter 的 desc:，两行后截断（瀑布流卡片以图为主，简介不能喧宾夺主） */
+.work-card-desc {
+  margin: 0; font-size: var(--fs-text); line-height: 1.6; color: var(--text-muted); font-family: var(--font-ui);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.work-card-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.work-tag {
+  font-family: inherit; font-size: var(--fs-ui); cursor: pointer;
+  padding: 2px 8px; border-radius: 9px;
+  color: var(--text-heading);
+  background: rgba(53, 144, 243, 0.12);
+  border: 1px solid rgba(53, 144, 243, 0.3);
+}
+.work-tag:hover { background: rgba(53, 144, 243, 0.26); }
+.work-tag:active { background: rgba(53, 144, 243, 0.34); box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.18); }
+/* 深色下这两种药丸：底色是 --win-face #3a3a4a 上的半透明蓝，文字用 --link(#8ab4ff)
+   时只有 3.94:1；改成 --text-heading(#9cc2ff) + 底色透明度 0.16→0.12 → 4.89:1。
+   上面 1635 行那条 html.dark .filter-pill{color:#d6e7ff} 被本行覆盖，所以本行为准。 */
+html.dark .filter-pill, html.dark .work-tag { background: rgba(138, 180, 255, 0.12); border-color: rgba(138, 180, 255, 0.4); color: var(--text-heading); }
+html.dark .filter-pill.is-active { background: var(--xp-blue-border); color: #fff; }
+
+/* 旧版作品卡片（精选 / 普通 + 覆盖层）已由上面的画廊取代，相关规则已删除。
+   「创作中」那块在 2026-10-18 那版里是「虚线外框 + 橙色标题栏 + 95% 透明」，
+   用来暗示「这还不是真作品」—— 但它就夹在三扇正常的窗口中间，
+   虚线、橙栏、半透明三处都在说「我和你们不是一类」，看着像另一个人做的。
+   2026-11-06 站主要求与其它窗口统一 ⇒ 下面三条全部撤掉，现在它就是
+   一扇普通窗口，只靠内容说话。标题栏仍用 xp-window-title 默认的蓝渐层。 */
+
+/* 状态角标（.work-status）已随 2026-10-18 瀑布流改版下线：卡片只留封面/标题/简介/标签。 */
+
+/* ★ 2026-11-07 删除 .cloud-tag（作品页早期那版静态方胶囊，含 .big 大号与暗色变体）。
+   现在的标签云统一走 .tag-cloud + .tag-pill（字号按文章数对数缩放）。
+   原 `{% xp_tag_cloud cloud %}` 这个变体全站无调用，连带从 xp-content.js 里删掉。 */
+
+/* ---------- 手机端两处「一排东西被横向裁掉」（2026-10-17） ----------
+   实测 390px：最近作品条一次只能露出 2.5 张卡（第三张被窗口右边切掉一半），
+   标签云一行 5 个胶囊、第 5 个直接出界。两者都在 overflow:hidden 的窗口体里，
+   所以既看不见也滚不动 —— 访客会以为是渲染坏了，而不是"可以滑动"。
+   ① 作品条 → 变成两列网格，3 张卡 + 「查看全部」正好两行；
+   ② 标签云 → 允许折行（当时是 .cloud-tag，11-07 已删；.tag-cloud 本身就是 flex-wrap）。 */
+@media (max-width: 640px) {
+  .recent-works-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .recent-works-strip > .recent-work-item { width: auto; min-width: 0; }
+  /* ⚠ 2026-11-07 删除：这里原本嵌着一条
+       @media (min-width: 641px) and (max-width: 1240px) { … width: calc((100% - 24px) / 3) }
+     它是 @media (max-width: 640px) 的子查询 —— 外层不成立时内层永远不会求值，
+     属于纯死码。641~1240px 那档真正生效的规则在下面 14 行处的顶层媒体查询里。 */
+  /* 网格版要显式盖掉基础规则的 overflow-x:auto —— 否则每张卡片会各自出现一条横向滚动条 */
+  .recent-works-strip { overflow-x: visible; }
+}
+/* ★ 2026-10-18：641~1240px 那档其实从没生效过 —— 上面那条规则被写在了
+   @media (max-width: 640px) 的内部（嵌套媒体查询），条件永远不成立。
+   结果 1024/768 下仍是「3 张 170px 卡 + 一条空白」，右侧留一大片空地。
+   这里在顶层补齐：平板宽度时卡片按列宽三等分，「查看全部」与缩略图网格
+   各占一列（.more 卡片没有缩略图，让它和旁边三张一样高）。 */
+@media (min-width: 641px) and (max-width: 1240px) {
+  .recent-works-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; overflow-x: visible; }
+  .recent-works-strip > .recent-work-item { width: auto; min-width: 0; }
+}
+
+/* 迷你统计 */
+.mini-stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.mini-stat {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 8px 4px; text-align: center;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.mini-stat strong { font-size: 24px; color: var(--xp-blue-border); }
+html.dark .mini-stat strong { color: #9cc2ff; }
+.mini-stat span { font-size: var(--fs-text); color: var(--text-muted); font-family: var(--font-ui); }
+
+/* 创作中 */
+/* 内容块在窗口里居中：.xp-window-body 是 block（不是 flex），
+   所以 .upcoming-content 的高度只等于自身内容（87px），贴着 body 顶部，
+   下面空出 48px —— 截图里看着就是「图标和字一起挤在上半截」。
+   改法：让 body 变成 flex 列、把内容块在剩余高度里居中。
+   实测（/works/ 1440px）：body 426×136、content 高 88 ⇒ 居中后上下各 24px。
+   ⚠ 标题栏不在 .xp-window-body 里（它是 body 的兄弟），所以这条不会动标题栏。 */
+.works-upcoming .xp-window-body { display: flex; align-items: center; justify-content: center; }
+.upcoming-content {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+  gap: 10px; padding: 0;
+}
+.upcoming-icon { line-height: 1; }
+.upcoming-content p { margin: 0; font-size: var(--fs-text); color: var(--text-muted); }
+
+/* 创作中窗口的「真条目」形态（2026-11-08）：works-wip.yml 非空时 {% xp_wip %}
+   输出 .wip-list。占位（.upcoming-content）居中好看，清单则要顶格铺开 ——
+   用 :has 切换排布，模板里不用分叉。 */
+.works-upcoming .xp-window-body:has(.wip-list) { display: block; }
+.wip-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.wip-row { display: flex; flex-direction: column; gap: 6px; }
+.wip-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.wip-title { font-size: var(--fs-text); color: var(--text-heading); min-width: 0; word-break: break-word; }
+.wip-stage { margin-left: auto; flex: 0 0 auto; font-size: var(--fs-note); color: var(--text-muted); }
+.wip-pct { flex: 0 0 auto; font-size: var(--fs-note); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+/* 进度条沿用全站唯一的「进度」语言（阅读进度条那条绿渐变）；
+   凹槽用 XP 控件同款：深边 + 内阴影，视觉上是「陷进窗面里的一条槽」。 */
+.wip-bar {
+  height: 14px;
+  background: var(--surface-3);
+  border: 1px solid var(--btn-border);
+  border-radius: 2px;
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+}
+.wip-bar-fill {
+  height: 100%;
+  background: linear-gradient(to bottom, #7cfc00, #4caf50);
+  box-shadow: 0 0 4px rgba(124, 252, 0, 0.4);
+}
+html.dark .wip-bar { background: var(--surface-3); }
+

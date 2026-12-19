@@ -22,7 +22,7 @@
  *   外层 16×16 viewBox 壳全站通用（14 处硬编码零改动），scale(1/3) 把 48 空间缩到 16。
  *
  * 再生成：改 park-map.js（语义映射）/ park-recolor.js（TINT 配色）→ node tools/icons/emit-smooth.js
- *         → node tools/icons/merge-smooth-xp-icons.js
+ *         → node tools/_archive/merge-smooth-xp-icons.js（2026-12-13 已移入归档，详见 tools/README.md）
  * 旧像素版（pixelarticons 点阵 + tools/icons/colorize.js 上色那一代）已删除：
  *   2026-11-06 站主确认去掉 pixelarticons 依赖，那条管线（decode-pixelarticons /
  *   colorize / review-decode / merge-xp-icons / generated-glyphs / hand-drawn）随之整组删掉。
@@ -143,6 +143,33 @@ function pixelGlyph(id) {
    + emit-smooth.js（落库数据）→ tools/icons/smooth-glyphs.js → 本文件。
    视觉：平滑贝塞尔曲线 + 多色填充，无浮雕、无像素化。 */
 const SMOOTH_GLYPHS = require('../tools/icons/smooth-glyphs.js');
-const GLYPHS = SMOOTH_GLYPHS;
+// v5（方案 C）：站点图标用 FamFamFam Silk 的 16×16 SVG（CC BY 2.5 / 4.0），
+// 与 IconPark 平滑图并成一张表，沿用同一套 scale(1/3) 管线与 viewBox="0 0 16 16" 壳。
+// 社交图标与站点兔子标（icon-user）刻意不在 SILK 表里，继续用原平滑图。
+const SILK_GLYPHS = require('../silk-glyphs.js');
+// Silk 源图本身就是 16×16 坐标，不能再套 48→16 的 scale(1/3)，否则缩成 5px。
+// 这里把 Silk 的 body 预乘 3 到 48 空间，与 IconPark 对齐：
+//   <g transform="scale(3)">16 坐标</g>  → 外层统一 scale(1/3) → 原尺寸 16。
+const SILK_SCALED = {};
+for (const id of Object.keys(SILK_GLYPHS)) {
+  SILK_SCALED[id] = `<g transform="scale(3)">${SILK_GLYPHS[id]}</g>`;
+}
+// Silk 表覆盖 IconPark 同名字形；播放器（icon-media-*）不在 Silk 表内
+//（2026-12-17 站主要求回退），故这几枚继续用 SMOOTH 里的 IconPark 平面蓝色线条版。
+const GLYPHS = Object.assign({}, SMOOTH_GLYPHS, SILK_SCALED);
+
+/* ---------------- 手工覆盖（2026-12-13 站主要求） ----------------
+   icon-warn：IconPark 原图是「灰描边黄三角 + 白感叹号」，缩到 16px 后放在蓝色标题栏、
+   灰色任务栏里几乎看不出是警告。改成 XP 观感的「黄底圆角方块 + 红色感叹号」：
+   形状手绘在 48 空间（与 GLYPHS 同一坐标系，外层统一 scale(1/3) 缩到 16）。
+   配色取本站色板：y=#ffd24a（黄）、r=#ef5b52（红）、G=#6b7480（描边）。
+   为什么写在这里而不是改 tools/icons/smooth-glyphs.js：那是 emit-smooth.js 的产物，
+   重跑就会覆盖；这里在 require 之后覆盖，重跑生成器也仍然生效。
+   用点：404 窗口标题（source/404.md）+ 任务栏当前页图标（xp-taskbar.js 的 '/404.html'）。 */
+GLYPHS['icon-warn'] = '<g>'
+  + '<rect x="3" y="3" width="42" height="42" rx="8" fill="#ffd24a" stroke="#6b7480" stroke-width="3"/>'
+  + '<rect x="19.5" y="9.5" width="9" height="19.5" rx="4.5" fill="#ef5b52"/>'
+  + '<circle cx="24" cy="35.5" r="5" fill="#ef5b52"/>'
+  + '</g>';
 
 module.exports = { pixelSymbol, pixelGlyph, GLYPHS, PALETTE };

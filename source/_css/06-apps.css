@@ -1,0 +1,87 @@
+/* ============ 9) 游戏 / 攻略 / 待办 / 关于 ============ */
+.app-card {
+  position: relative;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  padding: 18px 16px;
+  text-align: center;
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.15);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  color: var(--text);
+}
+.app-card.is-link:hover { transform: translateY(-3px); box-shadow: 3px 5px 10px rgba(0, 0, 0, 0.25); border-color: var(--xp-hover); }
+/* 按下：取消 hover 上浮，改轻微凹陷，整卡像被按进桌面。 */
+.app-card.is-link:active { transform: translateY(0); box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.18); }
+.app-card.is-planned { border-style: dashed; opacity: 0.92; }
+.app-icon { line-height: 1; }
+.app-info h4 { margin: 0 0 4px; font-size: var(--fs-text); color: var(--text-heading); }
+.app-desc { margin: 0; font-size: var(--fs-text); color: var(--text-muted); font-family: var(--font-ui); }
+.app-link { position: absolute; inset: 0; z-index: 10; }
+
+/* 原 /guides/ 攻略列表的样式块（.guide-list / li / .guide-date / .guide-title /
+   .guide-tag / .tag-game|art|tech.guide-tag）已于 2026-11-07 删除：
+   那张列表页 10-18 就并成了 /blog/ 跳转桩，数据源 guides.yml 也没人读，
+   48 个产物页里这些类名 0 命中。现在 /guides/ 只剩一张跳转页，不需要列表样式。
+   顺带解掉一个隐患：那三条 .tag-*.guide-tag 的 background 与 .tag-pill 同为单类
+   选择器、又后加载，曾把「数码绘画」胶囊的底色盖成深红（2026-10-18 截图实锤）。
+   注意只删了带 .guide-tag 后缀的三条，.tag-game / .tag-life / .tag-guide 本身
+   是标签胶囊在用的色板槽位，不能动。 */
+
+/* .todo-list / .todo-item / .todo-tag / .tag-doing|todo|done 这些规则
+   只被 /todo/ 的三栏全量视图用到，页面删除后一并移除（清单现在是杂谈页的 .todo-mini-list）。 */
+
+/* 原「关于」页的专用样式已随页面删除（.about-profile-layout / .about-avatar /
+   .about-nav-list / .contact-* / .credits-grid / .credit-* 等）。
+   关于页的文案现在显示在首页「关于本站」窗口，见上面的 .about-home-*。
+   致谢条目在首页底部「搜索 & 致谢」窗口，见 .credits-list。 */
+
+/* 首页「关于本站」窗口（原「关于」页的内容，已整合到首页） */
+.about-home-body { display: flex; flex-direction: column; gap: 6px; }
+.about-home-body p { margin: 0; font-size: var(--fs-text); line-height: 1.75; color: var(--text); font-family: var(--font-ui); }
+/* 2026-11-08：margin-top:6px → auto 0（上下自动外边距均分剩余空间，见
+   .about-col .about-home-body 的注释）；gap 8 → 6px。
+   药丸收窄（同日站主「不要过宽」）：本窗的 chip 用注脚字号（14px 走
+   --fs-note，不写死字面量、不进字号白名单），内边距 3px 10px → 2px 8px ——
+   它们是标签不是按钮，窄一点更贴「关于」栏的正文密度。只作用于本窗，
+   文章信息条的 .meta-chip 不受影响。 */
+.about-home-meta { display: flex; gap: 6px; flex-wrap: wrap; margin: auto 0; }
+.about-home-meta .meta-chip { padding: 2px 8px; font-size: var(--fs-note); }
+
+/* 邮箱弹窗（首页邮箱图标：填了多个地址时点开）
+   用 position: fixed —— 用户账户窗口是 overflow: hidden，普通定位会被裁掉 */
+.profile-email-pop {
+  position: fixed;
+  z-index: 300;
+  min-width: 240px;
+  max-width: 340px;
+}
+/* 2026-10-14 起弹窗直接用站点标准窗口（.xp-window / .xp-window-title / .xp-window-btn），
+   与全站同一个样子 —— 原来自绘的细标题栏、小红叉、圆角边框规则已删。
+   这里只留弹窗特有的部分：定位尺寸（.xp-window 管外观）、内容排版。 */
+.profile-email-pop[hidden] { display: none; }
+.profile-email-pop .pop-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 7px; }
+.profile-email-pop .pop-hint { margin: 0 0 2px; font-size: var(--fs-ui); color: var(--text-muted); }
+.profile-email-pop .pop-email { display: flex; align-items: center; gap: 6px; font-size: var(--fs-ui); color: var(--link); text-decoration: none; }
+.profile-email-pop .pop-email:hover .email-address { text-decoration: underline; }
+.profile-email-pop .email-label {
+  padding: 1px 6px; border-radius: 8px; font-size: var(--fs-ui);
+  color: var(--text-heading);
+  background: rgba(53, 144, 243, 0.12);
+  border: 1px solid rgba(53, 144, 243, 0.3);
+}
+html.dark .profile-email-pop .email-label { color: var(--link); background: rgba(138, 180, 255, 0.16); border-color: rgba(138, 180, 255, 0.4); }
+
+/* 卡片类标题：用**正文字体**，不加点阵粗体。
+   原因：正文已经放大到 16px，「往右错 1 像素再画一遍」在 16px 中文下会把笔画连成
+   一片、字看着又粗又脏（尤其「陶罐与水果」「魔法少女」这种笔画多的）。
+   现在靠**蓝色字色**来区分标题与下面的灰色日期，和侧栏「最近文章」的写法一致。
+   只有 24px 的用户名还保留加粗（2px 偏移相对于 24px 只有 1/12，不会糊，见下方规则）。 */
+.recent-work-title,
+.work-card-title,
+.app-info h4 { font-family: var(--font-ui); font-size: var(--fs-text); }
+
+/* 首页大标题（用户名）：24px 仍是点阵的锐利尺寸，2px 偏移足以加粗而不糊 */
+.profile-text h2 { font-family: var(--font-display); font-weight: 700; font-size: 24px; }
+

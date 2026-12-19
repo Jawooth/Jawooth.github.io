@@ -20,7 +20,7 @@
         else if (page.year) { archiveTitle = '归档 · ' + page.year + ' 年'; }
         else { archiveTitle = '归档'; }
       %>
-      <%- include('./includes/xp-window-title', { titleHtml: archiveTitle, h1: true }) %>
+      <%- include('./includes/xp-window-title', { titleHtml: archiveTitle, icon: 'calendar', h1: true }) %>
 
       <div class="post-info">
         <span><i class="icon icon-calendar-outline"></i> 共 <%= page.posts ? page.posts.length : 0 %> 篇</span>

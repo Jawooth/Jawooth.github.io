@@ -1,12 +1,16 @@
 ---
 title: 角色练习·魔法少女
 date: 2026-10-02 20:00:00
-categories: [作品, 角色设计]
+categories:
+  - 作品
+  - 角色设计
 origin: 同人
-tags: [角色, 练习]
+tags:
+  - 角色
+  - 练习
 short_title: 魔法少女
 desc: 一次角色设计练习，主题是「魔法少女」，重点在配色与动态姿势的尝试。
-img: /images/works/character.jpg
+img: /images/works/character-800.jpg
 thumbnail: /images/works/character-thumb.jpg
 status: done
 ---
@@ -15,7 +19,10 @@ status: done
 
 一次角色设计练习，主题是"魔法少女"。
 
-![角色练习·魔法少女](/images/works/character.jpg)
+<picture>
+  <source srcset="/images/works/character-800.webp" type="image/webp">
+  <img src="/images/works/character-800.jpg" alt="角色练习·魔法少女" loading="lazy" decoding="async">
+</picture>
 
 ## 设计说明
 

@@ -16,7 +16,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const SITE_TITLE = (hexo.config && hexo.config.title) || '';
-/* ⚠ 这里的兜底是空串，和 scripts/xp-taskbar.js 里的 '我的小站' 不一样，不是写错了：
+/* ⚠ 这里的兜底是空串，和 scripts/xp-taskbar.js 里的 'Jawoo' 不一样，不是写错了：
    本站 413 行的 `if (SITE_TITLE)` 用它当「开关」——config.title 没配就不往
    <title> 里补站点名。taskbar 那边是给关机对话框用的显示文案，空串会难看到，
    所以填了个默认值。两处语义不同，不要为了「统一」把它们改成一样。 */
@@ -47,6 +47,31 @@ function fileVersion(relPath) {
     /* 文件暂时读不到就不加版本号，不影响页面 */
     return null;
   }
+}
+
+/* 拼出来的 xp-custom.css 没有源文件可 stat（见下面调用处的注释），
+   所以对 source/_css/ 里全部 .css 分片按「文件名 + 内容」做一次哈希。
+   排序规则必须与 scripts/build-css.js 完全一致（readdirSync + sort），
+   否则「分片没变、顺序变了」这种改动不会刷新版本号。
+   结果缓存在模块里：一次 generate 只算一次，40 个页面共用。 */
+let builtCssVer = null;
+function builtCssVersion() {
+  if (builtCssVer !== null) return builtCssVer;
+  try {
+    const dir = path.join(hexo.base_dir, 'source', '_css');
+    const hash = crypto.createHash('md5');
+    fs.readdirSync(dir)
+      .filter((f) => f.endsWith('.css'))
+      .sort()
+      .forEach((f) => {
+        hash.update(f);
+        hash.update(fs.readFileSync(path.join(dir, f)));
+      });
+    builtCssVer = hash.digest('hex').slice(0, 8);
+  } catch (err) {
+    builtCssVer = '';      // 读不到就当没有版本号，页面照常出
+  }
+  return builtCssVer;
 }
 
 /* ============================================================
@@ -235,8 +260,8 @@ const POST_SCRIPTS = `
    内联的大段 JS 会把每页 HTML 撑大 50KB+（47 页全站内联 JS 占 2.36M 字节，
    详见审计报告 A 类第 1 条）。用 generator 虚拟路由输出文件，
    HTML 里只留一行 <script src>，浏览器缓存后各页共享。
-   实现委托给 scripts/_xp-route-js.js（hexo 传入，避免互相 require 拿不到 hexo 的坑）。 */
-const { routeJs, withJsVer, jsVersionCache } = require('./_xp-route-js');
+   实现委托给 scripts/lib/route-js.js（hexo 传入，避免互相 require 拿不到 hexo 的坑）。 */
+const { routeJs, withJsVer, jsVersionCache } = require('./lib/route-js');
 
 hexo.extend.injector.register('body_end', '<script src="/js/xp-post.js" defer></script>', 'post');
 routeJs(hexo, '/js/xp-post.js', () => POST_SCRIPTS);
@@ -245,7 +270,8 @@ routeJs(hexo, '/js/xp-post.js', () => POST_SCRIPTS);
 /* 2026-10-18：各页面原先在 HTML 里内联 <circle>/<path> 画标题小图标（首页 9 个、
    works/ 5 个、games/ tools/ 各 1 个），同一个造型散在 6 个文件里，改配色要全找一遍。
    现在统一收成一份 <symbol> 集合注入**每一页**的 body_end，页面只写
-   <use href="#icon-xxx"/>；配色规则在 source/css/xp-custom.css 第 0-b 节。
+   <use href="#icon-xxx"/>；配色规则在 tools/icons/park-recolor.js 的 TINT（颜色 token 在
+   source/_css/01-tokens.css）。
    ⚠ <use href="#id"> 只能引用**同一文档**里的 <symbol>，所以不能只注入首页。
    ⚠ 这里的路径一律不带 stroke/fill 硬编码：颜色由 CSS 给（currentColor 或实色），
      深色模式不用再写第二套。 */
@@ -256,17 +282,35 @@ routeJs(hexo, '/js/xp-post.js', () => POST_SCRIPTS);
    icon-user（兔子站标）2026-10-31 起也走同一份 GLYPHS（平滑线条兔）。 */
 const { pixelSymbol, GLYPHS: PIX_GLYPHS } = require('./xp-icons');
 
+/* sprite 里的 <symbol> 内部若带 <defs>（clipPath / linearGradient / mask），
+   这些 defs 的 id 在源 SVG 里是写死的。而同一枚图标常常又被内联输出多次
+   （导航瓦片 / 快速启动 / 开始菜单 / 当前页按钮），于是页面里出现多份同 id
+   的 defs。定义虽字节相同，但 <use> 把 symbol 克隆进 shadow tree 后，内部
+   url(#id) 的解析在各浏览器并不一致，实测表现为「同一枚图标有时缺色」。
+   这里给 sprite 内 symbol 的**内部** defs id 统一加 sp- 前缀（根 id 保留），
+   让它与内联副本彻底隔离：symbol 自包含，use 时只解析自己内部的 defs。 */
+function namespaceSpriteSymbol(symbol) {
+  const root = symbol.match(/<symbol id="([^"]+)"/);
+  if (!root) return symbol;
+  const ROOT_TOKEN = '__XP_SPRITE_ROOT__';
+  let s = symbol.replace(/<symbol id="[^"]+"/, '<symbol id="' + ROOT_TOKEN + '"');
+  s = s.replace(/\bid="([^"]+)"/g, (m, id) => 'id="sp-' + id + '"');
+  s = s.replace(/url\(#([^)]+)\)/g, (m, id) => 'url(#sp-' + id + ')');
+  s = s.replace(/href="#([^"]+)"/g, (m, id) => 'href="#sp-' + id + '"');
+  return s.replace('sp-' + ROOT_TOKEN, root[1]);
+}
+
 /* icon-user 兔子站标（2026-10-31 v5）：原 48×48 像素兔退役（备份见 git 历史），
    改用 IconPark rabbit-zodiac 平滑线条兔（tools/icons/emit-smooth.js 特例，TINT 橙、
    描边统一 G 灰蓝），与全站图标同管线同壳。 */
-const ICON_USER_SYMBOL = pixelSymbol("icon-user");
+const ICON_USER_SYMBOL = namespaceSpriteSymbol(pixelSymbol("icon-user"));
 /* 像素图标（scripts/xp-icons.js 的点阵库）转成 <symbol>，与兔子同一张 sprite：
    键名即 <use href="#icon-xxx"> 的 id；pixIcon() 缺图案时抛错，宁可构建期炸
    也别上线后渲染出空白图标。 */
 const pixIcon = (name) => {
   const art = PIX_GLYPHS[name];
   if (!art) throw new Error(`xp-enhance: xp-icons.js 里没有图案 "${name}"`);
-  return pixelSymbol(name, art);
+  return namespaceSpriteSymbol(pixelSymbol(name, art));
 };
 /* 以前这里手写 11 个键名，nav-* / tray-* / 媒体 / 社交那批图案都没进注册表，
    正文里写 <use href="#nav-thanks"> 的页面会渲染成空白（2026-10-30 在首页
@@ -317,7 +361,7 @@ hexo.extend.filter.register('after_render:html', (str) => {
 /* 计数存在访客自己的浏览器（localStorage），键是 xp_like:<文章路径>。
    ⚠ 想改成"所有人看到同一个数字"，将来只需替换 XPLikeBackend 的 get/incr 两个方法
      （例如接到 Twikoo / Waline 的接口），页面上已有的 .xp-like 结构和样式都不用动。
-     详见 README 第 12 节。 */
+     详见 README 第 5 节「加密与点赞」。 */
 const LIKE_DRIVER = `
 (function () {
   if (window.__XP_LIKE_INITED__) return;
@@ -334,7 +378,7 @@ const LIKE_DRIVER = `
       };
       /* delta = +1 点赞 / -1 取消赞。取消时下限卡在 0 ——
          本地点赞没法在服务端校验，这里只能保证「显示上不会变成负数」。
-         （真正的防刷要靠第三方后端，见文件上方注释与 README 第 12 节。） */
+         （真正的防刷要靠第三方后端，见文件上方注释与 README 第 5 节。） */
       this.bump = function (key, delta, cb) {
         var n = 0;
         try {
@@ -556,12 +600,17 @@ hexo.extend.filter.register('after_render:html', (str, data) => {
 
   /* 样式表加内容版本号，避免浏览器缓存导致"改了样式看不到变化"。
      XP.css 是同一条 URL 的自托管副本，升级库时同理，所以一起加。
-     外链 JS（routeJs 产出的 /js/xp-*.js）同理加版本号。 */
+     外链 JS（routeJs 产出的 /js/xp-*.js）同理加版本号。
+     ⚠ xp-custom.css 是个**虚拟路由**（scripts/build-css.js 拼 source/_css/ 的分片），
+     source/css/xp-custom.css 在 2026-12-13 拆片后就不存在了 —— fileVersion() 对它
+     一直返回 null，于是这条 URL 从没带过 ?v=，浏览器吃旧缓存。2026-12-14 站主报
+     「致谢页 code 字体还是不对」就是这个：CSS 早改好了，页面加载的还是上一版。
+     这里改成对 source/_css/ 的分片做「文件名 + 内容」哈希（排序与 build-css.js 一致）。 */
   [
     ['/vendor/xp-css/XP.css', 'vendor/xp-css/XP.css'],
     ['/css/xp-custom.css', 'css/xp-custom.css'],
   ].forEach(([url, rel]) => {
-    const ver = fileVersion(rel);
+    const ver = rel === 'css/xp-custom.css' ? builtCssVersion() : fileVersion(rel);
     if (ver) str = str.replace(`${url}"`, `${url}?v=${ver}"`);
   });
   for (const routePath of jsVersionCache.keys()) {

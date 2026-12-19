@@ -24,7 +24,7 @@
  *     本站正文依旧是自托管的缝合像素 12px（见 xp-custom.css 第 0 节）。
  */
 
-const { XPIconCssVer } = require('./_xp-icon-css');
+const { XPIconCssVer } = require('./lib/icon-css');
 
 hexo.extend.injector.register('head_end', `
   <!-- XP.css v0.3.0（自托管，MIT，来源见 source/vendor/xp-css/README.md） -->

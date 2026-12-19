@@ -48,8 +48,18 @@ sitemap: true
       </li>
       <li>
         <a href="https://iconpark.oceanengine.com/" target="_blank" rel="noopener">IconPark</a>
-        <span class="thanks-use">界面图标（播放器按钮、窗口图标、任务栏托盘等），按本站配色重新上色</span>
+        <span class="thanks-use">播放器控制图标（播放 / 暂停 / 上一首 / 下一首 / 随机 / 列表等，平面蓝色线条版）与少量中性图形（icon-user 兔子站标、社交邮箱 / 个人网站），按本站配色重新上色</span>
         <span class="thanks-license">Apache-2.0 · 字节跳动</span>
+      </li>
+      <li>
+        <a href="https://github.com/SimonPistache/famfamfam-silk-svg" target="_blank" rel="noopener">FamFamFam Silk SVG（重绘版）</a>
+        <span class="thanks-use">42 个界面图标：导航、时钟、指南针、任务栏托盘等（Mark James 原作的 SVG 重绘版，SVG 源本地缓存，修复矩形缺 fill 导致的黑块后按站内配色重着色；播放器图标另有安排）</span>
+        <span class="thanks-license">CC BY 4.0 · Simon Pistache；原作 CC BY 2.5 · Mark James</span>
+      </li>
+      <li>
+        <span>FamFamFam Silk Icon Set（原版）</span>
+        <span class="thanks-use">上述重绘版所依据的经典 16×16 像素图标集，本站图标设计的基础</span>
+        <span class="thanks-license">CC BY 2.5 · Mark James</span>
       </li>
     </ul>
   </div>
@@ -126,7 +136,7 @@ sitemap: true
 </div>
 
 <!-- 2026-11-04：单栏页没有侧栏，播放器放页面底部一条（横排 bar 变体）。 -->
-<!-- 2026-11-08：单栏页的页面内出口（README 14.1 ②）。这些页面没有侧栏，也就
+<!-- 2026-11-08：单栏页的页面内出口（xp_browse_bar，构建期渲染成「浏览」条）。这些页面没有侧栏，也就
      没有侧栏最后那张「浏览」卡 —— 改前实测页面内指向站内其它分区的链接数是 0，
      唯一出口是任务栏的「开始」菜单。补在播放器上方，与它同宽对齐。 -->
 {% xp_browse_bar %}

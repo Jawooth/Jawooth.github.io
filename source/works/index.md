@@ -9,8 +9,9 @@ layout: xp-page
      另外正文里不要出现字面的模板定界符——包括注释里也不行：
      标签在注释里照样会被执行一遍，白白复制一份 HTML（踩过）。 -->
 
-<!-- 作品卡片由下方那个「作品集」标签自动生成（详见 README.md 第 10.3 节）：
-       · 栏目（原创 / 同人）来自文章的 origin: 原创 或 origin: 同人（没写就是原创）
+<!-- 作品卡片由下方那个「作品集」标签自动生成（见 README.md 第 1 节「改哪里速查」）：
+       2026-12-17 站主要求取消「原创 / 同人」分区：所有作品按时间倒序混排，
+       文章的 origin 字段仍可照写，只是不再分组、也不在卡片上显示。
        · 瀑布流排版：封面按实际比例显示，卡片只含 封面/标题/简介(desc:)/标签
        · 标签筛选、屏蔽模式是页面内的交互，不需要额外配置；点卡片直接进作品页 -->
 
@@ -22,17 +23,17 @@ layout: xp-page
 <div class="xp-window">
 <%- include('./includes/xp-window-title', { title='我的作品集', icon='palette' }) %>
 <div class="xp-window-body header-body">
-<p>按时间倒序排列：先选「原创 / 同人」，再点标签只看某一类；点卡片直接进作品页。</p>
 <div class="header-stats">
 <span class="header-chip"><strong>{% xp_num works %}</strong> 件作品</span>
 <span class="header-chip"><strong>{% xp_num workcats %}</strong> 个分类</span>
 <span class="header-chip"><strong>{% xp_num tags %}</strong> 个标签</span>
 </div>
+<p class="works-note">默认按时间倒序排列。为方便统计，日期取文件内【创建日期】（部分贺图与源文件丢失类取发布日期）</p>
 </div>
 </div>
 </div>
 
-<!-- 作品集：分栏目 + 时间轴分期 + 标签筛选 + 就地展开全文 -->
+<!-- 作品集：按时间倒序混排 + 标签筛选（栏目分区已取消） -->
 <div class="works-item works-gallery">
 <div class="xp-window">
 <%- include('./includes/xp-window-title', { title='作品集', icon='palette' }) %>
@@ -70,8 +71,9 @@ layout: xp-page
 <!-- 创作中：2026-11-06 站主要求与其它窗口统一 —— 去掉了虚线外框、橙色标题栏
      与半透明，也去掉了内容里的「进行中」角标（标题已经写着「创作中」，
      角标是同一句话的第二次说法）。现在它只是一扇普通窗口。
-     内容由 {% xp_wip %} 生成（2026-11-08）：数据在 source/_data/works-wip.yml，
-     一条 = title / stage / percent；清单空着就显示原来的铅笔占位，
+     内容由 {% xp_wip %} 生成（2026-11-08）：数据在 source/_data/works.yml 末尾的
+     wip 段（2026-12-13 从已删除的 works-wip.yml 并进来），
+     一条 = title / stage / percent；清单空着（wip: []）就显示原来的铅笔占位，
      想公开进度时往那个 yml 里加条目即可，不用改这里。 -->
 <div class="works-item works-upcoming">
 <div class="xp-window">
@@ -88,7 +90,7 @@ layout: xp-page
 <!-- 2026-11-04：播放器页内化。这一页是便当格页（没有侧栏），
      便当格里每格都排满了，塞播放器要动整张排布表 —— 所以放在页尾一条，
      和 /tags/ 等单栏页保持一致的外观。 -->
-<!-- 2026-11-08：单栏页的页面内出口（README 14.1 ②）。这些页面没有侧栏，也就
+<!-- 2026-11-08：单栏页的页面内出口（xp_browse_bar，构建期渲染成「浏览」条）。这些页面没有侧栏，也就
      没有侧栏最后那张「浏览」卡 —— 改前实测页面内指向站内其它分区的链接数是 0，
      唯一出口是任务栏的「开始」菜单。补在播放器上方，与它同宽对齐。 -->
 {% xp_browse_bar %}
@@ -96,6 +98,7 @@ layout: xp-page
 <div class="xp-page-player">{% xp_music bar %}</div>
 
 <style>
+.works-note { margin: 4px 0 0; font-size: var(--fs-note); color: var(--text-muted); }
 .works-header,
 .works-gallery { grid-column: 1 / -1; grid-row: span 1; }
 .works-tags       { grid-column: 1 / 5;  grid-row: span 1; }

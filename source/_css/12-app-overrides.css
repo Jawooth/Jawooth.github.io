@@ -1,0 +1,116 @@
+/* ============ 游戏页 / 工具页（两页结构相同，共用 .app-page 这一组类） ============
+   ★ 2026-10-18 站主要求（p4）：PC 端「小游戏」和「小工具」两个窗口并排，移动端不变。
+
+   结构（自上而下）：
+     .app-page > .xp-bento
+       ├─ .app-header   顶部蓝条窗口（标题 + 一句说明 + 数量），整行
+       └─ .app-row      一行两栏的容器
+            ├─ 左栏：本页自己的窗口（窗口标题栏 + 卡片区）
+            └─ 右栏：兄弟窗口（工具页里放游戏、游戏页里放工具）
+
+   两栏并排靠 .app-row 自己的网格，不是 .xp-bento 的：便当格里的东西都是「整行窗口」，
+   两栏要并排就得自己再分一次，这样也不会影响别的页面。默认（≤1200px）两栏各占整行
+   = 从上到下堆叠，就是站主要保持不变的手机/窄屏效果。
+
+   ⚠ 这两页原来各有一份内联 <style>，内容一模一样（只是类名前缀 games/tools 不同）。
+      2026-10 合并到这里：一是自检要求页面内联 CSS 不超过 4KB，二是两份重复的
+      规则改一处忘一处（当时就漏改过一次）。 */
+
+/* 容器行高：.xp-bento 默认 grid-auto-rows: minmax(96px, auto)，那是为卡片定的最小行高。
+   但分区小标题只有二十来像素高，却被这一行强行撑高，
+   于是标题下方空出一大块。这里把最小行高降到 34px，行高仍会按内容自动增长。 */
+.app-page .xp-bento { grid-auto-rows: minmax(34px, auto); }
+
+/* 卡片下方的「都还在做」占位说明条（2026-11-07，README 14.1 ⑥）。
+   六张卡全是 planned，内容到卡片底就结束，下面大半屏是壁纸 ——
+   空白要有一条收尾的话，才像「有意留白」而不是加载坏了。
+   材质与 .xp-empty 一致（虚线边 + --surface-2 + --text-muted），只是单行、不摆站标；
+   走 token，深色模式自动适配，不用写第二套。 */
+.app-wip-note {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 9px 14px;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: var(--fs-note);
+  text-align: center;
+}
+.app-wip-note svg { flex: none; }
+
+/* 占位卡图标降调（修改方案 ⑤ · 2026-12-17 · 文案+图标降调）：
+   六张卡全是 planned、还不能点，彩色图标却和「上线」卡一样鲜艳，
+   容易让人以为能点。给占位卡的图标去色+半透明，强化「未安装」的占位感。
+   ⚠ 只作用于 .app-card.is-planned，不影响 .app-card.is-link（可点的卡）。 */
+.app-card.is-planned .app-icon {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+/* ★ 窄屏（≤640px）防溢出：游戏页/工具页现在多了一层 .app-row，
+   而 .main 是 display:flex 的容器，flex 子项默认 min-width:auto 会按内容的
+   min-content 撑开 —— 实测 390px 下 body 被撑到 479px、.main 467px，
+   窗口标题栏的三键被推出屏幕（2026-10-18 实拍确认）。
+   这里让 .main 的子项允许收缩，并禁止 app-page 内部任何一级横向溢出。 */
+@media (max-width: 640px) {
+  .main { min-width: 0; }
+  .main > * { min-width: 0; max-width: 100%; }
+  .app-page, .app-page > .xp-bento, .app-page .app-row { max-width: 100%; }
+}
+
+.app-header { grid-column: 1 / -1; grid-row: span 1; }
+
+/* 两栏容器：默认整行 + 单列堆叠（移动端不变） */
+.app-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  min-width: 0;
+}
+/* 容器里的每一项都必须能收缩到容器宽度以内，否则卡片内容的 min-content
+   会一路把 .xp-bento 撑宽（390px 下实测被撑到 443px，标题栏三键被推出屏幕）。 */
+.app-row > * { min-width: 0; display: flex; }
+.app-row > * > * { min-width: 0; max-width: 100%; }
+.app-row .xp-window { min-width: 0; width: 100%; }
+.app-row .xp-window-title-text { min-width: 0; }
+.app-row .xp-window-title-text > span {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* 窗口内是「一行三张卡片」的 flex 布局。
+   ⚠ 这里刻意不用 grid：.xp-bento 已经是 12 栏网格，窗口里再套 12 栏的话
+     "每张卡占 4 栏"在窄栏里会被算成几十像素，文字被压成竖排（2026-10 实测
+     1201px 与 390px 都踩过）。flex + flex-basis:0 只做朴素等分，最稳。
+   卡片放不下三张时自动折行（flex-wrap）。 */
+.pane-grid { display: flex; flex-wrap: wrap; gap: 18px; align-items: stretch; }
+.pane-grid > .games-card { flex: 1 1 0; min-width: 0; }
+.pane-grid > .games-section-title { flex: 0 0 100%; min-width: 0; }
+
+/* 窗口里的分组小标题：不加底色、不加阴影，就是一行带图标的小字。
+   （原来是 .xp-section-bar 蓝条，和窗口标题栏重复了，见 scripts/xp-content.js） */
+.pane-subhead {
+  display: flex; align-items: center; gap: 6px; padding: 0 2px 2px;
+  font-size: var(--fs-text); color: var(--text-sub); font-weight: bold;
+}
+.pane-subhead svg { flex-shrink: 0; opacity: 0.85; }
+html.dark .pane-subhead { color: #a8c4e8; }
+
+/* 窄屏：一张卡片一行。
+   直接切成单列 grid，不依赖 flex 的 basis/shrink 分配
+   （实测 flex: 0 0 100% 在 390px 下仍会把两张卡挤进一行、宽窄还不同）。 */
+@media (max-width: 900px) {
+  .pane-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .pane-grid > .games-card { flex: initial; min-width: 0; }
+}
+
+/* PC 宽屏：两栏并排 */
+@media (min-width: 1201px) {
+  .app-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -93,23 +93,46 @@ def save_all(img, prefix_dir, prefix, no_large=False):
     return out
 
 
-def picture_snippet(prefix, alt=""):
+def backup_target(src, backup_dir):
+    """原图备份的落点：不同文件夹里恰巧同名的图，内容不同就加短哈希区分，
+    别让后一张把先一张的原图顶掉（原图备份是唯一一份，丢了没救）。
+
+    两个上传脚本共用这一份，避免「批量会去重、单篇只会跳过」两种行为。"""
+    import hashlib
+    import os.path
+
+    def md5(path):
+        h = hashlib.md5()
+        with open(path, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                h.update(chunk)
+        return h.hexdigest()
+
+    path = os.path.join(backup_dir, os.path.basename(src))
+    if not os.path.exists(path) or md5(path) == md5(src):
+        return path
+    stem, ext = os.path.splitext(os.path.basename(src))
+    return os.path.join(backup_dir, "%s-%s%s" % (stem, md5(src)[:6], ext))
+
+
+def picture_snippet(prefix, alt="", base=""):
     """给正文用的 <picture> 片段：浏览器自动选 WebP，老旧浏览器回退 JPEG。
 
-    **为什么用裸相对路径、不带 /images/works/ 前缀**（2026-10-17 改成这样）：
-        HexoHub 编辑器的内嵌 Markdown 预览没有站点上下文，绝对路径 /images/...
-        在它那里会被解析成 tauri://localhost/images/... 从而显示不出图。
-        图片放进文章自己的资源夹（source/_posts/<slug>/）后用裸相对路径，
-        预览器能找到同目录的文件，真实站点也能正确解析。
+    `base` 是图片所在的公开路径前缀，默认空（= 同目录相对路径）。两种用法都要支持：
 
-    **为什么必须用原始 HTML 而不是 Markdown 的 ![alt](src)**：
+      · 图在**文章资源夹** `source/_posts/<文章名>/` 里 → `base=""`，写裸相对名；
+      · 图在**公共目录** `source/images/works/` 里 → `base="/images/works/"`，
+        否则文章网址是 `/work-xxx/`，浏览器会去 `/work-xxx/xxx-800.webp` 找一个
+        不存在的文件（2026-12-13 修：批量导入脚本一直写坏这一处）。
+
+    **为什么用原始 HTML 而不是 Markdown 的 ![alt](src)**：
         hexo-renderer-marked@7 会把 Markdown 图片的相对路径强制改写成根绝对路径
         （实测 ![](local.jpg) -> src="/local.jpg"，而图其实在 /<slug>/local.jpg，
         结果是 404）。原始 HTML 的 src 它原样保留，两条路才都通。
         这个结论是 2026-10-17 用无头浏览器实测得出的，不是推测。"""
     return (
         '<picture>\n'
-        '  <source srcset="%s-%d.webp" type="image/webp">\n'
-        '  <img src="%s-%d.jpg" alt="%s" loading="lazy" decoding="async">\n'
-        '</picture>' % (prefix, MID_SIDE, prefix, MID_SIDE, alt)
+        '  <source srcset="%s%s-%d.webp" type="image/webp">\n'
+        '  <img src="%s%s-%d.jpg" alt="%s" loading="lazy" decoding="async">\n'
+        '</picture>' % (base, prefix, MID_SIDE, base, prefix, MID_SIDE, alt)
     )

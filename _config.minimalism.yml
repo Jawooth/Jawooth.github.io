@@ -1,21 +1,16 @@
-# ============================================
-#  Minimalism 主题配置 — 自定义版
-# ============================================
+# ============================================================
+#  主题配置（唯一一份，改这里就生效）
+# ------------------------------------------------------------
+#  以前有两份：themes/minimalism/_config.yml（默认值）由本文件覆盖，
+#  改错地方会「改了没反应」。2026-12-13 起合并成这一份，
+#  主题目录里不再放 _config.yml —— 这里写的值就是最终生效的值。
+#
+#  键的含义与取值范围见 README 第 1 节「文件地图与改哪里速查」；历史决策见 docs/lessons.md。
+# ============================================================
 
 # 导航菜单（URL 统一带尾斜杠，避免 301 与重复 URL）
-# 顺序由这里决定：首页 → 绘画 → 文字 → 游戏 → 归档。
-#
-# ★ 2026-10-18 站主要求：原来的「文章」(/guides/) 与「杂谈」(/blog/) 合并成一项「文字」，
-#   位置在「绘画」和「游戏」之间。合并后：
-#     · 「文字」指向 /blog/，里面同时收录原来两个分区的所有文章，每篇带分类标签；
-#     · 旧的 /guides/ 由 themes/minimalism/scripts/filters/post-hide.js 里注册的
-#       跳转生成器 301 到 /blog/，旧链接不会失效。
-#   ⚠ 别再往这里加回「文章」或「杂谈」两个键：开始菜单是从这里读的，
-#     加回去就会出现「文字」和「文章」两个入口指向同一批内容的重复感。
-#
-# ★ 2026-11-01 站主要求：「工具」并入「游戏」—— /games/ 页本来就并排着
-#   「小游戏」和「小工具」两个窗口，导航/开始菜单不再单列「工具」。
-#   旧的 /tools/ 页保留但只做跳转（meta refresh → /games/），旧链接不失效。
+# 顺序决定导航与开始菜单的顺序。
+# 「文章 / 杂谈」已合并为「文字」；「工具」已并进「游戏」。
 menu:
   Index:
     url: /
@@ -32,43 +27,33 @@ menu:
   Games:
     url: /games/
     External: false
-    name: 游戏
+    name: 工具
   Archive:
     url: /archives/
     External: false
     name: 归档
+  Links:
+    url: /links/
+    External: false
+    name: 友链
 
-# 「文字」列表（/blog/，也就是菜单里的「文字」）里**不出现**的分类。
-# 作品有自己的作品页，混进文字列表会让两边的定位都变糊 —— 这里只排掉它。
-# 只影响这个列表（含它的分页）：文章本身、归档 / 标签 / 分类页、
-# 首页「最近作品」、侧栏「最近文章」都不受影响（侧栏另有自己的过滤）。
-#
-# ★ 2026-10-18 起这里**不再排掉「文章」分类**：文章页与杂谈页合并成了「文字」，
-#   原来只在 /guides/ 出现的「文章」分类现在也要出现在 /blog/ 里。
+# 「文字」列表（/blog/）里不出现的分类。作品有自己的作品页，不混进文字列表。
 index_exclude_categories:
   - 作品
 
 # 旧「文章」列表（/guides/）的分类名。合并后 /guides/ 只做 301 跳转，
-# 这个键保留是为了让跳转生成器知道「哪些分类曾被当成分区」，
-# 将来想拆回来时也不用重新找配置。
+# 这个键让跳转生成器知道哪些分类曾被当成分区。
 articles_category: 文章
 # 列表每页显示几篇（「文字」列表沿用这个值）
 articles_per_page: 10
 
-# 文章目录（TOC）
-# 主题自带的那套目录已被 scripts/xp-content.js 的 xp_widget_toc 取代 —— 模板里
-# 只调用它一个，没有任何地方读这里的 toc 键，2026-11-08 随死配置一起删除。
-# （历史包袱留一句：主题 post.ejs 曾对所有页面输出目录，导致首页/作品页把卡片标题
-#   当小标题收进目录、并在 >=1400px 多出一条 200px 目录列。别再打开它。）
-
-# 深色主题
+# 深色主题：enable 总开关，mode 可选 auto / dark
 dark_theme:
   enable: true
-  mode: auto # 可选 auto、dark
+  mode: auto
 
-# 联系方式（页脚社交图标，用主题内置图标字体渲染）
-# 留空则整块不显示；想加回来就填对应的 key：github / twitter / weibo / zhihu / facebook / email / rss / bluesky
-# 注意：这里是"页脚那一个"图标，和首页用户账户卡片里的图标行（profile.yml 的 contacts）不是同一处。
+# 页脚社交图标。留空则整块不显示。
+# 注意：这里是页脚那组图标；首页账户卡片的图标行在 source/_data/profile.yml 的 contacts。
 contact:
   github: ""
   twitter:
@@ -78,23 +63,19 @@ contact:
   email: ""
   bluesky:
 
-# 首页头像图片
-# 头像图片：先用 source/_data/profile.yml 里的 avatar，没填才用这里。
-# 两个默认值都指向 /images/site-avatar.png（站点自己的图，不要改用主题源里的占位图）。
+# 首页头像：优先用 profile.yml 的 avatar，没填才用这里
 avatar: /images/site-avatar.png
 
 # 站点图标
 favicon: /favicon.ico
 
-# 谷歌统计 跟踪 ID
+# 统计（留空即关闭）
 ga:
-
-# 百度统计
 baidu_tongji:
 
-# 评论
+# 评论（Twikoo；envId 填 Vercel/CloudBase 后端地址，见 README）
 comment:
-  enable: false
+  enable: true
   system: twikoo
   config:
     gitalk:
@@ -104,12 +85,11 @@ comment:
       owner:
       createIssueManually: false
     twikoo:
-      envId:
+      envId: https://twikoo.jawooth.workers.dev
       region:
       mark:
 
-# 底部链接
-# （致谢入口在侧栏「关于我」的按钮和首页通栏里，页脚不再放一份 —— 2026-10-15 站主去掉）
+# 页脚底部链接（致谢入口在侧栏与首页通栏，页脚不放）
 bottom_link:
   rss:
     url:
@@ -118,30 +98,24 @@ bottom_link:
     url:
     text:
 
-# 底部显示来源信息
+# 页脚来源信息
 bottom_source:
   enable: false
 
-# 脚注
-# 全站 0 篇文章用脚注语法，filters/footnotes.js 的 after_post_render 处理纯空跑，
-# 所以整个关掉（main.styl 里 footnotes.styl 的 import 也已改成按此开关条件引入）。
-# 哪天真写了脚注，把 enable 改回 true 即可。
+# 脚注：全站没有文章用脚注语法，关闭；写了脚注再改 true
 footnote:
   enable: false
   ignoreCodeBlock: false
 
-# 图片配置
-# 说明：主题自带的懒加载会把 <img src> 换成 loading.svg 占位并依赖 JS 还原，
-# 而本站首页/作品页的卡片缩略图本身包在 <a> 里，再叠加主题的 photo_zoom 会产生
-# <a><a><img></a></a> 的嵌套锚点。因此这里保持关闭，改用：
-#   - scripts/xp-enhance.js 注入原生 loading="lazy" decoding="async"
-#   - 同一脚本为文章正文图片提供轻量点击放大
+# 图片：主题自带的懒加载与灯箱都关闭。
+# 懒加载由 scripts/xp-enhance.js 注入原生 loading="lazy"；
+# 点击放大也在同一脚本里实现，避免嵌套锚点。
 image:
   lazyload_enable: false
   lazyload_placeholder:
   photo_zoom: false
 
-# cdn 配置
+# CDN：全站自托管，不开
 cdn:
   enable: false
   provider: jsdelivr

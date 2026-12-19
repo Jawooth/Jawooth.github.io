@@ -1,0 +1,191 @@
+/* ============================================================
+   首页便当格排布（2026-10-18 从 source/index.md 的页面内联 <style> 搬来这里）
+   ============================================================ */
+
+/* ===== 首页排布（第 1 轮：账户 + 便利贴回第一眼） =====
+   放进 .home-page 里，让便利贴排布的样式作用域就在首页；排布细节见各段注释。
+   注：.xp-bento 的 grid-auto-rows 已归位到 6) 便当格那节的定义里（2026-11-07）。 */
+/* 快速导航（2026-12-18）：从 4 块增到 5 块（新增 /links/ 友链），
+   站主要求图标占比更大（20→32px）。首页这一格跨 3 列，改 3 列网格排成
+   3+2 两行（每块更宽，图标也放得下）；侧栏 .xp-aside 仍是 2 列 2×2。 */
+.bento-nav .quick-nav-grid { grid-template-columns: repeat(3, 1fr); }
+/* 图标从 24px 放大到 32px（构建期 xp_page_icon 输出 width/height=32），
+   文字与图标间距放宽一点，瓦片上下也多留呼吸。 */
+.bento-nav .nav-tile { gap: 6px; padding: 14px 4px; }
+.bento-nav .nav-icon { font-size: 32px; }
+
+/* 首页便当格排布表（唯一一份；2026-11-02 已把 source/index.md 里的内联 <style> 合并进来）
+
+   带 1  便利贴(1-4，跨 2 行) │ 用户账户(4-10，跨 2 行) │ 标签云+播放器+详细属性(10-13，跨 6 行)
+   带 2  最近作品（1-10，跨 2 行，自己长高）
+   带 3  最新文章(1-4) │ 小站数据(4-8) │ 计数器(8-10)
+    ★ 2026-12-17：站主拍板把标签云从带 3 搬进右列顶部，右列自上而下
+      标签云 → 播放器 → 详细属性；标签云高度随内容、不封顶。
+    ★ 2026-12-17（同日第二次）：计数器从右列搬到带 3 小站数据旁（8-10），
+      小站数据由 4/10 缩到 4/8；右列变矮，带 2 账户/最近作品空隙也消除。
+   带 4  快速导航(1-4) │ 通栏  搜索 · 关于本站 · 致谢（4-13）
+
+   ★ 2026-11-04 站主要求「播放器融入页面」（可以改窗口尺寸、不改窗口内容）：
+     · 右列 .bento-music 由 span 2 拉到 span 4，格内竖叠三张 ——
+       播放器卡（216px，见 .xp-music-slot.is-card）→「唉，汁本！」鸭子计数 →「详细属性」。
+       原来右下角那块 200×300 的浮层压住的正是这一列，现在播放器自己坐在格里。
+     · 最近作品由通栏 12 栏收到 9 栏（1/10）：它右边就是播放器那一列。
+       缩略图仍按宽度均分，每张 ≈200px，视觉密度基本不变。
+     · 便利贴 / 用户账户 / 最新文章 / 标签云 / 小站数据 / 快速导航 / 底部通栏格都没动。
+
+   「跨 2 行」用 span 2 而不是写死行号：上面那一条带可能自己长高
+   （最近作品的缩略图按宽度算高度），写死行号会把后面的行号挤错位。 */
+
+/* ★ 2026-11-05 站主要求「播放器用回纵向结构」+ 选定了 4:5 竖卡方案（方案 A）：
+   · .bento-music 由 span 4 拉到 **span 5**（479 → 589px）—— 播放器卡 4:5 之后
+     要 359px 高，下面还要塞「唉，汁本！」和「详细属性」两张窗。
+   · 拉高之后这一列往下吃掉了第 3 带的「快速导航」，所以把导航挪到第 4 带
+     左侧（1-4），底部通栏让出左边 3 栏、改成 4-13。
+   · 结果：带 1 三列等高、带 2 最近作品、带 3 最新文章/标签云/小站数据、
+     带 4 快速导航 + 通栏（搜索/关于/致谢）。页面只长高约 66px。 */
+.bento-bubble  { grid-column: 1 / 4;   grid-row: span 2; }
+/* 2026-12-17 站主：账户窗拉伸填满 2 行格子，消掉与「最近作品」之间的空隙。
+    早先为保像素总和用 align-self:start + 最近作品 min-height:285px，结果两者
+    底部各留 ~14px、合计间距 32px（正常 gap 18px）；现改回 stretch + 内部居中。 */
+.bento-profile { grid-column: 4 / 10;  grid-row: span 2; align-self: stretch; }
+.bento-profile > .xp-window { height: 100%; display: flex; flex-direction: column; }
+.bento-profile .xp-window-body { flex: 1 1 auto; min-height: 0; display: flex; }
+.bento-profile .profile-content { flex: 1 1 auto; width: 100%; }
+.bento-music   { grid-column: 10 / 13; grid-row: span 6; }
+.bento-recent  { grid-column: 1 / 10;  grid-row: span 2; }  /* 撤销 min-height:285（不再需要补高） */
+.bento-articles{ grid-column: 1 / 4;   grid-row: span 2; }
+/* 标签云（★ 2026-12-17 搬进右列顶部，与播放器同处 .bento-music 竖叠）：
+    高度完全随内容、不封顶，下面紧接播放器，不留空也不裁切。
+    旧位置在带 3(4/7) 时曾设 261px 封顶，是为防「标签多撑高邻窗留白」；
+    搬进单列竖叠后那个问题不复存在，故封顶与 min-height/overflow 一并删除。 */
+/* ★ 2026-12-17 站主选「封顶 + 卡片填满」协调长标签云空隙：
+   标签云高度随内容增长，但给一个可视上限 + 内部滚动，避免右列（grid-row: span 6）
+   被长标签撑到上千像素、连带把同带的便签/账户/最近作品拉伸出大片空隙。
+   当前真实标签只有 ~77px，远低于上限，本条对现状零影响，只在标签异常增多时兜底。
+   .bento-music 的 first-child（标签窗）body 允许收缩，滚动条才会出现。 */
+.bento-music .tag-cloud {
+  max-height: 200px;
+  overflow-y: auto;
+  align-content: flex-start;
+  padding-right: 4px;
+}
+.bento-music > .xp-window:first-child .xp-window-body { min-height: 0; }
+/* 最近作品：让卡片随窗口高度填满，消除窗口底部空带。
+   横带高度由右列决定（见 .xp-bento 的 grid-auto-rows），窗口常被拉到比卡片高；
+   原来 body 是 block、strip 按内容排布（192px），窗口 268px → 底部空 ~76px。
+   改为 body flex + strip flex:1，卡片 align-items:stretch 已 inherit，缩略图 flex-grow
+   吸收多出的高度（保留 16/9 作为 basis，object-fit:cover 不变形）：标签多时窗口更高，
+   卡片也一起长高，不再留空；手机端 body 高度按内容，缩略图仍是原本的 16/9。 */
+.bento-recent .xp-window-body { display: flex; }
+.bento-recent .recent-works-strip { flex: 1 1 auto; min-height: 0; }
+.recent-work-thumb { flex: 1 1 auto; min-height: 0; }
+/* 带 3：小站数据 + 计数窗并排（2026-12-17 把鸭子计数从右列搬来）。
+   ★ 2026-12-17 站主反馈计数窗标题在窄格里显示不全：小站数据再缩一栏到 4/7（3 栏），
+   腾出的 7/10 给计数窗（原 8/10 只有 2 栏），窗口从 ~218px 加宽到 ~340px，
+   标题栏「图标 + 文字 + 三按钮（脚本运行时补齐）」彻底放得下。
+   两窗等高铺满，避免带 3 空缺；窗内容仍按自身高度居中。 */
+.bento-stats   { grid-column: 4 / 7;   grid-row: span 2; }
+.bento-duck    { grid-column: 7 / 10;  grid-row: span 2; align-self: stretch; }
+.bento-duck > .xp-window { height: 100%; }
+/* 计数窗标题「唉，汁本！」在 218px 窄格里曾挤成两行（2026-12-17 站主截图）：
+   .xp-window-title-text 是 flex 容器却没 nowrap，搬进 bento-duck 后
+   原来挂在 .bento-music 上的防换行规则（见下方 ≤900px 那条）不再命中。
+   这里按窗口类兜底，所有宽度都单行；与 post-title-text 的省略号不冲突（此标题短）。 */
+.xp-duck-window .xp-window-title-text { white-space: nowrap; }
+/* 带 4（2026-11-08 站主选「再平衡 + 露桌面」方案）：两窗不再按内容收缩得太碎。
+   2026-11-08 第七轮修订：横带高度由通栏（搜索/关于/致谢，221px）决定，
+   而快速导航只有 186px —— 左下角留了 36px 的台阶，和第三带刚修完的凹陷是
+   同一个毛病（同一横带里只有一窗短一截）。导航本来就是四个等分瓦片，
+   让它撑满（.bento-nav 的 stretch + 瓦片 1fr）比留台阶干净：瓦片从 70px
+   长到 ~87px，图标与文字仍然居中，不会显空。通栏仍按内容高度。 */
+.bento-nav     { grid-column: 1 / 4;   grid-row: span 2; align-self: stretch; }
+.bento-links   { grid-column: 4 / 13;  grid-row: span 2; }
+.bento-nav > .xp-window { height: 100%; display: flex; flex-direction: column; }
+.bento-nav .xp-window-body { flex: 1 1 auto; min-height: 0; }
+
+/* 2026-11-08 第八轮：这一节（整窗撑满 + 行距均分 + 窗底页脚）已按站主要求整体删除。
+   原因只留一句：标签少的时候窗内行距被撑开，比窗外留白更扎眼。想再试对齐底边，
+   先换别的办法（例如让同带的两窗也收到内容高度），不要再动行距。 */
+
+
+/* 便利贴：格子高度不再强制拉满（★ 2026-10-18 第六轮：站主再报「下半张纸空一片」）。
+   原来 align-self:stretch 把格子拉到与账户卡同高，格内 .xp-bento > * 是 flex，
+   纸被纵向 stretch 撑满 → 句子短时下半空。改回 center（L840 的本意）：
+   纸高度随文字自己长（.bento-bubble > .xp-bubble 的 height:auto + 210px 上限管着）。
+   ⚠ 2026-11-07：这里原本还有一条 `.bento-bubble { align-self: center }`，与 6) 便当格
+     那节的同名规则同值，属于重复声明，已删（center 由那一条给出）。 */
+.bento-bubble > .xp-bubble { align-self: flex-start; }
+.bento-profile > .xp-window { width: 100%; }
+/* 右列两窗：详细属性自适应高度，捏鸭计数器填满剩余空间（2026-10-12） */
+.bento-music { display: flex; flex-direction: column; gap: 14px; }
+.bento-music .xp-window { min-height: 0; }
+.bento-music .xp-duck-window { flex: 1 1 auto; }
+/* 计数器窗口的组件样式（.xp-duck-*）统一放在 04-home.css；这里只留 bento 格子布局 */
+/* 小站数据窗（DOM 类名是 .bento-stats；grid 定位合并进上面 .bento-stats 那条）：
+   只占内容高度（三行统计撑不到「最近作品」那么高），所以不写 height:100%，
+   而在格子里垂直居中 —— 硬拉到 3 行网格高只会让正文大片留白。 */
+
+/* 手机端（≤900px）：放弃固定行高，全部整行堆叠，**顺序就是 DOM 顺序**：
+   便利贴 → 用户账户 → 标签云/播放器/详细属性 → 最近作品 → 最新文章 → 小站数据 → 计数器 → 快速导航 → 通栏。
+    ★ 2026-12-17：标签云已并入右列 .bento-music，不再是独立格；小站数据在单列时铺满。
+   ★ 2026-10-17 第二轮：便利贴重新放回最上面、就在账户正上方（站主要第一眼看到它们俩）。
+   ★ 2026-11-02：随首页排布表合并，这里也跟着换成同一份（原来还留着已经作废的
+   .bento-meta、也漏了 .bento-stats）。 */
+@media (max-width: 900px) {
+  .xp-bento { grid-auto-rows: auto; }
+  /* 一行一格时，便签和账户卡不再占同一批网格行，「不超过账户卡」的上限就无从谈起
+     —— 直接把上限放开（见 --bubble-bento-max 的说明），否则长句子会被 210px 硬切掉。 */
+  .bento-bubble > .xp-bubble { max-height: none; }
+  .bento-bubble  { grid-column: 1 / 7;  grid-row: auto; }
+  .bento-profile { grid-column: 1 / 7;  grid-row: auto; }
+  .bento-music   { grid-column: 1 / 7;  grid-row: auto; }
+  .bento-recent  { grid-column: 1 / 7;  grid-row: auto; }
+  .bento-articles{ grid-column: 1 / 4;  grid-row: auto; }
+  .bento-stats   { grid-column: 1 / 3;  grid-row: auto; }
+  .bento-duck    { grid-column: 3 / 7;  grid-row: auto; align-self: stretch; }
+  .bento-nav     { grid-column: 4 / 7;  grid-row: auto; }
+  /* 本文件的 3 列覆盖特异性高于 09-motion.css 的 .quick-nav-grid，窄屏要自己降回 2 列；
+     5 块瓦片排 2+2+1，最后一块「友链」占满整行更整齐。 */
+  .bento-nav .quick-nav-grid { grid-template-columns: repeat(2, 1fr); }
+  .bento-nav .nav-tile { gap: 4px; padding: 10px 4px; }
+  .bento-nav .nav-icon { font-size: 28px; }
+  .bento-links   { grid-column: 1 / 7;  grid-row: auto; }
+  /* 手机单列：播放器卡不再按 4:5 撑高（390px 宽的屏 → 卡片 487px，
+     比首屏还高），改用固定高度。340 是量出来的：卡片 340 − 内边距 16 −
+     品牌条 20 − 进度 28 − 按钮 26 − 三道间隙 18 = 屏高 ~232，
+     抬头 52 + 间隙 8 + 歌词 120（20×4 + 34 + margin 6）刚好放得下。
+     280px 时屏里只剩 175，五格被 flex 压到 18px、歌词窗口是空的。 */
+  .xp-music-slot.is-card > .mp4-floating { aspect-ratio: auto; height: 340px; }
+  .mp4-lyric { height: 20px; line-height: 20px; font-size: var(--lcd-xs); }
+  .mp4-lyric.is-cur { height: auto; min-height: 17px; line-height: 17px; font-size: var(--lcd-lg); }
+  .mp4-lyrics { margin-top: 6px; }
+  /* 计数器窄屏保持横排（2026-10-18 站主要求与 PC 一致，p1→p2）：
+     默认就是 row（:1191），这里只收紧 gap、缩小大数字，
+     让「已被做局 20 次。 + 清除计数」在窄窗口里仍能一行放下。 */
+  .xp-duck-body  { gap: 6px; padding: 0 4px; }
+  /* 数字被挤掉的根因：.xp-duck-line/.xp-duck-clear 都是 flex-shrink:0、nowrap，
+     窗口只有 ~220px 时它俩就占满了行，flex 只能把 .xp-duck-count 压到 0。
+     窄屏放开两端的收缩限制；数字用固定 min-width + 允许整块收缩，
+     clamp 只缩字号不够——flex 压缩的是盒宽，盒宽比字形窄时就会重叠（2026-10-18 截图）。
+     这里直接给数字盒 min-width:2ch 兜底，且 .xp-duck-main 整体允许换行降级。 */
+  .xp-duck-line  { flex-shrink: 1; min-width: 0; }
+  .xp-duck-clear { flex-shrink: 1; }
+  .xp-duck-count { font-size: clamp(14px, 7vw, 28px); white-space: nowrap; min-width: 2ch; }
+  .xp-duck-main  { flex-wrap: wrap; }
+  /* 数字+「次。」绑成一个整体（.xp-duck-num，index.md 2026-10-18 改）：
+     无论怎么换行，两个永远同行，不会出现 p1 里「次。」掉到下一行的情况。 */
+  .xp-duck-num   { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+  /* 站主：按键稍小一点 */
+  .xp-duck-clear { padding: 3px 10px; font-size: var(--fs-note); }
+  /* 极窄窗口（~230px）补丁（2026-10-18 站主截图）：
+     ① 标题不换行——换行会把标题栏撑成两行，窗口看起来破相；
+     ② 标题左缘留 6px 呼吸（站主：不要顶格）。 */
+  .bento-music .xp-window-title-text,
+  .xp-duck-window .xp-window-title-text { white-space: nowrap; padding-left: 6px; }
+}
+
+/* 首页视觉权重（修改方案 ② · 2026-12-17）：
+   曾给辅助窗叠 20% 半透明黑、给三个主窗加 2px 白高光来拉开主次层级。
+   同日站主反馈「部分标题栏蓝色被压暗」，选择**全部取消**——
+   所有窗口标题栏恢复同一份 --title-grad 蓝，不再做压暗/高光区分。
+   规则已删除，保留本注释说明这段历史，避免后人重新加回。 */

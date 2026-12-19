@@ -5,7 +5,7 @@ name: OSV-Scanner 依赖漏洞扫描
 # npmmirror / 官方源连通性影响，结果进 GitHub Security > Code scanning 面板。
 #
 # fail-on-vuln: false —— 本站威胁模型下现有 10 个顾问全是「构建期本地」风险
-# （glob DoS 之类，GitHub Pages 只服务静态文件，访客面不受影响，见 README 第 10 节）。
+# （glob DoS 之类，GitHub Pages 只服务静态文件，访客面不受影响，见 README 第 11 节）。
 # 每周扫出发红会变成狼来了，所以只报告、不拦截；真出了高危再看Security 面板。
 
 on:

@@ -13,7 +13,7 @@ module.exports = {
   'icon-lock':        ['lock-one', '锁（文章加密）'],
   'icon-calendar':    ['calendar', '日历'],
   'icon-copy':        ['copy', '复制代码'],
-  'icon-warn':        ['caution', '警告（黄三角）'],
+  'icon-warn':        ['caution', '警告（黄底红叹号；形状在 xp-icons.js 里覆盖，见该文件注释）'],
   'icon-critical':    ['attention', '严重错误（圆叹号）'],
   'icon-fallback':    ['file-question', '未知文件/兜底'],
   'icon-notepad':     ['notepad', '记事本'],
@@ -41,6 +41,8 @@ module.exports = {
   'icon-media-pause': ['pause', '暂停'],
   'icon-media-next':  ['go-end', '下一首'],
   'icon-media-list':  ['music-list', '播放列表'],
+  'icon-media-order': ['play-cycle', '顺序播放（双箭头循环）'],
+  'icon-media-loop-one': ['replay-music', '单曲循环（圆箭头+播放三角）'],
   'icon-media-link':  ['link-one', '外链'],
   'icon-media-dice':  ['shuffle-one', '随机（打乱箭头）'],
   // ─── 社交 ───

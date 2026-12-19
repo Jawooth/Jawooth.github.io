@@ -1,0 +1,1351 @@
+/* ============ 6) 便当格 ============ */
+/* 轨道用 minmax(0, 1fr)：否则「最近作品」这类 overflow-x 横栏的 min-content
+   会把轨道撑宽，移动端出现横向溢出。 */
+.xp-bento {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  /* 行高 = 「最小 96px，内容多了就自己长高」。
+     以前写死 96px：卡片里的内容一旦变高（简介多一行、文章列表多一条、
+     缩略图按宽度算出来更高），就会撞上 .xp-window 的 overflow:hidden 被静默裁掉
+     —— 2026-10 的「最近作品」日期行、「最新文章」第 4 条就是这么被截的。
+     改成 auto 之后：同一横带里的窗口占的是同一批网格行，所以它们仍然等高、上下边缘
+     仍然对齐；只是整条横带会按里面最高的那个窗口变高。横带之间本来就是上下排列，
+     各自高一点矮一点不影响观感。
+     ⚠ 2026-11-07 合并：文件末尾的「首页便当格排布」段里还有一条
+       `.xp-bento { grid-auto-rows: minmax(96px, auto) }` 覆盖本条，本条原写的
+       110px 从来没生效过。现已把值和上面这段注释一起搬到这里，末尾那条删掉。 */
+  grid-auto-rows: minmax(96px, auto);
+  gap: 18px;
+  align-items: stretch;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+/* 便当格内的组件撑满各自格子 */
+.xp-bento > * { display: flex; min-width: 0; }
+.xp-bento > * > * { min-width: 0; max-width: 100%; }
+.xp-bento > * > .xp-window,
+.xp-bento > * > .xp-bubble,
+.xp-bento > * > .retro-mp4-player,
+.xp-bento > * > .app-card { width: 100%; }
+
+/* ============ 7) 首页组件 ============ */
+/* 正文放大到 16px 之后，这张卡片的高度也得跟着调 —— 卡片高度受同一横带里的
+   「复古 MP4 播放器」约束（都是 210px 左右，占 1~3 行），原来按 12px 正文配的
+   间距会把图标那一排挤出窗口（.xp-window 是 overflow:hidden，挤出去就看不见了）。
+   做法：正文/标题/图标的纵向间距收紧。
+   ⚠ 以后改 tagline/intro 的文字长度后，若发现图标又被挤掉，先调这里的间距。
+   2026-10-19 站主定稿：窗口高度 = 文字高度 + 图标行高度；头像高度撑满
+   内容区（与文字栏等高），窗口不再有多余的上下留白。 */
+.profile-content { display: flex; align-items: center; gap: 20px; height: 100%; }
+.profile-avatar {
+  /* 2026-10-19 站主定稿：头像高度 = 文字+图标行的高度（即内容自然高），
+     与窗口上下边各留一点距离 —— 不再 stretch 顶满窗口。
+     2026-10-19 第三轮（站主指示）：头像**靠左居中**（align-self:center 而非
+     stretch），左缘贴卡片内容区左边；右边是文字栏 + 底部图标行。
+     max-width 收到 32%：头像独立居中后 40% 会把文字栏挤得过窄。 */
+  width: auto; height: auto;
+  align-self: center;
+  max-width: 32%;
+  margin: 8px 0;
+  flex-shrink: 0;
+  object-fit: contain;
+  /* 站主头像换成了透明底图：不加边框、不加背景，透明处直接透出桌面壁纸；
+     也不要 image-rendering: pixelated —— 450px 源图缩到 132px 时逐像素取样
+     会产生锯齿花斑（看起来像"被压缩"），让浏览器平滑缩放反而干净。 */
+}
+
+/* 头像点击彩蛋：手型光标 + 挤压弹跳（音效与便签换句在 index.md 的脚本里） */
+#xp-avatar { cursor: pointer; }
+#xp-avatar.bouncing { animation: avatar-boing 0.5s ease; }
+@keyframes avatar-boing {
+  0%   { transform: scale(1, 1); }
+  25%  { transform: scale(1.12, 0.82); }                   /* 挤扁 */
+  50%  { transform: scale(0.88, 1.16) translateY(-6px); }  /* 拉长弹起 */
+  72%  { transform: scale(1.05, 0.95); }
+  100% { transform: scale(1, 1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #xp-avatar.bouncing { animation: none; }
+}
+
+/* 头像点满 100 次的庆祝烟花（DOM 节点由 index.md 的 fireworks() 创建）
+   纯 CSS 实现：一个固定定位的遮罩层 + 中心爆点 + 若干粒子向外飞散淡出。
+   遮罩 pointer-events: none —— 只是为了看，绝不能挡住下面的点击。 */
+.xp-firework {
+  position: fixed; inset: 0; z-index: 10060;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+  animation: xp-firework-out 0.45s ease 2.05s forwards;   /* 末尾整体淡出后由 JS 移除 */
+}
+.xp-firework-burst { position: relative; width: 0; height: 0; }
+
+.xp-firework-dot {
+  position: absolute; left: 0; top: 0;
+  width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  box-shadow: 0 0 6px currentColor;
+  animation: xp-firework-dot 1.25s cubic-bezier(0.15, 0.75, 0.35, 1) forwards;
+}
+@keyframes xp-firework-dot {
+  0%   { transform: translate(0, 0) scale(1); opacity: 1; }
+  70%  { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.35); opacity: 0; }
+}
+
+/* 中央那句「第 N 次！」：先弹出来，再跟着整体淡出 */
+.xp-firework-text {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 22px; font-weight: bold;
+  color: var(--xp-blue-border);
+  background: var(--surface);
+  border: 2px solid var(--xp-blue-border);
+  border-radius: 6px;
+  padding: 8px 16px;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.25);
+  animation: xp-firework-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
+}
+@keyframes xp-firework-pop {
+  0%   { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+@keyframes xp-firework-out { to { opacity: 0; } }
+
+/* 减弱动态效果：粒子不生成（JS 侧 N=0），文字也不要弹，静默显示即可 */
+@media (prefers-reduced-motion: reduce) {
+  .xp-firework-text { animation: none; }
+  .xp-firework-dot { animation: none; opacity: 0; }
+}
+.profile-text { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+/* 注意：这条的 font-size:26px 已删 —— 后面第 8 节还有一条 .profile-text h2 { font-size:24px }，
+   同选择器后者赢，26px 从来没生效过（2026-11-07 字号门禁建表时发现）。
+   名字 span 自带 26px（下一条），所以这行里只有「来了！」三个字是 24px。
+   想让整行回到 26，改后面那条，不是在这里加回来。 */
+.profile-text h2 { margin: 0 0 2px; letter-spacing: 0.5px; color: var(--text-heading); }
+.profile-text h2 .username { color: var(--xp-blue-border); font-family: var(--font-display); font-weight: 700; font-size: 26px; transition: opacity 0.25s; }
+html.dark .profile-text h2 .username,
+html.dark .xp-duck-count { color: var(--link); }
+/* 2026-11-05 站主「个人账户窗口排版似乎有些空」：实测文字块 122px 放在
+   181px 的内容区里（justify-content:center 上下各留 ~30px）。不塞新内容，
+   只把纵向节奏拉开：标题下留白 2→6px、段落间距 3→6px。
+   ⚠ 图标行上边距当时想 10→14px，但下面 .profile-icons 的完整规则（padding-left +
+     flex 布局那条）里写着 margin-top: 10px，位置更靠后把它压回 10px —— 14px 从未生效。
+     2026-11-07 删掉那条孤立的 14px，保留实际生效的 10px。
+   2026-11-06 站主「少量加大字号、缩短行距（单倍行距左右）」：上一轮把行距
+   拉到 1.75 之后反而显得稀，这次字号 +1px、行距收到 1.5（≈单倍），
+   段落间距保持 6px —— 撑满内容区的靠字号而非行距。
+   这一处**刻意不参与 11-07 的行高收敛**：站主要的是「单倍行距」这个观感，
+   17px/1.5 与全站的 16px/1.6 是两个不同的东西。
+   （原先这里还有一条 margin:3px/line-height:1.55/font-size:var(--fs-text) 的
+   同选择器规则，被下面这条整条取代、从未生效，11-07 已删。） */
+/* 2026-12-17 站主：账户介绍文字回到像素体。先是用 --font-display（粗像素），
+    站主反馈「仍是加粗字体」→ 改用 --font-ui（常规像素体，与便签正文同款），
+    保留像素风但不再加粗；用户名/窗口标题仍用 --font-display 保持层次。 */
+.profile-text p { margin: 6px 0; line-height: 1.5; font-size: 17px; font-family: var(--font-ui); }
+/* 2026-10-19 站主：头像放大后文字栏上下各空一行很难看 —— 改成纵向也居中
+   （flex-column + justify-content:center），文字块贴着窗口中线排，上下不留空。
+   2026-10-19 排版优化（第二轮）：标题 24→26px + 字距拉开与正文拉开层次；
+   文字栏用 gap:2px 代替逐条 margin 微调，简介行高 1.4→1.55 提升可读性；
+   头像与文字栏间距 16→20px，留出呼吸感。 */
+.meta-chip {
+  background: var(--surface);
+  border: 1px solid var(--xp-blue-light);
+  border-radius: 12px;
+  padding: 3px 10px;
+  font-size: var(--fs-ui);
+  color: var(--text-heading);
+  box-shadow: inset 1px 1px 0 var(--btn-shadow-light);
+}
+.meta-chip strong { color: var(--xp-blue-border); margin-right: 3px; }
+html.dark .meta-chip { background: rgba(53, 144, 243, 0.14); color: #cfe0ff; }
+html.dark .meta-chip strong { color: #9cc2ff; }
+
+/* 图标行（首页用户账户卡片用）：GitHub / 邮箱 / B站 / 小红书 等。
+   2026-10 站主要求：**PC 端靠左**（与右边文字栏的左边缘对齐，也就是紧挨头像右侧起排），
+   **移动端水平居中**（≤640px 分支里复位，见第 13 节）。
+   这一行住在 .profile-text 里，靠左直接用默认的 flex-start 即可 ——
+   原来为了让它在整卡居中，用过「负 margin 拉回 148px + 宽度补回来」那套，
+   现在改靠左，那两行补偿必须去掉，否则会被拉到头像底下形成负缩进。 */
+.profile-icons {
+  margin-top: 10px;
+  /* 2026-11-05 站主「不要顶格」：原来 flex-start 让第一个方块紧贴正文左缘起排，
+     看起来贴边压线。左侧留 2px 起排，视觉上不再顶格。 */
+  padding-left: 2px;
+  display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 7px;
+}
+.profile-icon {
+  /* 2026-11-05 站主「稍大一点」（当天第二轮）：30→34px，图标 21→24px。
+     上一轮按「稍小一点」收到 30/21，站主看过之后觉得偏小，回到原来的 34/24。 */
+  width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--xp-blue-border);
+  background: var(--face);
+  border: 1px solid var(--btn-border);
+  border-radius: 4px;
+  box-shadow: inset 1px 1px 0 var(--btn-shadow-light), inset -1px -1px 0 var(--btn-shadow-dark);
+  transition: background 0.15s, transform 0.15s, color 0.15s;
+}
+/* IconPark 平滑多色矢量。2026-11-05：社交描边色已与播放器统一为站内深蓝
+   （见 tools/icons/social-native.js 的 BLUE），尺寸随方块 34px 走 24px。 */
+.profile-icon svg { width: 24px; height: 24px; display: block; }
+.profile-icon:hover { background: var(--face-hover); transform: translateY(-2px); }
+.profile-icon:focus-visible { outline: 2px solid var(--xp-hover); outline-offset: 2px; }
+html.dark .profile-icon { color: var(--link); }
+/* 2026-11-05：图标改成站内深蓝 #0054e3 之后，浅色键面（#e5e4db）上是 4.87:1 达标，
+   但深色键面（#3c3c4e）上只剩 1.73:1。同一个 glyph 明暗两套主题共用、颜色写死在
+   SVG 里（改不了 var），所以在深色下整体提亮 2.2 倍 → 约 #00b9ff，对深色键面 4.82:1。
+   播放器按钮与社交方块共用同一条规则，保证两边始终同色。 */
+html.dark .mp4-btn svg,
+html.dark .profile-icon svg { filter: brightness(2.2); }
+
+/* 句子便利贴（首页左上角那张纸）。
+   复古便利贴的要点：暖黄纸面、几乎直角、靠一层软投影把纸「抬」起来、
+   右下角有个卷起来的纸角，再加上 .tilt-note 给的 -0.8deg 轻微倾斜 ——
+   看着就是随手贴在桌面上的。大小与位置跟原来的说话气泡完全一致。 */
+/* 不要把格子撑满：让便利贴自己按文字长短决定高度（min/max 见 :root 里的变量）
+   ★ 2026-10-17：桌面端 align-self:center，在窄屏整行堆叠时改回 stretch ——
+   居中会让便利贴上下各留一段空白，把「最近作品」和「用户账户」之间的节奏打断。
+   窄屏的覆盖写在首页 index.md 的 <style> 里（.bento-bubble { align-self: stretch; }）。 */
+.bento-bubble { align-self: center; }
+.xp-bubble {
+  position: relative;
+  background: var(--bubble-paper);
+  border: none;                        /* 便利贴没有描边，靠纸色与投影跟桌面区分 */
+  border-radius: 2px;                  /* 几乎直角：纸是方的 */
+  box-shadow: var(--bubble-shadow);
+  padding: 16px 18px;
+  /* 高度随文字长短自己长：最矮 --bubble-min-h，最高 --bubble-max-h（不会顶到右边的用户账户） */
+  height: auto;
+  min-height: var(--bubble-min-h);
+  max-height: var(--bubble-max-h);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: var(--bubble-ink);
+  /* 便签上的字用正文字体即可（纸面已经足够区分它，不需要再换一套字体） */
+  font-family: var(--font-ui);
+}
+/* 桌面端把便利贴收窄一点（与原来说话气泡的宽度一致）
+   ★ 2026-10-17：width 只在首页 .bento-bubble 这一格里生效。原来选的是
+   .xp-bento > * > .xp-bubble（任何放进便当格的便利贴都被截成 95%），实测窄屏整行
+   堆叠时便利贴比上下卡片各窄了 40px，左边缘对不齐 —— 而窄屏本来就不该收窄。 */
+/* ★ 2026-10-18：原来这里有一个 @media (min-width: 901px) 块，里面写
+   .bento-bubble > .xp-bubble { width: 95% } —— 已被下面的
+   width: 100% 覆盖，是死代码，而且整块只有这一条规则，删掉时漏了闭合花括号，
+   导致后面所有 CSS 都落进这个媒体查询里（桌面没事，390px 整页塌成一列细条）。
+   这里保留说明，不再开块。 */
+/* 首页便利贴格子：让便利贴撑满整格（与右边「用户账户」等高、与下方卡片同宽）。
+   ★ 2026-10-17 第二轮（站主要求「便利贴占比大一些、文字要显示全」）：
+   上面 :root 里的 --bubble-min-h: 104px / --bubble-max-h: 190px 是给「对话气泡」
+   场景定的，放进 4 行高的便当格后会缩在格子正中、上下各留一大片空白。
+   这里只对首页这一格解除高度上限（100% = 格子高度），并让正文纵向居中；
+   宽度去掉 95% 的收窄，和右边的账户卡左右对齐。 */
+/* 首页便利贴格子：**宽度由网格决定，高度随文字长**（站主 2026-10-18 第三轮要求：
+   「令便签宽度不变，高度随文字变化，最多不要超过个人账户高度」）。
+   以前这里写的是 height: 100% + max-height: none —— 那是「撑满整格」的做法，
+   纸永远和账户卡一样高，句子只有一行时下半张纸空一片；
+   句子长过格子时又会跟着格子一起长高，把「最近作品」整带往下推。
+   现在：高度 auto（纸自己按内容长），上限 = 同一网格行里另一格（账户卡）的高度。
+   为什么上限能这么写：.bento-bubble 和 .bento-profile 在 source/index.md 里
+   都声明了 grid-row: span 2，占的是**同一批网格行** → 两格行高相同。
+   100cqh 需要容器，而 .bento-item 刻意不能声明 container-type（见它的注释，
+   声明了 grid-column/grid-row 与 100% 高度都会失效），所以用
+   align-self: start + 绝对定位的 max-box 不现实 —— 直接给一个与账户卡同源的上限：
+   --bubble-bento-max（96px 行高 × 2 + 18px 行距 = 210px，最矮时账户卡的高度）。
+   纸比这更高的情况只会发生在窄屏整行堆叠（≤900px）时，那里下面的规则会把高度放开。 */
+.bento-bubble > .xp-bubble {
+  width: 100%;
+  height: auto;
+  max-height: var(--bubble-bento-max);
+  /* min-height 不在这里定：下面「首页那一格」那条同名规则给了 120px。
+     2026-11-07 之前这里还写着 min-height: 0，被那条完全覆盖、从未生效，已删。
+     ★ 2026-10-18 第四轮：外面那层 .xp-window 已经去掉（站主要纯纸张），
+     现在这张纸自己就是整个格子，所以宽高都吃满、四角与上下卡片对齐。 */
+  border-radius: 2px;
+  box-sizing: border-box;
+}
+.bento-bubble .bubble-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;  /* 正文在上、出处在下，撑开整张纸 */
+  /* 12 → 16（2026-11-07 合并）：后面「首页那一格」那段里原本还有一条
+     `.bento-bubble .bubble-content { justify-content: space-between; gap: 16px }`
+     把这两条属性又写了一遍，gap 以 16px 为准。这里归位后那条已删。 */
+  gap: 16px;
+  height: 100%;
+  overflow: visible;      /* 不再裁字：格子够高，长句完整显示 */
+}
+/* ★ 便签字号的唯一真源：句子本体是 .bubble-quote，它有自己的 font-size，
+   不会继承外层 .xp-bubble 的 clamp —— 2026-10-18 站主两次反馈「便签文字过大」，
+   第一次只改了外层（.xp-bubble 里那条 clamp 字号），被这一条按「同特异性、后声明者胜」盖掉，
+   所以看起来毫无变化。以后调便签字号，改这一行就够了（外层那条已注明不要再写字号）。
+   20px→17px、行高 1.75→1.6：四句长句在 4 行高格里仍能整段放下，且不再顶满纸张。
+   ★ 2026-10-18 第五轮：17px→16px。纸面高度现在**随文字自己长**，但上限锁死在账户卡
+   高度（210px），17px 下最长的句子（原神那段 69 字）在 1240/1000 两档需要 250px，
+   被纸面切掉最后一行。16px + 1.55 让它整段落在 210px 里（1240 实测 191px）。
+   2026-11-07 行高收敛：1.55 → 1.6，与其余「一段话」统一（长短文 1.75 / 短段落 1.6）。
+   改后余量从 19px 缩到 13px，三档复测仍无溢出；**这条的下限由纸面高度决定，
+   不是设计自由量** —— 想再调大之前先跑一遍长句：1400/1240/1000 三档都不能出现
+   .bubble-content 的 scrollHeight > clientHeight。 */
+.bento-bubble .bubble-quote {
+  display: block;       /* p 默认是块级，但外层 flex 下会变 flex item；显式声明避免行盒问题 */
+  font-size: var(--fs-text);
+  line-height: 1.6;
+  font-family: var(--font-ui);   /* 2026-12-17 站主：便签句子回到常规像素体（--font-ui）。
+                                    此前用 --font-display（粗像素）被反馈偏粗，改常规像素，不再加粗 */
+}
+@media (max-width: 900px) {
+  /* 2026-12-17：字体随句子本体走 --font-display；这里只保留字号/行高的移动端覆盖 */
+  .bento-bubble .bubble-quote { font-size: var(--fs-text); line-height: 1.6; }
+}
+/* 长句裁剪交给内层，外层不能 overflow:hidden —— 否则右下角卷边会被裁掉 */
+.bubble-content { overflow: hidden; }
+
+/* 右下角卷边：把一块 20×20 的方块沿对角线（左下 → 右上）切成两半，只保留靠右下
+   的那一半，就成了一块翻起来的纸角。用 background 的线性渐变来切，比用 border
+   画三角好控制，也不会破坏纸张的圆角。
+   注意 315deg = 朝左上，所以渐变的 0% 端在右下角 —— 前半段染色正好盖住右下那一半。 */
+.xp-bubble::after {
+  content: '';
+  position: absolute;
+  right: 0; bottom: 0;
+  /* ★ 2026-10-18：卷角原先用纯色令牌填（该令牌 2026-11-08 已随死变量一起删），本站便利贴纸面其实是
+     渐变（--bubble-paper），浅黄渐变的右下角比纯色亮得多，卷角就成了一块突兀的暗斑。
+     改成「纸面渐变本身 + 一层淡色压暗」，颜色随深色模式一起走。 */
+  background-image: linear-gradient(rgba(70, 52, 0, 0.14), rgba(70, 52, 0, 0.14)), var(--bubble-paper);
+  border-bottom-right-radius: 2px;
+}
+/* 卷角投在纸面上的那道细阴影：沿同一条对角线、从折痕往里约 2px，
+   让纸角看着是翘起来的（不想要这个效果就把这条 ::before 整段删掉）。 */
+.xp-bubble::before {
+  content: '';
+  position: absolute;
+  right: 0; bottom: 0;
+  width: 20px; height: 20px;
+  background: linear-gradient(315deg,
+    transparent 0 50%, var(--bubble-crease) 50% 60%, transparent 60%);
+  border-bottom-right-radius: 2px;
+}
+/* 便签正文：不用斜体（点阵字再斜就糊了），字号行距微调，读起来不挤 */
+.bubble-content p { margin: 0 0 6px; font-size: var(--fs-text); line-height: 1.6; transition: opacity 0.25s; }
+/* 句子本体（含两侧符号）：整块的淡入淡出，符号跟着一起换。
+   符号用 ::before / ::after 画，内容取自 data-left / data-right（来自 quotes.yml），
+   这样脚本只改内层 span 的文字，不会误删符号节点。 */
+.bubble-quote { transition: opacity 0.25s; }
+.bubble-quote::before { content: attr(data-left); }
+.bubble-quote::after { content: attr(data-right); }
+.bubble-from {
+  text-align: right; font-size: var(--fs-text); color: var(--bubble-ink-soft);
+  margin-top: 10px !important; font-style: normal !important;
+}
+/* 首页那一格（2026-10-18）：便利贴与账户卡同一条横带，纸的高度随句子长短自己长
+   （最长不超过 --bubble-bento-max，即账户卡最矮时的高度）。
+   正文与出处分居上下两端（space-between），句子短时纸也矮、不留大片空白。 */
+.bento-bubble > .xp-bubble {
+  /* ⚠ 这里**不要**写 font-size：句子本体 .bubble-quote 有自己的字号
+     （见上方 .bento-bubble .bubble-quote 那条），外层写了也不生效，只会误导人。
+     2026-10-18 就踩过这个坑：改了这一处以为调小了字号，实际被下层盖掉。 */
+  line-height: 1.6;
+  justify-content: flex-start;
+  /* 上 24 / 下 20：210px 高的纸里，上下内边距每少 10px 就能多放小半行字。
+     实测 1400/1240/1000 三档最长句（69 字）都不再被切。 */
+  padding: 24px 26px 20px;
+  letter-spacing: 0.01em;
+  /* 矮纸时也要有「贴在桌面上」的呼吸感；长句撑高时 padding 不再叠加 */
+  min-height: 120px;
+}
+/* 原来这里有两行同选择器：`clamp(13px, 1vw, 15px)` 紧接着被下一行 `15px` 按掉，
+   那段 clamp 从来没生效过（2026-11-07 合成一行时发现）。
+   同日还删了 `.bento-bubble .bubble-content { justify-content; gap }` 那条 ——
+   两个属性已经归位到上面 .bubble-content 的定义里。 */
+.bento-bubble .bubble-from { margin-top: 0 !important; font-size: var(--fs-note); }
+/* 句子没有「出处」时这一行整行不显示（脚本会把它的内容清空、并 display:none；
+   这里再加一道 :empty 兜底，避免出现一个空的空行） */
+.bubble-from:empty { display: none; }
+
+/* 小站数据 */
+.stat-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 0; font-size: var(--fs-text);
+  border-bottom: 1px dashed var(--border);
+}
+.stat-row:last-child { border-bottom: none; }
+.stat-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.stat-dot.done { background: var(--xp-status-done); }
+.stat-dot.doing { background: var(--xp-status-doing); }
+.stat-dot.todo { background: var(--xp-status-todo); }
+.stat-dot.info { background: var(--xp-status-info); }
+.stat-label { flex: 1; color: var(--text-muted); }
+.stat-row a { color: var(--link); }
+
+/* 复古 MP4 播放器（紧凑面板：填满所在格子，≈3 栏 × 210px）
+   ⚠ 本区块的字号一律走 --lcd-*（:root 里的第二套尺度），因为它们跟屏内写死的
+   行高是一对：歌词格 24px 高配 12px 字、当前行 20px 配 15px 字、译文 15px 配 11px 字。
+   只改字号不改行高 = 五格歌词窗重排；要改就成对改，并回来量 340px 屏高还放不放得下。 */
+.retro-mp4-player {
+  background: linear-gradient(180deg, #e8e8e0 0%, #d8d8d0 100%);
+  border: 2px solid var(--xp-blue-border);
+  border-radius: 8px 8px 0 0;
+  box-shadow: var(--win-shadow);
+  padding: 10px 12px;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 8px; text-align: center;
+  width: 100%; height: 100%; max-width: none;
+  justify-content: space-between;
+  transition: box-shadow 0.2s;
+  position: relative;   /* 2026-11-02：自动播放提示条要相对播放器定位 */
+}
+.retro-mp4-player:hover { box-shadow: var(--win-shadow-hover); }
+/* 2026-11-07 站主：「播放器顶部两侧的音符与文字颜色相同，且随深色模式变化」。
+   音符是 <svg><use href="#icon-media-note">，而 #icon-media-note 的线条色在 SVG 里
+   写死成 #0054e3（图标管线把媒体组统一染成站内深蓝）。写死的属性色不受 color 影响，
+   所以在 CSS 里给 .mp4-brand 换 color 只会改文字、改不动音符 —— 音符要单独指定
+   fill/stroke，并且用 currentColor 让它跟着文字走（深色模式下 .mp4-brand 变 #9cc2ff，
+   音符跟着变）。symbol 内部的 path 是 stroke 画出来的（fill:none），所以两条都写上。 */
+.mp4-brand { text-align: center; font-size: var(--fs-ui); font-weight: bold; color: var(--xp-blue-border); letter-spacing: 1px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+/* 音符用内联 SVG 而不是 <use href="#icon-media-note">：那张 symbol 的线条色是
+   构建期写死在 fill/stroke 属性上的（#0054e3），CSS color 传不进去 —— 站主要
+   「音符与文字同色、且跟随深色模式」，只有让音符吃 currentColor 才做得到。 */
+.mp4-note { display: inline-flex; flex: 0 0 auto; }
+.mp4-note svg { width: 10px; height: 10px; display: block; }
+.mp4-screen {
+  background: #1a1a1a; border: 2px solid #4a4a4a; border-radius: 4px;
+  padding: 8px; width: 100%; box-sizing: border-box;
+  flex: 1;               /* 2:3 下播放器比内容高：屏幕吃掉多余高度，进度/控制条贴底（2026-10-19） */
+  display: flex;         /* 让内层 content 拉伸铺满屏幕 */
+  flex-direction: column;
+  justify-content: center;   /* 内容少时（短歌名）在屏幕内垂直居中，不堆在顶部 */
+  overflow: hidden;
+}
+.mp4-screen-content { display: flex; flex-direction: row; gap: 10px; align-items: center; }
+.mp4-cover { flex-shrink: 0; }
+.mp4-cover-placeholder {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: linear-gradient(135deg, #2a2a2a 0%, #111 100%);
+  border: 2px solid #4a4a4a;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: inset 0 0 12px rgba(124, 252, 0, 0.08);
+}
+.mp4-song-info { width: 100%; min-width: 0; color: #7cfc00; }
+/* 标题行结构（2026-10-19 三版）：播放点移出滚动轨道 ——
+   .mp4-song-title-wrap 是「点 + 滚动区」的横向 flex；.mp4-song-title 只负责
+   截宽（overflow:hidden），inner 在里面滚。以前点在轨道里且 flex-shrink:0，
+   歌名一超宽点把字挤没，看起来「只有点在闪、字不滚」。 */
+/* 标题行：播放点改成绝对定位叠在左侧，不再占 flex 位 ——
+   否则 wrap 居中的是「点+标题」整组，标题整体被点宽+间隙推左（左偏根因）。
+   滚动态（:has(.mp4-marquee)）切回 flex-start 且给标题留出点的宽度。 */
+.mp4-song-title-wrap {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; max-width: 100%;   /* 2026-10-20 修复：wrap 随内容撑宽会溢出 song-info 深色条带（跑马灯态复现） */
+  min-width: 0;
+  position: relative;
+}
+.mp4-song-title-wrap .mp4-play-indicator {
+  position: absolute; left: 0; top: 50%; margin-top: -3px;
+}
+.mp4-song-title {
+  flex: 1 1 auto; min-width: 0;   /* flex:1 把标题锁在条带宽度内截宽 */
+  font-size: var(--fs-ui); font-weight: bold; color: #7cfc00;
+  white-space: nowrap; overflow: hidden; text-overflow: clip;
+  /* 2026-10-21 用 flex 居中而不是 text-align：内层 inline-block 比条带宽时，
+     text-align:center 不会真正居中（会从左缘排起、右侧被切，看起来「没有居中」）。
+     flex 居中则会两侧对称溢出并由 overflow 裁掉；跑马灯态再切回 flex-start
+     顶格起步（见下方 :has(.mp4-marquee) 规则）。 */
+  display: flex; align-items: center; justify-content: center;
+}
+.mp4-song-title:has(.mp4-marquee) { justify-content: flex-start; }
+/* 2026-10-19 修复「标题叠在封面上」（三版）：文字条带不再是悬浮半透明层，
+   而是 flex 兄弟节点 —— 封面圆和文字条带上下排开，物理上不重叠。 */
+.mp4-screen-content.mp4-screen-v {
+  /* 2026-10-20 站主要求：内容块在屏幕里水平垂直都居中，不要顶格。
+     ⚠ flex-direction / align-items / gap / text-align 由下面「卡片形态」那条同选择器
+       规则重新声明（column / stretch / 8px / center），这里写了也不生效，2026-11-07 删掉。
+       只剩 justify-content 是这里独有的 —— 那边没有声明，所以「居中」由这条说了算。 */
+  justify-content: center;
+}
+.mp4-screen-content.mp4-screen-v .mp4-song-info {
+  width: 100%; min-width: 0;
+  flex-shrink: 0;                 /* 高度不够时缩封面、不缩文字条带 */
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 4px;
+  padding: 2px 4px;               /* 2026-10-20：4px→2px，收掉与封面间的大空隙 */
+  box-sizing: border-box;
+}
+.mp4-screen-content.mp4-screen-v .mp4-song-author { margin-top: 0; }
+.mp4-play-indicator {
+  display: inline-block; width: 6px; height: 6px; background: #7cfc00;
+  border-radius: 50%; flex-shrink: 0;
+  /* 2026-10-20 站主要求：绿点常驻 —— 播放时常亮，暂停时闪烁 */
+}
+.mp4-floating:not(.is-playing) .mp4-play-indicator,
+.retro-mp4-player:not(.is-playing) .mp4-play-indicator { animation: blink 1s infinite; }
+.mp4-song-author { font-size: var(--fs-ui); color: #b8b8b8; margin-top: 2px; }
+/* 歌手行也走跑马灯：与标题同构（外层截宽 overflow:hidden，内层 inner 滚动）。
+   ⚠ .mp4-song-title 的截宽三件套在它自身上，这里给 author 补同款；
+   inner 宽度跟随父级，超宽时 JS 加 .mp4-marquee 滚动。 */
+.mp4-song-author {
+  white-space: nowrap; overflow: hidden;
+  display: flex; justify-content: center;
+}
+/* 2026-10-21：去掉 max-width/overflow（会把长歌手名从左缘排起、看着没居中），改由外层 flex 居中 + overflow 对称裁切 */
+.mp4-song-author .mp4-title-inner { display: inline-block; }
+.mp4-progress-wrap { display: flex; flex-direction: column; gap: 3px; width: 100%; }
+/* 时间信息改成 XP.css 的 .status-bar（分段凹陷格）。
+   ⚠ .mp4-progress-times 原来自己写了 flex/justify-content/color，
+   那些会盖掉 XP.css 的状态栏外观（XP.css 在 @layer 里，优先级更低）。
+   所以这里只保留「字号」这类不与 XP.css 冲突的属性，其余交给 status-bar。 */
+.mp4-progress-times { font-size: var(--fs-ui); }
+.mp4-progress-times .status-bar-field { text-align: center; color: #2a2a2a; }
+/* 深色模式下 XP.css 的 .status-bar 面色会变深，写死深色数字会没进底色里 */
+html.dark .mp4-progress-times .status-bar-field { color: #e8e8e0; }
+.mp4-progress-bar {
+  height: 7px; background: #c0c0b8; border: 1px solid #999;
+  border-radius: 2px; overflow: hidden; cursor: pointer;
+}
+.mp4-progress-fill { height: 100%; width: 0%; background: linear-gradient(to bottom, #7cfc00 0%, #4caf50 100%); }
+.mp4-controls { display: flex; justify-content: center; gap: 8px; }
+.mp4-btn {
+  width: 32px; height: 26px; border: 1px solid var(--btn-border); border-radius: 3px;
+  background: var(--face); color: var(--text); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: inset 1px 1px 0 var(--btn-shadow-light), inset -1px -1px 0 var(--btn-shadow-dark);
+}
+.mp4-btn:hover { background: var(--face-hover); }
+/* 基准宽度；浮动/折叠态在下面按同一条规则覆盖。
+   ⚠ .mp4-btn-play 只在**不浮动**时有 42px 的加宽（浮动时由
+   .mp4-floating .mp4-btn-play 接管，见第 10 节末）。 */
+.mp4-btn-play { width: 42px; }
+html.dark .retro-mp4-player { background: linear-gradient(180deg, #4a4a58 0%, #35353f 100%); }html.dark .mp4-brand { color: #9cc2ff; }
+html.dark .mp4-progress-times { color: #c8c8d6; }
+/* 深色模式下进度条已填充段仍是亮绿，底槽若是深灰会看不清边界 ——
+   底槽提到 #b8b8c0（浅），与浅色模式 (#c0c0b8) 接近，让绿色 fill 始终有浅底衬着。
+   ⚠ 2026-11-07：这里原本是相邻两条（先 #4a4a52 再 #b8b8c0），前者被后者覆盖、
+     从未生效，已合并成一条。#b8b8c0 本身还会被末尾「MP4 播放器样式精修层」的渐变
+     覆盖 —— 那是刻意的追加覆盖层（整段删掉即可回退），所以基线值要留着。 */
+html.dark .mp4-progress-bar { background: #b8b8c0; border-color: #222; }
+
+/* ---------- 页内播放器（2026-11-04 站主要求：融入页面，不再做浮层） ----------
+   同一个 .xp-music-slot 由容器决定落位，两种形态：
+
+     · .is-card  首页便当格 .bento-music、列表页/文章页侧栏首卡 —— 竖排
+                 （品牌条 / 深色屏（封面+歌名）/ 进度 / 按钮）
+     · .is-bar   单栏页（/tags/ /thanks/ /404）底部一条 —— 横排
+
+   随之取消的四套交互：拖动（2026-11-02 已取消）、隐藏、折叠、调节大小。
+   所以这里没有 position:fixed、没有 z-index，也没有 .mp4-collapsed /
+   .mp4-hidden / .xp-music-resume 这三组规则 —— 位置和尺寸都由容器决定，
+   JS 不再写 transform，转屏和换档也不会把播放器甩出画面。 */
+.xp-music-slot {
+  width: 100%;
+  min-width: 0;
+  user-select: none;   /* 长按不选中歌名 */
+}
+.xp-music-slot > .mp4-floating { width: 100%; }
+
+/* ① 卡片形态：**按宽度定高**（4:5 竖卡），不再写死像素高度。
+   为什么改（2026-11-05 站主「播放器过大过空」）：写死高度时屏里只放一个圆形
+   封面，封面被 flex 撑到 43px、四周全是黑 —— 空得离谱。改成 4:5 之后
+   侧栏 292 宽 → 365 高、首页便当格 287 宽 → 359 高，多出来的高度全部给
+   歌词窗口，屏内密度一下就正常了。
+   用 aspect-ratio 而不是固定 height：侧栏与便当格宽度不同（292 / 287），
+   写死高度会让两者比例不一致。 */
+.xp-music-slot.is-card > .mp4-floating {
+  height: auto;
+  aspect-ratio: 4 / 5;
+  padding: 8px 10px;
+  gap: 6px;
+  border-radius: 6px 6px 0 0;
+}
+
+/* ② 横条形态：一行排开 —— 品牌从左、屏吃掉剩余宽度、进度与按钮靠右。
+   注意两处要压过上面的 .mp4-floating 规则：
+     · .mp4-brand 默认 flex:0 1 auto + min-width:0 会被挤成 0 宽（歌名整个消失），
+       所以给一个下限 72px；
+     · .mp4-controls / .mp4-btn 默认 width:100% + flex:1 1 0，会让五个按钮
+       平铺占满整条，横条里改成按内容宽度排列。 */
+.xp-music-slot.is-bar > .mp4-floating {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 6px 6px 0 0;
+}
+.xp-music-slot.is-bar .mp4-brand {
+  flex: 0 0 auto; min-width: 72px; max-width: 180px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  letter-spacing: 0;
+}
+/* 宽条上品牌名有了空间，别死守 180px 让「梦到哪首放哪首了」被截断 */
+@media (min-width: 1100px) {
+  .xp-music-slot.is-bar .mp4-brand { max-width: 260px; }
+}
+/* ★ 2026-11-05：横条现在会跟着页面铺满（/works/ 上 1363px）。
+   这时若让 .mp4-screen 继续 flex:1 无上限，黑色屏幕会被拉成 800px+ 的长条，
+   没歌词时就剩一大片黑。给屏幕一个上限，多余空间留给进度条，
+   按钮用 margin-left:auto 钉在右端 —— 读起来像一台真的媒体工具条。
+   2026-11-06 站主「进度条过长且歌词显示不全」：屏幕内的分配原来是
+   抬头 412 : 歌词 124（抬头默认 flex:0 1 auto 不收缩，把屏吃掉了），
+   歌词被挤到 124px 后长句折不开。改成抬头封顶 260、歌词吃剩余宽度。 */
+/* ★ 2026-11-06（第二轮）：横条加译文后整条从 66px 涨到 101px。
+   原因：横条是 flex row，`.mp4-screen` 在交叉轴上默认 stretch，而屏内的
+   歌词列一旦有「原文 + 译文」两行，就把这条链一路撑高 —— 没有上限。
+   给屏幕钉死 52px 高、内容溢出裁掉：屏里最坏也是 18px 原文 + 14px 译文 = 32px，
+   52 − 2×4 内边距 = 44px 够放，整条稳定在 66px。 */
+.xp-music-slot.is-bar .mp4-screen {
+  flex: 1 1 300px; min-width: 0; max-width: 640px;
+  padding: 4px 10px;
+  height: 52px; align-self: center; overflow: hidden;
+}
+.xp-music-slot.is-bar .mp4-cover-placeholder { width: 40px; height: 40px; }
+/* 抬头里的封面在横条里缩到 34px、歌手并到歌名下方一行，
+   给右侧歌词腾出宽度（实测抬头 479px → 约 300px，歌词 127 → 约 300px）。 */
+.xp-music-slot.is-bar .mp4-lcd-head .mp4-cover-placeholder { width: 34px; height: 34px; }
+.xp-music-slot.is-bar .mp4-lcd-head { flex: 0 1 auto; min-width: 0; max-width: 300px; }
+/* 横条里的纯音乐：歌词列被 .is-nolyric 收掉后，右侧会剩一大片黑。
+   让抬头铺满整条、封面放大到 40px（屏内 44px 高放得下）、整体居中 ——
+   2026-12-14 站主要求「纯音乐的封面占比大一点」的横条版。
+   ⚠ 必须写在上一条之后：两者特异性都是 (0,3,0)，靠先后定胜负。 */
+.mp4-screen-h.is-nolyric .mp4-lcd-head { flex: 1 1 auto; max-width: none; justify-content: center; }
+.mp4-screen-h.is-nolyric .mp4-lcd-head .mp4-cover-placeholder { width: 40px; height: 40px; }
+/* 网易云的歌手字段常写成「甲 / 乙 / 丙」的多艺人署名，在 250px 的抬头里会折成
+   三行、把屏撑满。横条上强制单行 + 省略号（完整署名在 title 属性与卡片形态里都还在）。 */
+.xp-music-slot.is-bar .mp4-lcd-head .mp4-song-author {
+  flex-wrap: nowrap; white-space: nowrap; overflow: hidden; min-width: 0;
+}
+.xp-music-slot.is-bar .mp4-lcd-head .mp4-song-author .mp4-title-inner {
+  overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+/* 进度区收到 220px：原来是 420px，两个时间片各占 210px、中间全是空白，
+   进度条本身也只有 420 的一小段在动 —— 视觉上「太长」。 */
+.xp-music-slot.is-bar .mp4-progress-wrap { flex: 0 1 220px; min-width: 132px; max-width: 220px; }
+/* 时间片改成按内容宽度排（XP.css 的 .status-bar-field 会平分整行）。
+   不这样写的话 220px 里两个「00:53」各占 110px，看着比进度条还长。 */
+.xp-music-slot.is-bar .mp4-progress-times .status-bar-field { flex: 0 0 auto; padding: 0 5px; }
+.xp-music-slot.is-bar .mp4-progress-times { font-size: var(--lcd-lg); }
+/* ★ 2026-11-06：时间与进度条排成一行 —— `00:53 ▬▬▬▬ 03:42`。
+   DOM 顺序是「两个时间片的容器」在前、「进度条」在后，CSS 没法直接交错，
+   所以用 display:contents 把时间容器「拆掉」，让两个时间片成为进度区自己的
+   flex 项，再用 order 把它们排到进度条两侧。这样 52px 高的屏里省下一整行，
+   进度条也不再是被两个大方块夹住的细线。 */
+.xp-music-slot.is-bar .mp4-progress-wrap {
+  flex-direction: row; align-items: center; gap: 6px;
+}
+.xp-music-slot.is-bar .mp4-progress-times { display: contents; }
+.xp-music-slot.is-bar .mp4-progress-times .status-bar-field {
+  background: none; border: none; box-shadow: none;
+  font-variant-numeric: tabular-nums; color: #2a2a2a;
+}
+.xp-music-slot.is-bar #mp4-current { order: 1; }
+.xp-music-slot.is-bar .mp4-progress-bar { order: 2; flex: 1 1 auto; min-width: 60px; }
+.xp-music-slot.is-bar #mp4-total { order: 3; }
+html.dark .xp-music-slot.is-bar .mp4-progress-times .status-bar-field { color: #e8e8e0; }
+.xp-music-slot.is-bar .mp4-controls { flex: 0 0 auto; width: auto; margin-left: auto; }
+.xp-music-slot.is-bar .mp4-btn { flex: 0 0 auto; width: 28px; height: 26px; aspect-ratio: auto; }
+.xp-music-slot.is-bar .mp4-btn-play { width: 36px; }
+/* 窄屏：横条折成两行（品牌 + 屏 / 进度 + 按钮），否则每个控件都被压到 12px 级 */
+@media (max-width: 640px) {
+  .xp-music-slot.is-bar > .mp4-floating { flex-wrap: wrap; gap: 6px 10px; }
+  .xp-music-slot.is-bar .mp4-brand { flex: 1 1 100%; max-width: none; }
+  .xp-music-slot.is-bar .mp4-screen { flex: 1 1 100%; }
+  .xp-music-slot.is-bar .mp4-progress-wrap { flex: 1 1 auto; }
+}
+
+.mp4-brand { user-select: none; -webkit-user-select: none; }   /* user-select: 防长按选中歌名 */
+
+/* 2026-11-04：这里原来还有一大段「手机单列先按收起态排好」的
+   @media (max-width: 900px) 规则（#xp-music-floating[data-touch="1"] …）。
+   折叠态取消了，播放器在窄屏上就是一整张卡片照常排开 —— 宽度由容器决定，
+   手机单列时本来就跟正文一样宽，不存在「固定宽度浮窗压住正文」的问题了。 */
+
+/* 2026-11-02：浏览器自动播放被拒时的提示条。
+   APlayer 会吞掉 NotAllowedError、只把图标翻成「暂停」，用户以为播放器坏了，
+   这里补一句人话。默认 hidden，JS 确认「点了播放还是 paused」才显示。 */
+.mp4-autoplay-hint {
+  position: absolute; left: 6px; right: 6px; top: 30px; z-index: 2;
+  padding: 4px 6px; border: 1px solid var(--xp-blue-border); border-radius: 3px;
+  background: #fffbe6; color: #4a3200; font-size: var(--lcd-sm); line-height: 1.35;
+  text-align: center; pointer-events: none;
+}
+.mp4-autoplay-hint[hidden] { display: none; }
+html.dark .mp4-autoplay-hint { background: #3a3320; color: #ffe6a7; border-color: #6b5a2a; }
+
+/* 屏内布局（2026-11-05 重做）：抬头 + 歌词窗口。
+
+   为什么重做：站主说「播放器过大过空」。查下来不是外框大，是**屏里只有一个
+   圆形封面** —— 卡片 292×236 时屏内高约 160px，封面按「吃满剩余高度」长到
+   160px，可它是个正圆，宽度只有 160、左右各空 46px，上下再留一圈黑，
+   整块屏 78% 是空的。加到 4:5 之后更空。
+   现在的做法（保留 XP 复古屏的观感）：
+     · 抬头一行：52px 小封面 + 歌名（跑马灯）+ 歌手 + 右上角「3/44」曲序
+     · 屏身：五行歌词，中间一行是当前行（绿色荧光 + 放大 + 加粗），
+       上下各两行做上下文（暗、略小）。五格是 markup 里写死的，切行只换文字，
+       每格高度固定，所以换行时整块不跳。
+     · 纯音乐（34 首里有 10 首抓不到歌词）退化成「大封面 + 歌名 + 歌手」，
+       不会留一片空屏 —— 由 JS 给 .mp4-screen-content 加 .is-nolyric 触发。 */
+.mp4-screen-content { height: 100%; justify-content: flex-start; }
+/* 卡片形态：抬头一行、歌词窗口在下面 —— 所以屏内容改成纵向。
+   ⚠ 本注释原先写「且靠上（不是居中）」，但这条规则并没有声明 justify-content：
+     真正生效的是上面 .mp4-screen-content.mp4-screen-v 那条的 center（2026-11-07 实测）。
+     之所以看不出差别：内容（抬头 52 + gap 8 + 歌词 154 = 214px）本来就撑满 222px 的
+     屏身，center 与 flex-start 可分摊的只剩 8px。要改「靠上」得连着上面那条一起改。 */
+.mp4-screen-content.mp4-screen-v {
+  flex-direction: column; align-items: stretch;
+  gap: 8px; text-align: center;
+}
+.mp4-lcd-head {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; min-width: 0; position: relative;
+}
+.mp4-lcd-head .mp4-cover { flex: 0 0 auto; }
+.mp4-lcd-head .mp4-cover-placeholder { width: 52px; height: 52px; border-radius: 50%; }
+/* 基础规则里 .mp4-song-info 是 width:100%（左右并排那套留下的），且 L1132 那条
+   `.mp4-screen-content.mp4-screen-v .mp4-song-info` 特异性 (0,3,0) 已经把 width 和
+   那条半透明黑底一起写死了。所以这里必须用同样 (0,3,0) 的选择器、写在后面才压得住：
+     · width 改 auto —— 100% 的基准是整行 243px，加封面 52 + gap 10 = 305px，
+       歌名会被挤出屏幕右侧（实测 title 框 x=1046、右缘 1269 > 屏右缘 1221）。
+     · 去掉 background/padding —— 抬头里不需要那条半透明底衬。 */
+.mp4-screen-content .mp4-lcd-head .mp4-song-info {
+  width: auto; flex: 1 1 auto; min-width: 0;
+  background: none; padding: 0; border-radius: 0;
+  text-align: left;
+}
+/* 绿点绝对定位在 left:0，抬头改成左对齐后要给它让出一条 12px 的沟 */
+.mp4-lcd-head .mp4-song-title-wrap { justify-content: flex-start; padding-left: 12px; }
+/* 抬头里的歌名：宽度不够时给省略号，不要半个字被削掉。
+   基础规则是 text-overflow:clip（为跑马灯设计的 —— 滚动时不该出现「…」），
+   但暂停/不滚动时 clip 会把最后一个字切掉一半，看起来像渲染坏了。
+   实测「私とっても不器用で」在 131px 的条带里宽 144px，正好切掉「で」的左半边。 */
+.mp4-lcd-head .mp4-song-title { justify-content: flex-start; text-overflow: ellipsis; }
+.mp4-lcd-head .mp4-song-title:has(.mp4-marquee) { text-overflow: clip; }
+.mp4-lcd-head .mp4-song-author { justify-content: flex-start; font-size: var(--lcd-md); }
+/* 曲序「3/44」：跟抬头同一行、贴右，不绝对定位 —— 绝对定位（top:0）会压在
+   歌名第一行上（抬头只有 52px 高，歌名行纵向居中后正好落在它下面 9px 处）。 */
+.mp4-track-num {
+  flex: 0 0 auto; align-self: flex-start;
+  margin-top: 2px; margin-left: 4px;
+  font-size: var(--lcd-sm); color: #9a9a9a;
+  font-variant-numeric: tabular-nums;
+}
+.mp4-track-num:empty { display: none; }
+
+/* 歌词窗口：五格固定高度，当前行放大但不改格高 → 切行不重排 */
+.mp4-lyrics {
+  flex: 1 1 auto; min-height: 0; width: 100%;
+  display: flex; flex-direction: column; justify-content: center;
+  overflow: hidden; margin-top: 8px; text-align: center;
+}
+.mp4-lyric {
+  height: 24px; line-height: 24px;
+  font-size: var(--lcd-sm); color: #8d8d8d;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  opacity: .5;
+  transition: color .18s, opacity .18s;
+}
+.mp4-lyric.is-near { opacity: .85; color: #b8b8b8; }
+/* 当前行：**高度按实际行数走**（1 行 20px、2 行 40px）。
+   2026-11-05 之前这里写死 height:40px 给两行容量，结果单行歌词在 40px 框里
+   顶格排版、下方空出 20px —— 站主截图问「当前歌词和下一行之间有一行空行，
+   是正常的吗？」，不是数据里有空行（LRC 的 6.8 秒间隔在固定五格里根本不占位），
+   就是这 20px 死高度。改成 height:auto + min-height 后格高等于行数，
+   单行不再留洞；只有真的折成两行时才长到 40px。
+   （整块仍是 flex column + justify-content:center，所以折行状态一变、
+   整块会上下各挪 5px，比固定的 20px 空洞轻得多。） */
+.mp4-lyric.is-cur {
+  height: auto; min-height: 20px; line-height: 20px;
+  font-size: var(--lcd-xl); font-weight: bold; color: #7cfc00;
+  text-shadow: 0 0 8px rgba(124, 252, 0, .55);
+  opacity: 1;
+  white-space: normal; overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  padding: 0 2px;
+}
+
+/* 译文：只跟当前行，比原文小一档、暗一档（2026-11-05 站主要求「外语歌词
+   能不能同时显示翻译」）。不参与 -webkit-line-clamp 的两行预算 —— 它是
+   当前格里的第二块，所以当前格高度 = 原文行数 + 译文行数，靠 is-cur 的
+   height:auto 自然撑开。译文用系统字体栈而不是像素字体：中文翻译用像素
+   字体在 11px 下笔画会糊成一团。 */
+.mp4-lyric .mp4-lyric-tl {
+  display: block; margin-top: 1px;
+  font-size: var(--lcd-xs); line-height: 15px; font-weight: normal;
+  color: #9fd8a8; opacity: .9;
+  white-space: normal; overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp4-lyric.is-cur.has-tl {
+  display: block; -webkit-line-clamp: none;
+  white-space: normal; overflow: visible;
+}
+
+/* 无歌词退化：歌词窗口整块收掉，抬头变成居中的大封面 + 歌名 + 歌手 */
+.mp4-screen-content.is-nolyric { justify-content: center; }
+.mp4-screen-content.is-nolyric .mp4-lyrics { display: none; }
+.mp4-screen-v.is-nolyric .mp4-lcd-head { flex-direction: column; justify-content: center; gap: 6px; }
+/* 2026-12-14 站主要求「纯音乐时封面占比大一点」，随后又发现**放太大**：
+   宽屏侧栏那种卡片，屏只有约 220px 高，200px 的封面 + 歌名 + 歌手直接溢出，
+   屏底的歌手被裁掉（站主截图）。固定像素没法同时适配「方屏 466 高」和「矮屏 236 高」，
+   改成**按屏高算**：抬头撑满屏高，封面 = 屏高 − 56px（留给歌名 + 歌手 + 两条 6px 间距），
+   再夹在 96–200px 之间 —— 矮屏自动缩、方屏封顶 200，一行字都不会被裁。
+   · 为什么这次能用百分比、上一版不行：百分比高度相对的是 .mp4-lcd-head，而它这里
+     `height: 100%`（屏高是确定值）→ 可解；上一版踩的循环依赖是相对 .mp4-cover 自己
+     （flex: 0 0 auto，宽高都由内容决定）。
+   · 必须同时给 .mp4-cover 定高与 aspect-ratio：卡片态是 column 布局，它默认
+     align-items: stretch 会被拉满整行；正方形靠 aspect-ratio 从高反推宽，圆形才不扁。
+   · placeholder 用 100%/100% 填满 cover，不再各自写死像素。 */
+.mp4-screen-v.is-nolyric .mp4-lcd-head { height: 100%; }
+.mp4-screen-v.is-nolyric .mp4-lcd-head .mp4-cover {
+  align-self: center; flex: 0 0 auto;
+  height: clamp(96px, calc(100% - 56px), 200px);
+  aspect-ratio: 1 / 1; width: auto; max-width: 100%;
+}
+.mp4-screen-v.is-nolyric .mp4-lcd-head .mp4-cover-placeholder {
+  width: 100%; height: 100%;
+}
+.mp4-screen-v.is-nolyric .mp4-lcd-head .mp4-song-info { text-align: center; }
+.mp4-screen-v.is-nolyric .mp4-lcd-head .mp4-song-title-wrap { justify-content: center; padding-left: 0; }
+.mp4-screen-v.is-nolyric .mp4-lcd-head .mp4-song-title,
+.mp4-screen-v.is-nolyric .mp4-lcd-head .mp4-song-author { justify-content: center; }
+.mp4-screen-content.is-nolyric .mp4-track-num { display: none; }
+
+/* 横条形态的屏只有 72px 高：抬头在左、右边只放当前这一句歌词 */
+/* 抬头要允许收缩：`flex: 0 1 auto` 会按内容占宽，歌名一长就把歌词列挤到 120px
+   （实测译文上线后原文在 120px 里折成两行、整条从 66px 涨到 101px）。
+   改成 `0 1 260px` + 允许内部省略号，语义上「抬头最多 260px、剩下全给歌词」。 */
+.mp4-screen-h .mp4-lcd-head { flex: 0 1 260px; min-width: 120px; gap: 8px; }
+.mp4-screen-h .mp4-lyrics {
+  flex: 1 1 200px; min-width: 160px; margin-top: 0;
+  flex-direction: column; justify-content: center; text-align: left;
+  padding-left: 10px; border-left: 1px solid rgba(255, 255, 255, .12);
+}
+/* 横条里只留当前这一句：上下各两行在 56px 的屏高里根本放不下 */
+.mp4-screen-h .mp4-lyric:not(.is-cur) { display: none; }
+/* 前奏（还没唱到第一句）时没有任何 .is-cur，五格全被上面那条隐藏掉、
+   歌词区高度塌成 0、屏里只剩歌名。.is-pre 由 scripts/xp-player.js 的
+   paintLyric 挂到容器上，这时放第一格出来（前奏铺的就是开头第一句）。 */
+.mp4-screen-h .mp4-lyrics.is-pre .mp4-lyric:first-child {
+  display: -webkit-box; opacity: .85;
+  height: auto; line-height: 18px; font-size: var(--lcd-md);
+  white-space: normal; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.mp4-screen-h .mp4-lyric.is-cur {
+  height: auto; line-height: 18px; font-size: var(--lcd-md);
+  -webkit-line-clamp: 2;
+}
+.mp4-screen-h .mp4-lyric .mp4-lyric-tl {
+  /* 2026-11-06 站主要求：长条播放器里的译文单独占一行（原来 display:inline
+     跟在原文后面，13px 原文 + 11px 译文挤在同一行里，日文长句会被挤掉半个词）。
+     屏高 46px 放得下「原文一行 18px + 译文一行 14px」= 32px。 */
+  display: block; margin-top: 1px; padding-left: 0;
+  font-size: var(--lcd-xs); line-height: 14px;
+}
+/* 有译文时不能再走 -webkit-box 两行截断：译文是当前格的第三个「盒子行」，
+   会被 line-clamp:2 一起截掉。改成普通块，让「原文 + 译文」自然排两行。
+   屏高 46px 正好放 18px 原文行 + 14px 译文行。 */
+.mp4-screen-h .mp4-lyric.is-cur.has-tl {
+  display: block; -webkit-line-clamp: none; overflow: hidden;
+}
+/* 横条屏里不显示曲序（抬头已经很挤，44 首的「12/44」占 24px 却不提供多少信息） */
+.mp4-screen-h .mp4-track-num { display: none; }
+/* 横条里的歌名/歌手收到 14px / 12px，给歌词腾地方 */
+.mp4-screen-h .mp4-song-title { font-size: var(--lcd-lg); }
+.mp4-screen-h .mp4-song-author { font-size: var(--lcd-sm); }
+
+/* 浮动播放器的按钮：**7 个排成一行**（2026-10-13 统一 + 单行）
+   ⚠ 这里**只允许有一个例外**：播放/暂停键宽一点（它是主操作）。
+   以前是逐个类名写宽度（link/close/hide 一组 24px、size 漏了落回 28px），
+   结果 7 个键排成 28·36·28·24·28·24·24 —— 漏写一个就多一种宽度。
+   现在基准宽度写一次，加任何新按钮都自动对齐。
+
+   尺寸是**算出来的**，不是随手写的：
+     播放器内宽 = 200(外层) − 2×2(边框) − 2×10(内边距) = 176px
+     7 键 + 6 间距要一行放完：7w + 6g ≤ 176
+       w=24,g=4 → 192 ✗   w=23,g=3 → 179 ✗   w=22,g=3 → 172 ✓（余 4px）
+   所以取 22×22 + 3px 间距。**别把宽度往上调**：24px 就会在 176 的临界点上
+   抖成两行，且换行位置随字体浮点漂移（实测过 5+1 与 4+3 两种结果）。
+   宁可挤一点也要单行 —— 两行会顶高整个播放器，右下角更占地方。 */
+/* 2026-10-22：站主要求「底部图标键加宽、等大、尽量正方形，且不超出播放器边框」。
+   算一遍就又得回到算术上：
+     播放器内宽 = 200(外层) − 2×2(边框) − 2×10(内边距) = 176px
+     8 键 + 7 间距要一行放完：8w + 7g ≤ 176
+       g=2 → w ≤ 20.25，取 20 → 8×20 + 7×2 = 174 ✓（余 2px 安全垫）
+     20×20 正好正方形，比原来的 15×22 更宽也更规整。
+   用 aspect-ratio 而不是写死 height：三档缩放（0.8/1/1.25）下宽度变了，
+   正方形自动跟着变，不必为每档再补一条规则。 */
+.mp4-floating .mp4-controls {
+  gap: 2px; flex-wrap: nowrap;
+  width: 100%; max-width: 100%;      /* 铺满 176px 内宽，否则 flex:1 无宽度可分 → 键缩成 15px */
+  align-items: center;               /* 别让默认 stretch 顶掉 aspect-ratio 的正方形 */
+}
+.mp4-floating .mp4-btn {
+  width: auto; flex: 1 1 0; min-width: 0;
+  height: auto; aspect-ratio: 1 / 1;   /* 宽的伸缩，高跟宽走 → 恒为正方形 */
+  max-height: 26px;                    /* 大档（1.25×）封顶，别让键高过标题条 */
+}
+.mp4-floating .mp4-btn-play { width: auto; }
+/* 图标跟着缩：**这段是 20×20 小键时代的算术**（13px 图标 + 左右各 4px 才塞得下），
+   页内化之后按钮已经铺满整行（268px / 5 键 ≈ 52px 宽），13px 图标在这么大的键里
+   显得很小、像没画满。2026-11-05 站主要求「图标大一些」→ 16px，键高 26px 时
+   上下各留 5px；再大（18px）会贴到 XP 立体高光的内阴影上。 */
+.mp4-floating .mp4-btn svg { width: 17px; height: 17px; }
+
+/* 跑马灯（双份无缝循环，参考 Ryan Mulligan《The Infinite Marquee》）：
+   inner 里有两个 .mp4-marquee-copy，整条 track 位移 -50% 即回到起点，
+   首尾无空档、无跳变。速度按内容长度定：12s 基准太慢时用 min() 压。 */
+.mp4-title-inner { display: inline-block; white-space: nowrap; }
+.mp4-title-inner.mp4-marquee {
+  display: inline-flex;          /* 两份 copy 排成一行 */
+  animation: mp4-marquee 12s linear infinite;
+}
+/* 2026-10-20：滚动时父级必须回到 flex-start —— justify-content:center
+   会让溢出内容两侧截断，动画左半程看不见。不滚（单份）时保持居中。
+   市面播放器通行做法（站主要求）：滚动内容先靠左顶格，再向左滚出。
+   inner 在 marquee 态锁 margin:0，track 从左缘起步。 */
+.mp4-song-title-wrap:has(.mp4-marquee),
+.mp4-song-author:has(.mp4-marquee) { justify-content: flex-start; text-align: left; }
+.mp4-title-inner.mp4-marquee { margin: 0; }
+/* 2026-10-20：绿点常驻，滚动态不再隐藏（站主要求） */
+.mp4-song-title-wrap:has(.mp4-marquee) { padding-left: 10px; box-sizing: border-box; }
+/* 2026-10-21：28px 间隙只在「真的滚」时加。以前常驻 padding-right，
+   单份居中时整段文字被推左 14px —— 站主反馈的「文字未居中」根因。 */
+.mp4-marquee-copy { flex-shrink: 0; padding-right: 0; }
+.mp4-title-inner.mp4-marquee .mp4-marquee-copy { padding-right: 28px; }
+@keyframes mp4-marquee {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }   /* 恰好是一份的宽度 → 无缝 */
+}
+
+/* 2026-11-04：折叠态（.mp4-collapsed）与隐藏态（.mp4-hidden + .xp-music-resume 恢复小球）
+   已随「播放器融入页面」整段删除 —— 站主要求去掉隐藏，且不要折叠功能。
+   播放器在页内只有一种形态，位置与尺寸全由容器决定。 */
+/* 跳转按钮：a 标签，去掉默认下划线 */
+.mp4-btn-link { text-decoration: none; color: inherit; display: inline-flex; align-items: center; justify-content: center; }
+
+/* 自介文章链接列表（首页「详细属性」窗口） */
+.xp-intro-list { list-style: none; padding: 0; margin: 0; }
+.xp-intro-list li { padding: 6px 0; border-bottom: 1px dashed var(--border); }
+.xp-intro-list li:last-child { border-bottom: none; }
+.xp-intro-list a { color: var(--text-heading); text-decoration: none; font-size: var(--fs-text); }
+.xp-intro-list a:hover { color: var(--xp-hover); text-decoration: underline; }
+/* 2026-11-05：每条下面跟一行一句话简介（取自文章 front matter 的 desc）。
+   原来只有一条光秃秃的标题链接，两行内容撑不起 172px 高的窗口。
+   简介用 --text-muted 小一档，和标题拉开层次。
+   2026-11-06 站主「标题和简介对齐」：原来简介有 `margin-left: 2ch` 缩进，
+   而标题是顶格的 —— 两行的左缘差两个字宽，看着像简介挂在了标题的从句上。
+   去掉缩进，标题与简介左缘同一条线；层次靠字号与颜色区分，不靠缩进。 */
+.xp-intro-list .xp-intro-desc {
+  display: block;
+  margin: 2px 0 0 0;
+  font-size: var(--fs-note);
+  line-height: 1.6;
+  color: var(--text-muted);
+  font-family: var(--font-ui);
+}
+
+/* 首页计数器窗口（2026-10-13 从 index.md 内联样式搬来：组件样式统一放本文件）
+   布局：左边「已被做局 N 次。」一行、右边清除按钮；窄屏（见 index.md 媒体查询）回落纵向 */
+.xp-duck-body { display: flex; flex-direction: row; justify-content: center; align-items: center; gap: 14px; text-align: center; }
+.xp-duck-main { display: flex; align-items: center; gap: 6px; min-width: 0; }   /* 两侧文字相对大数字垂直居中 */
+.xp-duck-line { margin: 0; font-size: var(--fs-text); color: var(--text); white-space: nowrap; flex-shrink: 0; }   /* 「已被做局」不换行、不被压缩 */
+.xp-duck-count { margin: 0; font-size: 40px; line-height: 1.15; font-weight: bold; color: var(--xp-blue-border); font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+/* m00789 修复：「数字+次。」原来只在窄屏媒体查询里绑成 nowrap 整体，
+   PC 上是两个裸 span —— 数字一多「次。」就被挤到下一行错位。
+   现在所有宽度下都绑成整体；再放不下时由 .xp-duck-body 允许整块换行居中。 */
+.xp-duck-num   { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+/* 位数多时（≥5 位，JS 加 .many）数字缩小保窗口一行放得下 */
+.xp-duck-num.many .xp-duck-count { font-size: 26px; }
+.xp-duck-num.huge  .xp-duck-count { font-size: 20px; }
+.xp-duck-clear { flex-shrink: 0; }   /* 清除计数按钮：外观走全局 .xp-btn，横排时不被挤压 */
+/* m00789：整行实在放不下（超窄格）→ 允许按钮换到第二行并居中，而不是溢出错位 */
+.xp-duck-body { flex-wrap: wrap; }
+/* 2026-10-17：首页最大的一处留白。这个窗口在便当格里被拉满一栏高度（≈210px），
+   但里面只有「已被做局 [46] 次。」+ 一个 24px 高的小按钮 —— 上下各空 ~70px，
+   手机上尤其像「没加载完」。让 flex 行在**竖直方向**居中：留白从上下两坨变成
+   一圈均匀的呼吸空间，标题栏自然贴住窗口顶部。数字的字号/行高都没动。 */
+.xp-duck-window .xp-window-body { display: flex; align-items: center; justify-content: center; }
+/* ★ 2026-11-05 站主「计数的窗口上下左右空白过多」：居中只是把两坨留白摊成
+   一圈，卡还是空。这张窗在右列吃掉 span 6 之后的剩余高度（≈200px），
+   横排一行内容只有 46px 高 —— 上下各空 53px、左右各空 29px。
+   改成竖向三段式：上「已被做局」、中间大字数字、下按钮，让 200px 自然被
+   内容占满，而不是靠拉大行距假装填满。 */
+.xp-duck-window .xp-duck-body {
+  flex-direction: column;
+  justify-content: space-between;   /* 三段顶到底，空隙均分 */
+  gap: 8px;
+  padding: 6px 8px;                 /* 左右各留一点，按钮不贴边 */
+  height: 100%;
+  box-sizing: border-box;
+}
+.xp-duck-window .xp-duck-main {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  flex: 1 1 auto;
+}
+/* 数字是这张卡的视觉主体，被 40px 压在小方格里显不出分量 */
+.xp-duck-window .xp-duck-count { font-size: 52px; line-height: 1.1; }
+.xp-duck-window .xp-duck-clear { align-self: center; }
+
+/* 网易云歌单模式：官方外链播放器填满整个格子（不套 XP 皮肤，见 _data/music.yml 说明） */
+.xp-music-embed {
+  width: 100%; height: 100%;
+  border: 2px solid var(--xp-blue-border);
+  border-radius: 8px 8px 0 0;
+  box-shadow: var(--win-shadow);
+  background: var(--surface);
+  overflow: hidden;
+}
+.xp-music-embed iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+/* 最近作品横栏：卡片缩略图用 16:9。
+   注意这里**刻意不写 height:100%** —— 横栏按内容高度排布，整条横带再由网格
+   自动长高去容纳它（见 source/index.md 的 grid-auto-rows: minmax(96px, auto)）。
+   写死高度 + overflow:hidden 就是 2026-10 那次「卡片日期被截掉」的成因。 */
+.recent-works-strip {
+  display: flex; gap: 12px; overflow-x: auto;
+  /* overflow-x: auto 会让浏览器把纵向也当成裁切上下文（CSS 规范：单轴设为
+     scroll/auto 时另一轴的 visible 会被计算成 auto）。卡片 hover 上浮 3px
+     （.recent-work-item:hover 的 translateY(-3px)）正好超出容器顶边被裁掉
+     一条（2026-11-08 站主发现），顶部补 3px 给上浮留出空间。 */
+  padding: 3px 0 4px; align-items: stretch;
+}
+.recent-work-item {
+  /* 所有卡片（含末尾的「查看全部」）统一宽度 —— 原来第一张加 .featured 是 196px
+     并带蓝色描边，末尾「查看全部」是 112px 虚线框，一排放出来大小不一。
+     宽度可以调：缩略图是 16/9、高度由宽度算出来，卡片变宽整条横带也会跟着变高
+     （不再有"被网格行固定高度裁掉"的问题）。要放进更多卡片仍建议横向滚动。 */
+  flex-shrink: 0; width: 170px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px; overflow: hidden;
+  transition: transform 0.2s, border-color 0.2s;
+  text-decoration: none; color: inherit;
+  display: flex; flex-direction: column;
+}
+/* 「最近作品」条：所有卡片（含末尾的「查看全部」）宽度、边框、圆角完全一致 ——
+   原来第一张会加 .featured（196px + 蓝色描边 + 蓝色外圈）、
+   末尾「查看全部」是 112px 虚线框，一排放出来大小不一、蓝色描边还很扎眼。 */
+.recent-work-item:hover { transform: translateY(-3px); border-color: var(--xp-hover); }
+.recent-work-item.more {
+  background: linear-gradient(135deg, #f0f8ff 0%, #d6e8ff 100%);
+  align-items: center; justify-content: center; text-align: center;
+}
+.recent-work-item.more:hover { background: linear-gradient(135deg, #e6f3ff 0%, #c2dfff 100%); }
+html.dark .recent-work-item.more { background: linear-gradient(135deg, #33384a 0%, #2a3040 100%); }
+.recent-work-thumb { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+.recent-work-info { padding: 6px 8px; flex: 1; }
+.recent-work-title {
+  font-size: var(--fs-text); margin: 0 0 4px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--text-heading);
+}
+.recent-work-date { font-size: var(--fs-text); color: var(--text-muted); margin: 0; font-family: var(--font-ui); }
+.more-works { font-size: var(--fs-text); color: var(--xp-blue-border); line-height: 1.5; }
+.more-works strong { font-size: 24px; }
+html.dark .more-works { color: #9cc2ff; }
+
+/* 待办窗口（id 由 xp_widget_todo 写入）：首页账户卡的「待办」数字链到这里，
+   留出顶部导航高度，别让锚点把窗口标题推到栏下面。 */
+.xp-widget-todo { scroll-margin-top: 76px; }
+.xp-widget-todo:target { box-shadow: 0 0 0 2px var(--xp-blue-border), 0 2px 8px rgba(0,0,0,.18); }
+html.dark .xp-widget-todo:target { box-shadow: 0 0 0 2px #9cc2ff, 0 2px 8px rgba(0,0,0,.5); }
+/* 2026-10-22 站主要求：账户卡里的「待办」要和「绘画 / 文字」长得一模一样。
+   三行都走 .stat-row a（L1016）那条统一规则，这里不再给 #xp-todo 单独加虚线/去下划线。 */
+/* 迷你待办 */
+.todo-mini-list { list-style: none; padding: 0; margin: 0; }
+.todo-mini-list li {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 0; font-size: var(--fs-text);
+  border-bottom: 1px dashed var(--border);
+}
+.todo-mini-list li:last-child { border-bottom: none; }
+.todo-mini-list .done { text-decoration: line-through; opacity: 0.65; }
+.todo-check { color: var(--xp-status-done); flex-shrink: 0; }
+.todo-check.pending { color: var(--xp-status-todo); }
+/* 2026-10-22：待办条目可直接点击（数据在 source/_data/todo.yml 的 url 字段）。
+   视觉上仍是一条普通待办文字，只在悬停时加下划线 + 变蓝，避免整页变蓝链接海。 */
+.todo-mini-list .todo-link {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px dotted transparent;
+  transition: color 0.12s, border-color 0.12s;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+.todo-mini-list .todo-link:hover,
+.todo-mini-list .todo-link:focus-visible {
+  color: var(--xp-blue-border);
+  border-bottom-color: currentColor;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+html.dark .todo-mini-list .todo-link:hover,
+html.dark .todo-mini-list .todo-link:focus-visible { color: #9cc2ff; }
+/* 外链小箭头：纯 CSS 折角箭头，跟随文字颜色 */
+.todo-mini-list .todo-ext {
+  width: 5px; height: 5px; flex-shrink: 0;
+  border-top: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
+  transform: rotate(45deg) translateY(-1px);
+  opacity: 0.7;
+}
+.todo-mini-list .done.todo-link { text-decoration: line-through; opacity: 0.65; }
+.todo-mini-list .done.todo-link:hover { opacity: 0.85; }
+
+/* 最近更新列表 */
+.article-mini-list { list-style: none; padding: 0; margin: 0; }
+.article-mini-list li { padding: 7px 0; border-bottom: 1px dashed var(--border); }
+.article-mini-list li:last-child { border-bottom: none; }
+.article-link { text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 3px; }
+.article-link:hover .article-title { color: var(--xp-blue-border); text-decoration: underline; }
+.article-title {
+  font-size: var(--fs-text); font-weight: bold; color: var(--text-heading);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+html.dark .article-link:hover .article-title { color: #9cc2ff; }
+.article-meta { font-size: var(--fs-text); color: var(--text-muted); }
+
+/* 快速导航 */
+/* 2026-11-07 站主「快速导航窗口下无空行」：格子比内容高时，2×2 的磁贴只占上半截，
+   下面留 70 多 px 空白。让 grid 撑满 body 剩余高度、行高按 1fr 平分 ——
+   磁贴自己变大填满，而不是在底下留一条空带。 */
+.quick-nav-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 8px; flex: 1 1 auto; }
+/* 侧栏「浏览」卡：默认 3 列在这里排不齐。2026-11-09 之前是 5 块瓦片（3+2，右下空一格），
+   分类那一块随 /categories/ 总页一起撤掉后变 4 块 —— 3 列会排成 3+1，右边空两格，
+   比原来更难看。侧栏宽度放 2 列正合适（瓦片 87px → 134px，「全部文章」也放得下），
+   4 块正好 2×2，不留空。首页「快速导航」另有 .bento-nav 的 2 列覆盖，互不影响。 */
+.xp-aside .quick-nav-grid { grid-template-columns: repeat(2, 1fr); }
+.nav-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 10px 4px;
+  background: var(--face);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  text-decoration: none;
+  color: var(--text);
+  font-size: var(--fs-ui);
+  transition: transform 0.15s, background 0.15s, border-color 0.15s;
+}
+.nav-tile:hover { transform: translateY(-2px); background: var(--face-hover); border-color: var(--xp-hover); }
+/* 导航窗的 body 要变成 flex 列，上面的 grid 才能拿到「剩余高度」去平分。
+   不改 .xp-window-body 本身 —— 全站窗口都靠它，只给这一格加。 */
+.bento-nav .xp-window-body { display: flex; flex-direction: column; }
+/* 注：原 .quick-nav-item/-icon/-name/-desc 一组（带 32px 图标版快速导航）已删 ——
+   页面里只有 .nav-tile 一套实现，这组是旧版残留（2026-11 清理）。 */
+.nav-icon { font-size: 24px; line-height: 1; }
+
+/* 标签云 */
+/* align-items: flex-start 是必须的：默认的 stretch 会把同一行里较小的药丸拉到
+   与该行最高的药丸等高 —— 文章数决定字号（1 篇 16px / 3 篇 22px），
+   所以「风景(1篇)」会跟「碎碎念(3篇)」被拉成一样高，看着像它自己变高了。
+   ⚠ 但用 flex-start 会矫枉过正：矮药丸贴行顶、下方空一截，视觉上「靠上」。
+   改成 center —— 每颗药丸在自己的行里垂直居中，高的矮的都以中线对齐。 */
+.tag-cloud { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; align-items: center; }
+.tag-pill {
+  display: inline-block; padding: 3px 10px; border-radius: 3px;
+  /* 字号由标签文章数决定（scripts/xp-content.js 的 tagCloud 写 --pill-size，
+     对数缩放：1 篇 = 16px 正文基准，最多 22px）。没有 --pill-size 时退回 16px，
+     所以别处单独用 .tag-pill 的地方（比如文章卡片标签）不受影响。 */
+  font-size: var(--pill-size, 16px);
+  line-height: 1.45;
+  text-decoration: none;
+  border: 1px solid var(--pill-fg, var(--border));
+  background: var(--pill-bg, var(--surface-2));
+  color: var(--pill-fg, var(--text));
+  transition: transform 0.15s;
+}
+.tag-pill:hover { transform: translateY(-2px); }
+/* 计数不再用 opacity 压暗 —— 半透明会把对比度拉到 4.5:1 以下（实测 3.8:1）。
+   改用字号区分主次，颜色继承药丸本色，合规且仍能看出是次要信息。 */
+.tag-pill .tag-count { margin-left: 3px; font-size: 0.8em; }
+html.dark .tag-pill { background: rgba(255, 255, 255, 0.08); }
+/* 白天模式标签配色（2026-10-18 站主定稿：全浅色系）：
+   前景统一用 300~400 号浅色，背景配同系 50 号浅底，
+   远看整排都是马卡龙色，不再有某个胶囊鹤立鸡群。
+   ⚠ 上色机制是 PILL_CLASSES[i % length] 按下标循环（xp-content.js:323），
+   与标签名无关，标签数量一变颜色就会轮换 —— 这是既有设计，别当成 bug。 */
+/* 白天模式前景色调色（2026-10-18 三轮微调：700 太深 → 300 太浅读不清 → 定在 500）：
+   500 号中等饱和色在 50 号浅底上对比度足够（WCAG AA 大字号级别），又不压过其它胶囊。
+   ⚠ 上色机制是 PILL_CLASSES[i % length] 按下标循环（xp-content.js:323），
+   与标签名无关，标签数量一变颜色就会轮换 —— 这是既有设计，别当成 bug。 */
+/* 白天模式前景色调色（2026-10-18 三轮微调：700 太深 → 300 太浅读不清 → 定在 500）：
+   500 号中等饱和色在 50 号浅底上对比度足够（WCAG AA 大字号级别），又不压过其它胶囊。
+   ⚠ 上色机制是 PILL_CLASSES[i % length] 按下标循环（xp-content.js:323），
+   与标签名无关，标签数量一变颜色就会轮换 —— 这是既有设计，别当成 bug。
+   2026-11 对比度审计：500 号在 50 号浅底上实测只有 1.57~4.11:1（不达 4.5），
+   前景统一降到对应 800/900 号深色，粉底 M/BG 不变，外观仍是马卡龙。 */
+.tag-pixel { --pill-bg: #e3f2fd; --pill-fg: #1565c0; }
+.tag-char { --pill-bg: #fce4ec; --pill-fg: #ad1457; }
+.tag-landscape { --pill-bg: #e8f5e9; --pill-fg: #2e7d32; }
+.tag-sketch { --pill-bg: #f0f0f0; --pill-fg: #616161; }
+.tag-illust { --pill-bg: #fff3e0; --pill-fg: #bf4700; }
+.tag-guide { --pill-bg: #f3e5f5; --pill-fg: #6a1b9a; }
+.tag-essay { --pill-bg: #e0f2f1; --pill-fg: #00695c; }
+.tag-game { --pill-bg: #fff9e6; --pill-fg: #795600; }
+.tag-clannad { --pill-bg: #ffebee; --pill-fg: #b71c1c; }
+.tag-life { --pill-bg: #e8f5e9; --pill-fg: #2e7d32; }
+html.dark .tag-pixel { --pill-fg: #90c2ff; }
+html.dark .tag-char { --pill-fg: #ffa3cb; }
+html.dark .tag-landscape { --pill-fg: #8fe09a; }
+html.dark .tag-sketch { --pill-fg: #cfcfcf; }
+html.dark .tag-illust { --pill-fg: #ffb985; }
+html.dark .tag-guide { --pill-fg: #d4b4ff; }
+html.dark .tag-essay { --pill-fg: #82e6cf; }
+html.dark .tag-game { --pill-fg: #ffd17a; }
+html.dark .tag-clannad { --pill-fg: #ffb1b1; }
+html.dark .tag-life { --pill-fg: #8fe09a; }
+
+/* 友情链接 + 搜索 */
+/* 首页底部通栏：搜索 · 关于本站 · 致谢 三段（原「关于本站」窗口已并入这里）
+   2026-11-06 站主两次反馈「这个界面似乎有些空」/「空隙好像更大了」。前两版都是
+   三段并排的 flex，问题在于三段内容量差得太远（搜索 35px、关于 93px、致谢 154px），
+   并排时每列都要等高，短的两列必然留白 —— 无论怎么调 basis 都治不好。
+   现在的排法是「搜索独占一行 + 关于│致谢 两列」：
+     · 搜索框本来就要配一整行放搜索结果（#site-search-results 在输入框下方），
+       独占一行后结果能横着铺开，不再被 300px 的窄列挤成竖条；
+     · 关于与致谢并排，两列高度分别由自己的内容决定（align-items:flex-start），
+       谁也不被另一列拉长；
+     · 整窗高度 221 → 约 200px，且左下那块空白消失。
+   窄容器（≤900px）下自动回落成单列，见下方媒体查询。 */
+.links-body {
+  display: flex; flex-wrap: wrap;
+  /* 2026-11-08 第三轮（站主「搜索框距窗顶的距离 = 距下方文字的距离」）：
+     上一版 align-items:center 让「关于」块相对致谢列垂直居中，副产品是文字
+     被推离搜索框 40+px，而搜索框距窗顶只有 6px —— 顶重脚轻。改回 stretch：
+     「关于」列撑满行高后，列内 space-between 把文字顶到搜索框正下方
+     （距顶 = 行距 = 12px），药丸沉到与致谢列表底边齐平 —— 上紧下齐，
+     16:36 投诉过的「左下空窗」不回潮。 */
+  align-items: stretch;
+  /* 2026-11-07 站主「左侧标签与文字与窗口有一定间距」：这张窗的正文原来紧贴
+     窗口内框（body 只有 compact-body 的 6px 外边距），搜索框和引文都顶到边上。
+     补 12px 左侧内边距，让文字与标题栏的图标列有同一个视觉起点。
+     align-content: space-between 把「搜索行」和「关于│致谢行」分推到窗口上下两端，
+     这样无论致谢列长到多高，窗口里都不会剩一条空带。 */
+  gap: 12px 22px; overflow-y: auto;
+  align-content: space-between;
+  padding-top: 12px;  /* 实测窗口 body 自带 6px 内边距；补到 12px 才能与行距 12px 相等
+                         （站主要求「搜索框距窗顶 = 距下方文字」） */
+  padding-left: 12px;
+}
+.links-col { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+/* 2026-11-08 随「带 4 再平衡」一起调：致谢列要装下双列清单（minmax 190px × 2 + 18 gap
+   ≈ 398px），basis 从 360px 提到 400px；关于列相应让位（300 → 270px），两列
+   内容高度才能对齐，通栏里不再有一列矮一截的洞。 */
+/* 2026-11-08 第三轮：关于列改 flex 纵向容器 + body 占满列高 + space-between ——
+   文字贴搜索框、药丸贴列底（见 .links-body 的注释）。 */
+.about-col { flex: 1 1 270px; min-width: 240px; display: flex; flex-direction: column; }
+/* 2026-11-08（第五轮）：站主要求「药丸距上方文字和窗口底部等距、且不要过宽」。
+   上一轮的 space-between 把药丸沉到与致谢列底边齐平；现在改 margin:auto——
+   列内剩余空间由上下两个 auto 外边距**均分**，文字→药丸 与 药丸→窗底
+   距离严格相等；内容溢出（窄屏）时 auto 外边距归零，不会把内容挤出窗体。
+   gap 同时归零：6px 的 gap 会全额加到上边一侧，破坏等距。 */
+.about-col .about-home-body { flex: 1 1 auto; gap: 0; }
+/* 2026-11-08（第六轮，站主「窗顶、搜索栏、文本、标签、窗底五段距离均相等」）：
+   前几轮的 flex 两层嵌套（外层排搜索行+内容行、内层排文本+药丸）在数学上
+   做不到五段全等 —— 两层的均分互相污染（12/12/50/50 就是这么来的）。
+   改成**单层 grid + 空隙行**：行模板 1fr auto 1fr auto 1fr auto 1fr，
+   搜索/文本/药丸各占一个 auto 行，四个 1fr 空行就是四段间距；
+   致谢列跨全部 7 行（grid-row: 1/8），它的高度撑起整窗 —— 富余高度
+   （致谢高 − 内容高）被四个 1fr 行**严格均分**，五段距离永远相等，
+   且致谢列增删条目时自动重排，无需再调。
+   「关于」列的两层包装盒用 display: contents 掏空（段落只有一条，
+   见 profile.yml about.paragraphs —— 若以后加到多条，多条 p 会挤进
+   同一 grid 单元互相重叠，届时要改成给每个 p 递增 grid-row）。
+   仅桌面（≥901px）启用：窄屏回落仍走下面基础规则里的 flex 纵向堆叠。
+   （药丸块在 grid 里是独立行盒，第五轮的 margin:auto 对 grid 项无效，
+   显式归零；宽度收窄的规则不受影响。） */
+@media (min-width: 901px) {
+  .links-body {
+    display: grid;
+    grid-template-columns: minmax(0, 27fr) minmax(0, 40fr);
+    grid-template-rows: 1fr auto 1fr auto 1fr auto 1fr;
+    gap: 0 22px;
+    align-items: start;
+    padding: 0 12px;
+  }
+  /* 搜索行只占左栏（2026-11-08 站主截图反馈）：上一版写的是 1 / -1（跨满两栏），
+     于是输入框拉到左栏右缘、搜索按钮却被推到整窗最右端，正好压在「致谢」列
+     的标题上方，看着像两个东西叠在一起。搜索属于左栏内容，就只在左栏里排队。 */
+  .links-col { grid-column: 1; grid-row: 2; }
+  .about-col,
+  .about-col .about-home-body { display: contents; }
+  .about-home-body > p { grid-column: 1; grid-row: 4; }
+  .about-home-meta { grid-column: 1; grid-row: 6; margin: 0; }
+  .credits-col { grid-column: 2; grid-row: 1 / 8; }
+}
+.credits-col { flex: 1 1 400px; min-width: 240px; padding-left: 18px; border-left: 1px dashed var(--border); }
+.credits-title { font-size: var(--fs-text); font-weight: bold; color: var(--text-heading); margin-bottom: 5px; display: flex; align-items: center; gap: 5px; }
+/* 2026-11-08：minmax 从 206px 降到 190px —— 通栏里的致谢列 ~400px 宽，190 × 2 + 18 gap
+   刚好排成双列（10 条 → 5 行），高度与「关于」列对齐；单列时它才是把整条带 4 撑高的那一个。
+   190px 比 2026-11-06 定的 206px 略窄，个别长说明（如「社交品牌图标」）可能折到第二行，
+   text-wrap: pretty 会把断行分匀 —— 改动后截图核过再定。 */
+.credits-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 2px 18px; }
+.credits-list li { font-size: var(--fs-text); color: var(--text); line-height: 1.45; display: flex; align-items: baseline; gap: 6px; min-width: 0; font-family: var(--font-ui); }
+.credits-list a { color: var(--link); text-decoration: none; font-weight: bold; flex: 0 0 auto; white-space: nowrap; }
+.credits-list a:hover { text-decoration: underline; }
+/* 2026-11-06 站主：「缩短蓝字和灰色说明的间距，尽量避免空行和单字占一行」。
+   三处一起改：① 名字与说明之间不再用「 · 」分隔符，改成 6px 的 flex gap；
+   ② 说明文字缩小一档并允许换行，但整条 `text-wrap: pretty` 让浏览器
+   尽量把最后一行分配匀，避免"框架"这种两字独占一行；
+   ③ 列宽下限从 165px 提到 232px —— 原来 522px 的列里塞三栏、每栏 165px，
+   「minimalism 主题基础框架」这种长度必然在词中间断行。 */
+.credits-use { color: var(--text-muted); font-size: var(--fs-note); min-width: 0; text-wrap: pretty; }
+/* 「完整致谢与许可证 →」：首页只列最常用的几条，详细清单在 /thanks/ 页 */
+.credits-more { margin: 8px 0 0; font-size: var(--fs-note); }
+.credits-more a { color: var(--link); text-decoration: none; }
+.credits-more a:hover { text-decoration: underline; }
+/* 原来的 .friend-links（底部友情链接按钮）已按站主要求删除 */
+.xp-search-box { display: flex; gap: 4px; flex: 1; min-width: 220px; }
+.xp-search-input {
+  flex: 1; border: 1px solid #7f9db9; border-radius: 2px; padding: 4px 8px;
+  font-size: var(--fs-ui); background: #fff; color: #000; font-family: inherit;
+  box-shadow: inset 1px 1px 0 rgba(0, 0, 0, 0.06);
+}
+.xp-search-input:focus { outline: none; border-color: var(--xp-blue-border); box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.12); }
+/* 深色模式：输入框必须跟着走，否则深底上嵌一块纯白 */
+html.dark .xp-search-input { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+.xp-search-btn {
+  background: var(--face);
+  border: 1px solid var(--btn-border); border-radius: 3px;
+  padding: 3px 12px; font-size: var(--fs-ui); cursor: pointer; color: var(--text);
+  font-family: inherit;
+}
+.xp-search-btn:hover { background: var(--face-hover); }
+.xp-search-btn:active { background: var(--face-active); box-shadow: inset -1px -1px 0 var(--btn-shadow-light), inset 1px 1px 0 var(--btn-shadow-dark); }
+
+/* 站内搜索（构建期生成 /search.json，浏览器端匹配） */
+.xp-search-wrap { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 4px; justify-content: flex-start; }
+/* 2026-11-06：.links-col 改成 flex column + justify-content:center 之后，
+   搜索框（.xp-search-box，`flex: 1`）会沿主轴被拉满整列 —— 截图里那个
+   高到 200px 的空输入框就是这么来的。它只该占一行，所以固定 0 0 auto。 */
+.links-col .xp-search-box { flex: 0 0 auto; }
+.links-col .xp-search-input { height: 28px; box-sizing: border-box; }
+/* 空结果容器不占位也不画面：以前 .xp-search-results 一直有 1px 边框，
+   没搜过的时候首页左下角就挂着一个空框（2026-11-06 站主指「空隙更大」时发现的）。
+   用 :empty 只在有结果时才出现。 */
+.xp-search-results { width: 100%; }
+.xp-search-results:empty { display: none; }
+.xp-search-results ul { list-style: none; margin: 0; padding: 0; }
+.xp-search-results li { border-bottom: 1px dashed var(--border); }
+.xp-search-results li:last-child { border-bottom: none; }
+.xp-search-results a {
+  display: block; padding: 6px 8px; font-size: var(--fs-text);
+  color: var(--text-heading); text-decoration: none;
+}
+.xp-search-results a:hover { background: var(--surface-2); }
+.xp-search-results .res-meta { display: block; font-size: var(--fs-text); color: var(--text-muted); margin-top: 2px; }
+.xp-search-hint { font-size: var(--fs-text); color: var(--text-muted); margin: 4px 0 0; }
+
+/* 侧栏搜索卡（2026-11-07 搜索进侧栏，README 14.1）。
+   输入框 28px 定高原本是 .links-col（首页 about 窗口）专属 —— 侧栏卡里
+   输入框会按 padding 自适应出另一个高度，两个入口不一样高。统一成 28。 */
+.xp-widget-search .xp-search-box { flex: 0 0 auto; }
+.xp-widget-search .xp-search-input { height: 28px; box-sizing: border-box; }
+/* 结果列表压在卡片底部往下顶：侧栏卡片没有「绝对定位浮层」的惯例，
+   就让它把下面的卡片推下去（.xp-aside 有 14px 的 gap，视觉上是同一块）。 */
+.xp-widget-search .xp-search-results li a { padding: 5px 6px; }

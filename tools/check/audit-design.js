@@ -28,7 +28,7 @@ const PAGES = [
   { p: '/games/', name: 'games' },
   { p: '/archives/', name: 'archives' },
   { p: '/tags/', name: 'tags' },
-  { p: '/writing-reference/', name: 'post' },
+  { p: '/about-bcy/', name: 'post' },
   { p: '/404.html', name: '404' },
 ];
 

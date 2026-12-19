@@ -1,0 +1,36 @@
+<%#
+  文章页分区导航（XP 地址栏式面包屑，2026-11-30 设计优化第一批）
+  ------------------------------------------------------------------
+  位置：post.ejs 标题栏下方、post-info 上方 —— 移动端首屏就能看到当前在哪个分区。
+
+  路径规则（与 _config.minimalism.yml 的 menu 一致，单一真源在 menus 那里）：
+    作品文章（categories 含「作品」）→ 首页 › 绘画(/works/) › 子类 › 当前文章
+    其余文章                        → 首页 › 文字(/blog/) › 分类 › 当前文章
+  · 子类/分类取 page.categories 里除去「作品」的项，没有就不输出这一级。
+  · 只输出一级分类，避免长分类链在窄屏折行成三四行。
+  · 当前文章名是纯文本（不是链接），过长按 CSS 省略号截断，不折行。
+  · 所有文字走 esc() 转义，URL 走 url_for()，别名/中文分类都能正确处理。
+
+  这份 partial 只依赖 page 对象，其它页面想要同样的地址栏，直接 include 即可。
+%><%
+  const _esc = (s) => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const _cats = (page.categories && page.categories.length) ? page.categories : [];
+  const _isWork = _cats.some((c) => c && c.name === '作品');
+  const _section = _isWork
+    ? { name: '绘画', url: '/works/' }
+    : { name: '文字', url: '/blog/' };
+  /* 除去「作品」本身后的第一级分类；作品文章的「插画/素描/角色设计」就落这一级 */
+  const _sub = _cats.filter((c) => c && c.name && c.name !== '作品')[0];
+  const _sep = '<span class="xp-crumb-sep" aria-hidden="true">›</span>';
+  let _trail = '<a href="' + url_for('/') + '">首页</a>' + _sep
+    + '<a href="' + url_for(_section.url) + '">' + _esc(_section.name) + '</a>';
+  if (_sub) {
+    _trail += _sep + '<a href="' + url_for(_sub.path) + '">' + _esc(_sub.name) + '</a>';
+  }
+  _trail += _sep + '<span class="xp-crumb-current">' + _esc(page.title || '') + '</span>';
+%>
+<nav class="xp-crumb" aria-label="当前位置">
+  <span class="xp-crumb-home" aria-hidden="true">▸</span><%- _trail %>
+</nav>

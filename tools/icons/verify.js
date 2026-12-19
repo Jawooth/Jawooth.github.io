@@ -7,12 +7,12 @@
  *  5. ICON_FONT_MAP 引用的 glyph 全部存在。
  */
 const { GLYPHS, PALETTE, pixelSymbol } = require('../../scripts/xp-icons.js');
-const { ICON_FONT_MAP } = require('../../scripts/_xp-icon-css.js');
+const { ICON_FONT_MAP } = require('../../scripts/lib/icon-css.js');
 
 const ids = Object.keys(GLYPHS);
 console.log('count:', ids.length);
 
-const need = ['icon-clipboard', 'icon-post', 'icon-tag', 'icon-chart', 'icon-compass', 'icon-search', 'icon-clock', 'nav-home', 'nav-archives', 'nav-thanks', 'nav-folder', 'tray-start', 'tray-vol-on', 'tray-vol-off', 'tray-sun', 'tray-moon', 'tray-power', 'icon-media-note', 'icon-media-play', 'icon-media-pause', 'icon-lock', 'icon-calendar', 'icon-copy', 'icon-warn', 'icon-critical', 'icon-menu', 'icon-close', 'icon-like-off', 'icon-like-on', 'icon-fallback', 'icon-calc', 'icon-notepad', 'icon-brick', 'icon-snake', 'icon-puzzle', 'icon-social-redbook', 'icon-social-github', 'icon-social-email', 'icon-social-bilibili', 'icon-social-pixiv', 'icon-social-web', 'icon-social-bluesky', 'icon-social-twitter', 'icon-social-x', 'icon-social-weibo', 'icon-social-zhihu', 'icon-social-facebook', 'icon-social-rss', 'icon-todo-done', 'icon-todo-doing', 'icon-todo-pending', 'icon-media-dice', 'icon-media-list', 'icon-media-link', 'icon-media-prev', 'icon-media-next', 'icon-pencil', 'icon-wrench', 'icon-palette', 'icon-user'];
+const need = ['icon-clipboard', 'icon-post', 'icon-tag', 'icon-chart', 'icon-compass', 'icon-search', 'icon-clock', 'nav-home', 'nav-archives', 'nav-thanks', 'nav-folder', 'tray-start', 'tray-vol-on', 'tray-vol-off', 'tray-sun', 'tray-moon', 'tray-power', 'icon-media-note', 'icon-media-play', 'icon-media-pause', 'icon-lock', 'icon-calendar', 'icon-copy', 'icon-warn', 'icon-critical', 'icon-menu', 'icon-close', 'icon-like-off', 'icon-like-on', 'icon-fallback', 'icon-calc', 'icon-notepad', 'icon-brick', 'icon-snake', 'icon-puzzle', 'icon-social-redbook', 'icon-social-github', 'icon-social-email', 'icon-social-bilibili', 'icon-social-pixiv', 'icon-social-web', 'icon-social-bluesky', 'icon-social-twitter', 'icon-social-x', 'icon-social-weibo', 'icon-social-zhihu', 'icon-social-facebook', 'icon-social-rss', 'icon-todo-done', 'icon-todo-doing', 'icon-todo-pending', 'icon-media-dice', 'icon-media-list', 'icon-media-order', 'icon-media-loop-one', 'icon-media-link', 'icon-media-prev', 'icon-media-next', 'icon-pencil', 'icon-wrench', 'icon-palette', 'icon-user'];
 const miss = need.filter((id) => !GLYPHS[id]);
 console.log('missing:', miss.length ? miss.join(',') : '(none)');
 
