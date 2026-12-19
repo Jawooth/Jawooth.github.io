@@ -376,17 +376,20 @@
       ticking = false;
       var vh = window.innerHeight || document.documentElement.clientHeight;
       var y = window.pageYOffset || document.documentElement.scrollTop || 0;
-      var maxY = Math.max(0, (document.documentElement.scrollHeight || 0) - vh);
-      /* 进度按「整页可滚动距离」算，不按正文元素算。
-         试过按 .post-content 自身算，短文章上完全不成立 —— 实测 /about-me/ 的正文
-         只比视口高 152px，那条线只在 150px 的滚动窗口里闪一下就到 100% 然后隐藏，
-         等于没有。整页口径虽然把页脚那 100 多 px 也算进去，但单调、可预期，
-         和读者「我这页看到哪了」的直觉一致。 */
-      var p = maxY > 0 ? y / maxY : 0;
+      /* 进度只按「正文」算，不按整页：页脚、评论、侧栏都不该算进阅读进度。
+         getBoundingClientRect 是视口坐标，换算成文档坐标要加上当前滚动量。 */
+      var rect = body.getBoundingClientRect();
+      var top = rect.top + y;
+      var height = body.offsetHeight || rect.height;
+      /* 长文：正文顶对齐视口顶 = 0%，正文底对齐视口底 = 100%。
+         短文（正文比视口还矮）：没有「底对齐底」的位置，改用正文自身高度作分母，
+         否则一进正文就 100%，那根线等于不会动。 */
+      var denom = height > vh ? height - vh : height;
+      var p = denom > 0 ? (y - top) / denom : 0;
       if (p < 0) p = 0;
       if (p > 1) p = 1;
-      /* 页顶不显示（还没开始读）；页面本来就一屏时不显示（没有进度可言）。 */
-      var show = maxY > 120 && y > 40 && p > 0.005;
+      /* 正文太短（本来一屏）就不显示；读完保留 100%，让读者知道读完了。 */
+      var show = height > 120 && y > 40 && p > 0.005;
       /* ⚠ 判断写「!==」不是「===」：hidden 与 show 应当是相反的，
          hidden === !show 表示「状态已经对了」，这时什么都不用做。
          写成 === 再进分支，就等于「状态对了才去改」，会把该显示的按回隐藏 ——

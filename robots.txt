@@ -5,4 +5,4 @@ Disallow: /tools/
 Disallow: /guides/
 Disallow: /search.json
 
-Sitemap: https://Jawooth.github.io/sitemap.xml
+Sitemap: https://jawooth.de5.net/sitemap.xml
