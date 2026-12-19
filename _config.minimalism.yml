@@ -85,7 +85,7 @@ comment:
       owner:
       createIssueManually: false
     twikoo:
-      envId: https://twikoo.jawooth.workers.dev
+      envId: https://comment.jawooth.de5.net
       region:
       mark:
 
