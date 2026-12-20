@@ -77,9 +77,13 @@
 /* 容器里的每一项都必须能收缩到容器宽度以内，否则卡片内容的 min-content
    会一路把 .xp-bento 撑宽（390px 下实测被撑到 443px，标题栏三键被推出屏幕）。 */
 /* ⚠ 必须排除 <script>：工具页 desktopAppsHtml() 的交互脚本是 .app-row 的直接
-   子元素，若被这条设成 display:flex，UA 默认的 script{display:none} 会被覆盖，
-   JS 源码就当成文本显示在窗口里（2026-12-20 实拍确认）。 */
-.app-row > *:not(script) { min-width: 0; display: flex; }
+   子元素，若给它设 display:flex，UA 默认的 script{display:none} 会被覆盖，
+   JS 源码就当成文本显示出来（2026-12-20 实拍确认）。
+   ★ 2026-12-20 方案 B 再修：这里原本还写了 display:flex，把 .xp-desktop-icons
+   自己的 grid 覆盖成 flex，6 个图标被拉成 600px 长条（靠右 + 长选择框的根因）。
+   现在只保留 min-width:0 做收缩，不再碰 display —— 图标区布局交给
+   15-float-window.css 定义。 */
+.app-row > *:not(script) { min-width: 0; }
 .app-row > * > * { min-width: 0; max-width: 100%; }
 .app-row .xp-window { min-width: 0; width: 100%; }
 .app-row .xp-window-title-text { min-width: 0; }
@@ -113,7 +117,52 @@ html.dark .pane-subhead { color: #a8c4e8; }
   .pane-grid > .games-card { flex: initial; min-width: 0; }
 }
 
-/* PC 宽屏：两栏并排 */
+/* PC 宽屏：工具页现在是单块 XP 桌面，图标区独占整行（旧的两栏窗口结构已撤）。 */
 @media (min-width: 1201px) {
-  .app-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ============ 工具页 XP 桌面化（2026-12-20 方案 B） ============
+   把「顶部注释 / 图标区 / 底部导航 / 播放器」组成一张桌面：
+   · 顶部注释收成左上角的小提示窗，不再通栏
+   · 图标区占主体，XP 原生竖排（见 15-float-window.css）
+   · 底部导航条 + 播放器合并成一条 XP 任务栏 */
+
+/* 顶部提示窗：靠左、宽度随内容，像桌面左上角的一张便签。 */
+.app-page .app-header { justify-self: start; width: fit-content; max-width: 620px; }
+.app-page .app-header .xp-window-body { padding: 8px 12px; }
+
+/* 底部 XP 任务栏：左侧站内导航，右侧媒体播放器，共用一条蓝底。 */
+.xp-desktop-taskbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: stretch;
+  margin-top: 18px;
+  border: 2px solid var(--xp-blue-border);
+  border-radius: 3px;
+  background: var(--taskbar-grad);
+}
+.xp-desktop-taskbar > * { min-width: 0; }
+.xp-desktop-taskbar-nav {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-right: 1px solid rgba(255, 255, 255, 0.35);
+}
+.xp-desktop-taskbar-nav .xp-browse-bar {
+  width: auto; margin: 0; padding: 2px 4px;
+  background: transparent; border: none;
+}
+.xp-desktop-taskbar-player { flex: 1 1 auto; min-width: 0; padding: 3px 6px; }
+/* xp_music bar 直接输出 .xp-music-slot（不再套 .xp-page-player），铺满任务栏右侧。 */
+.xp-desktop-taskbar-player > .xp-music-slot { width: 100%; }
+
+@media (max-width: 900px) {
+  .xp-desktop-taskbar { flex-direction: column; }
+  .xp-desktop-taskbar-nav {
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+  }
+  .xp-desktop-taskbar-player > .xp-music-slot { width: 100%; }
 }

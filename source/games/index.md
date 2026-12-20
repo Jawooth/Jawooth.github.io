@@ -23,9 +23,11 @@ layout: xp-page
 {% xp_desktop_apps %}
 </div>
 
-</div>
+<!-- 底部 XP 任务栏：左侧站内导航 + 右侧媒体播放器，合成一条蓝底任务栏。 -->
+<div class="xp-desktop-taskbar">
+<div class="xp-desktop-taskbar-nav">{% xp_browse_bar %}</div>
+<div class="xp-desktop-taskbar-player">{% xp_music bar %}</div>
 </div>
 
-{% xp_browse_bar %}
-
-<div class="xp-page-player">{% xp_music bar %}</div>
+</div>
+</div>

@@ -59,27 +59,51 @@
 }
 .xp-work-viewer-apply:hover { background: var(--face-hover); }
 
-/* 工具页桌面图标：双击打开窗口，单击仅聚焦。 */
+/* 工具页 XP 桌面图标（2026-12-20 方案 B）：双击打开窗口，单击仅聚焦。
+   XP 原生桌面是「左上起、一列排满再换下一列」，这里用 grid-auto-flow:column
+   固定每列 6 行；不再设 min-height:60vh —— 那是把图标拉成竖长条的根因。 */
 .xp-desktop-icons {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 14px; padding: 22px; min-height: 60vh;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(6, minmax(88px, auto));
+  grid-auto-columns: 92px;
+  gap: 10px 14px;
+  padding: 16px 20px 22px;
+  justify-content: start;
+  align-content: start;
 }
 .xp-desktop-icon {
-  display: flex; flex-direction: column; align-items: center; gap: 8px;
-  padding: 12px 6px; border: 1px solid transparent; border-radius: 3px;
+  width: 92px; height: 88px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px;
+  padding: 8px 4px; border: 1px solid transparent; border-radius: 3px;
   background: transparent; color: var(--text);
   font-size: var(--fs-ui); text-align: center; cursor: default;
   user-select: none;
 }
 .xp-desktop-icon:hover, .xp-desktop-icon:focus-visible {
-  background: var(--face); border-color: var(--border); outline: none;
+  background: rgba(220, 235, 255, 0.35); border-color: rgba(80, 130, 200, 0.55); outline: none;
 }
-.xp-desktop-icon svg { width: 42px; height: 42px; }
-.xp-desktop-icon-label { word-break: break-all; }
-.xp-desktop-icon[data-status="planned"] { opacity: 0.72; }
+.xp-desktop-icon svg { width: 40px; height: 40px; }
+.xp-desktop-icon-label {
+  word-break: break-all; line-height: 1.2;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+/* 「开发中」改成小角标，不再把整个图标变灰半透明。 */
+.xp-desktop-icon[data-status="planned"]::after {
+  content: "开发中";
+  display: block; margin-top: 1px;
+  font-size: var(--fs-note); line-height: 1;
+  color: var(--text-muted);
+}
 
 @media (max-width: 640px) {
   .xp-float-window { width: calc(100vw - 16px) !important; left: 8px !important; }
   .xp-work-viewer-inner { padding: 12px 14px 18px; }
-  .xp-desktop-icons { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); padding: 12px; }
+  .xp-desktop-icons {
+    grid-template-rows: repeat(6, minmax(80px, auto));
+    grid-auto-columns: 84px;
+    padding: 12px;
+  }
+  .xp-desktop-icon { width: 84px; height: 80px; }
+  .xp-desktop-icon svg { width: 36px; height: 36px; }
 }
