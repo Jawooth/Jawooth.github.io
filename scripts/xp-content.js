@@ -717,10 +717,12 @@ function desktopAppsHtml() {
     `<span class="xp-desktop-icon-label">随心一听</span></button>`);
   /* 2026-12-20 站主要求：桌面补两枚系统图标（我的电脑 / 回收站），
      点击行为与播放器图标类似——开一扇介绍性的 XP 小窗。 */
+  /* 站主要求③：系统图标（我的电脑 / 回收站）排在最前两位。 */
+  const systemIconsOrder = ['computer', 'bin'];
   const systemIcons = [
     { key: 'computer', name: '我的电脑', icon: 'icon-computer', desc: '查看这台 XP 桌面的信息与快捷入口。' },
     { key: 'bin', name: '回收站', icon: 'icon-bin', desc: '删除的图标会暂时放在这里，可以还原。' }
-  ].map((s) => oneLine(
+  ].sort((a, b) => systemIconsOrder.indexOf(a.key) - systemIconsOrder.indexOf(b.key)).map((s) => oneLine(
     `<button type="button" class="xp-desktop-icon xp-desktop-icon-system" data-system-id="${esc(s.key)}"` +
     ` title="${esc(s.desc)}">` +
     `<svg aria-hidden="true"><use href="#${esc(s.icon)}"/></svg>` +
@@ -732,13 +734,45 @@ function desktopAppsHtml() {
     status: String(a.status || 'planned'),
     icon: String(a.icon || 'icon-fallback')
   }));
+  /* 站主要求④：给「我的电脑」弹窗用的精简用户账户数据，构建期从 profile.yml 取，
+     避免运行时依赖首页 DOM。只挑需要的字段，串成 JSON 常量。 */
+  const pd = profileData();
+  const miniProfile = {
+    avatar: profileValue('avatar'),
+    names: Array.isArray(pd.names) ? pd.names : [],
+    tagline: profileValue('tagline'),
+    intro: Array.isArray(pd.intro) ? pd.intro : [],
+    contacts: (() => {
+      const out = {};
+      ['github', 'bilibili', 'xiaohongshu', 'x', 'weibo', 'pixiv', 'website'].forEach((k) => {
+        const v = profileValue('contacts.' + k);
+        if (v) out[k] = v;
+      });
+      return out;
+    })()
+  };
   const script = oneLine(
     `<script>(function(){` +
-    `var apps=window.XP_DESKTOP_APPS||[];var map={};` +
+    `var apps=window.XP_DESKTOP_APPS||[];var map={};var XP_PROFILE=${json(miniProfile)};` +
     `for(var i=0;i<apps.length;i++)map[apps[i].id]=apps[i];` +
     `var sysIcons={computer:{name:'我的电脑',icon:'icon-computer',desc:'这台 XP 桌面的信息与快捷入口。'},` +
     `bin:{name:'回收站',icon:'icon-bin',desc:'删除的桌面图标会暂时放在这里，可以还原。'}};` +
+    /* 站主要求④：「我的电脑」打开首页的「用户账户」内容（头像/昵称/简介），
+       不在本页复制一份完整首页 DOM 造成重复 ID，只拼精简的账户资料卡。 */
+    `function computerBody(){var p=XP_PROFILE;` +
+    `var av=p.avatar?'<img class="profile-avatar" src="'+p.avatar+'" alt="头像">':'';` +
+    `var links='';var c=p.contacts||{};var L={github:'GitHub',bilibili:'哔哩哔哩',xiaohongshu:'小红书',x:'X',weibo:'微博',pixiv:'Pixiv',website:'个人站点'};` +
+    `Object.keys(L).forEach(function(k){if(c[k])links+='<a class="meta-chip" href="'+c[k]+'" target="_blank" rel="noopener"><strong>'+L[k]+'</strong></a>';});` +
+    `return '<div class="xp-app-window-body xp-computer-card">' +` +
+    `'<div class="profile-content">'+av+'<div class="profile-text">' +` +
+    `'<h2 class="username">'+((p.names&&p.names[0])||'奇世俗人')+'</h2>' +` +
+    `'<p>'+(p.tagline||'')+'</p>'+(p.intro||[]).map(function(t){return '<p>'+t+'</p>';}).join('') +` +
+    `(links?'<div class="profile-icons">'+links+'</div>':'') +` +
+    `'</div></div></div>';}` +
     `function openSystem(k){var d=sysIcons[k];if(!d||!window.XPWindowManager)return;` +
+    `if(k==='computer'){` +
+    `window.XPWindowManager.open({id:'app-sys-computer',title:'用户账户',icon:'icon-computer',` +
+    `html:computerBody(),width:520,height:420,className:'xp-app-window xp-computer-window'});return;}` +
     `var body='<div class="xp-app-window-body"><div class="xp-app-window-icon">' +` +
     `'<svg width="64" height="64" aria-hidden="true"><use href="'+'#'+d.icon+'"/></svg></div>' +` +
     `'<h3>'+d.name+'</h3><p>'+d.desc+'</p>' +` +
@@ -747,6 +781,7 @@ function desktopAppsHtml() {
     `window.XPWindowManager.open({id:'app-sys-'+k,title:d.name,icon:d.icon,` +
     `html:body,width:420,height:340,className:'xp-app-window'});}` +
     `var binItems=[];var trashHidden={};` +
+    /* 站主要求②：回收站里可点条目直接还原，不必再从左下角找 chip。 */
     `function restoreBin(key){var b=document.querySelector('[data-app-id="'+key+'"]');` +
     `if(b){b.hidden=false;} delete trashHidden[key];` +
     `binItems=binItems.filter(function(x){return x!==key;});var chip=document.querySelector('[data-bin-chip="'+key+'"]');if(chip)chip.remove();}` +
@@ -798,7 +833,8 @@ function desktopAppsHtml() {
     `menu.innerHTML='';` +
     `function item(label,fn){var x=document.createElement('button');x.type='button';x.className='xp-desktop-menu-item';x.textContent=label;` +
     `x.addEventListener('click',function(){fn();menu.hidden=true;});menu.appendChild(x);}` +
-    `if(sys){item('打开',function(){openSystem(sys);});}` +
+    `if(sys){item('打开',function(){openSystem(sys);});` +
+    `if(sys==='bin'){binItems.forEach(function(k){item('还原：'+(map[k]?map[k].name:k),function(){restoreBin(k);});});}}` +
     `else if(b.classList.contains('xp-desktop-icon-player')){item('打开',function(){openPlayer();});}` +
     `else if(key){item('打开',function(){openApp(map[key]);});item('删除',function(){toBin(key);});}` +
     `item('刷新',function(){menu.hidden=true;});menu.hidden=false;` +
@@ -848,7 +884,7 @@ function desktopAppsHtml() {
      所以把数据脚注塞进一个隐藏的 <div> 里（display:none 的父元素不参与布局）。 */
   return oneLine(
     `<div class="xp-desktop-data" hidden><script>window.XP_DESKTOP_APPS=${json(payload)};</script></div>` +
-    `<div class="xp-desktop-icons">${icons}${playerIcon}${systemIcons}</div>` + script);
+    `<div class="xp-desktop-icons">${systemIcons}${icons}${playerIcon}</div>` + script);
 }
 
 function workGallery() {

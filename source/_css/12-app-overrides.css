@@ -137,6 +137,10 @@ body:has(.app-page) .main { min-height: calc(100vh - 76px); }
 }
 body:has(.app-page) .main:has(.xp-page-fullwidth) { max-width: none; }
 
+/* 2026-12-20 站主要求⑥：移除工具页右侧的「桌面备忘」便签。
+    页面里已删掉 .app-header 整块，这里兜底隐藏，防止缓存旧产物时残留。 */
+.app-page .app-header, .app-page .xp-desktop-note { display: none !important; }
+
 /* ============ 工具页 XP 桌面化（2026-12-20 方案 B + 二次精修） ============
    把「右侧便签 / 图标区」组成一张桌面：
    · 顶部注释改成右侧可关闭便签（xp-bubble 纸色 + 投影 + 轻倾斜）
@@ -197,6 +201,14 @@ body:has(.app-page) .main:has(.xp-page-fullwidth) { max-width: none; }
 }
 /* 工具页任务栏里的导航按钮自己就是说明，去掉「前往」引导词（2026-12-20）。 */
 .xp-desktop-taskbar-nav .xp-browse-label { display: none; }
+
+/* 站主要求④：「我的电脑」打开的用户账户卡，复用首页 .profile-* 样式，
+   这里补一个窗口内的排版容器（宽度自适应，头像 + 文字两栏）。 */
+.xp-computer-window .xp-app-window-body { padding: 10px 14px; }
+.xp-computer-card .profile-content { gap: 12px; align-items: flex-start; }
+.xp-computer-card .profile-avatar { width: 72px; height: 72px; }
+.xp-computer-card .profile-text h2.username { font-size: 22px; }
+.xp-computer-card .profile-icons { margin-top: 8px; }
 
 @media (max-width: 900px) {
   .xp-desktop-taskbar { flex-direction: column; }

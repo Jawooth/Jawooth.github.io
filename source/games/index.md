@@ -10,14 +10,7 @@ layout: xp-page
      apps.yml 的每一项渲染成一个桌面图标，双击 / 键盘 Enter 打开 XP 小窗。
      窗口行为由 /js/xp-window-manager.js 统一提供（footer.ejs 注入）。
      数据仍然只在 source/_data/apps.yml，增删改卡片不用动这个文件。 -->
-<!-- 顶部注释改成右侧便签：纸色 + 投影 + 轻微倾斜，点右下角卷边关闭，可从左下角恢复。 -->
-<div class="app-item app-header">
-<div class="xp-bubble xp-desktop-note">
-<strong class="xp-desktop-note-title">桌面备忘</strong>
-<p>桌面小工具与摸鱼程序都摆在这儿。图标双击即可打开一个 XP 小窗；标记「开发中」的还不能用。点「随心一听」图标打开播放器。</p>
-<button class="xp-note-close" type="button" aria-label="关闭便签" title="关闭便签（可从左下角恢复）"></button>
-</div>
-</div>
+<!-- 2026-12-20 站主要求⑥：移除右侧「桌面备忘」便签，画面更干净。 -->
 
 <div class="app-item app-row">
 {% xp_desktop_apps %}

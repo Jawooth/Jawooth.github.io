@@ -83,7 +83,14 @@
 .xp-desktop-icon:hover, .xp-desktop-icon:focus-visible {
   background: rgba(220, 235, 255, 0.35); border-color: rgba(80, 130, 200, 0.55); outline: none;
 }
-.xp-desktop-icon svg { width: 36px; height: 36px; }
+/* 2026-12-20 站主要求①：所有桌面图标视觉大小一致。
+   每枚图标的 <use> 统一 36×36，并给 svg 一个固定方形内框 + 居中，
+   让 Silk 小图与手绘大图的留白一致（不再有的顶格有的缩在角落）。 */
+.xp-desktop-icon svg {
+  width: 36px; height: 36px;
+  flex: 0 0 36px;
+  display: block; margin: 0 auto;
+}
 .xp-desktop-icon-label {
   word-break: break-all; line-height: 1.2;
   /* 2026-12-20 站主要求：标题白字 + 黑描边，与桌面背景明显区分。
@@ -123,6 +130,36 @@
 .xp-desktop-menu-item:hover, .xp-desktop-menu-item:focus-visible {
   background: var(--xp-blue-border); color: #fff; outline: none;
 }
+
+/* 2026-12-20 站主要求⑤：空白处右键的 XP 菜单样式。
+   此前 .xp-desk-menu / .xp-props-layer 全站没有任何 CSS，裸 <button> 按文档流
+   堆在页面左下角、菜单被 body 的高度撑出一条滚动条。这里补一套真正的
+   fixed 小菜单（跟随鼠标、贴边收口），并让页面本身不出现滚动条。 */
+.xp-desk-menu {
+  position: fixed; z-index: 10040;
+  min-width: 132px; padding: 3px;
+  background: var(--surface);
+  border: 2px solid var(--xp-blue-border);
+  box-shadow: var(--win-shadow);
+}
+.xp-desk-menu[hidden] { display: none; }
+.xp-desk-menu button {
+  display: block; width: 100%; padding: 5px 12px;
+  border: 0; background: transparent; color: var(--text);
+  font-size: var(--fs-ui); font-family: var(--font-ui); text-align: left;
+  cursor: default;
+}
+.xp-desk-menu button:hover, .xp-desk-menu button:focus-visible {
+  background: var(--xp-blue-border); color: #fff; outline: none;
+}
+/* 显示属性对话框：fixed 遮罩居中，避免把页面撑高。 */
+.xp-props-layer {
+  position: fixed; inset: 0; z-index: 10050;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, .25);
+}
+.xp-props-layer[hidden] { display: none; }
+.xp-props-dialog { width: min(420px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow: auto; }
 
 @media (max-width: 640px) {
   .xp-float-window { width: calc(100vw - 16px) !important; left: 8px !important; }
