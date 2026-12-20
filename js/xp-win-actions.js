@@ -186,7 +186,30 @@
   }
   document.addEventListener('click', function(e){
     var b = e.target.closest ? e.target.closest('.xp-window-btn') : null;
-    if (b) act(b);
+    if (b) { act(b); return; }
+    /* 便签关闭：点右下角卷角隐藏整块 .xp-bubble，并在「左下角恢复条」加一枚 chip 可恢复（2026-12-20 站主要求）。
+       用事件委托，首页/工具页便签、以及未来动态插入的便签都天然生效；
+       不用 .xp-window-btn 类，避免被上面 act() 误当窗口按钮。 */
+    var nc = e.target.closest ? e.target.closest('.xp-note-close') : null;
+    if (nc) {
+      var note = nc.closest('.xp-bubble');
+      if (note && !note.hidden) {
+        note.hidden = true;
+        if (window.xpBeep) window.xpBeep('close');
+        var bar = document.getElementById('xp-restore-bar');
+        if (!bar) { bar = document.createElement('div'); bar.id = 'xp-restore-bar'; document.body.appendChild(bar); }
+        var chip = document.createElement('button');
+        chip.type = 'button'; chip.className = 'xp-restore-chip';
+        chip.textContent = '恢复：桌面备忘';
+        chip.title = '桌面备忘 —— 点击恢复便签';
+        chip.setAttribute('aria-label', '恢复便签 桌面备忘');
+        chip.addEventListener('click', function () {
+          note.hidden = false; chip.remove();
+          if (window.xpBeep) window.xpBeep('open');
+        });
+        bar.appendChild(chip);
+      }
+    }
   });
   /* 键盘操作：Enter / Space 触发 */
   document.addEventListener('keydown', function(e){
