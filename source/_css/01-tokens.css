@@ -83,8 +83,11 @@
      读不清（2026-11-02 对比度修复）。改成 #1179c8（4.57:1），
      视觉上仍是 XP 那种亮蓝，只是压深了一点。 */
   --title-grad: linear-gradient(180deg, #1179c8 0%, #0053ee 8%, #0050ee 40%, #0066ff 88%, #0066ff 93%, #005bff 95%, #003dd7 96%, #003dd7 100%);
-  --taskbar-grad: linear-gradient(to bottom, #245edb 0%, #3a7bd5 10%, #245edb 50%, #1a4ab8 100%);
-  --tray-grad: linear-gradient(to bottom, #1a4ab8 0%, #245edb 50%, #3a7bd5 100%);
+  /* 2026-12-20 站主要求：任务栏/托盘改成「扁平轻渐变」——只留两档、色差约 12%，
+     去掉经典 XP 那条「顶部 9% 亮带 + 底部压暗」的立体结构（观感更现代平整）。
+     色相仍留在 XP 蓝区间，白字/白图标对比度可读。 */
+  --taskbar-grad: linear-gradient(180deg, #4a9df6 0%, #3b8ce8 100%);
+  --tray-grad: linear-gradient(180deg, #3b8ce8 0%, #2f74d8 100%);
   --win-shadow: 3px 3px 0 rgba(0, 0, 0, 0.18), 6px 6px 16px rgba(0, 0, 0, 0.15);
   --win-shadow-hover: 4px 4px 0 rgba(0, 0, 0, 0.22), 8px 10px 22px rgba(0, 0, 0, 0.18);
   /* XP.css 原版窗口框（botoxparty.github.io/XP.css 的 .window）：
@@ -194,4 +197,3 @@ html.dark {
   --bubble-ink-soft: #8ea6c4;
   --bubble-shadow: 0 7px 18px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
 }
-

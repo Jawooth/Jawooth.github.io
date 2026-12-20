@@ -713,8 +713,18 @@ function desktopAppsHtml() {
   const playerIcon = oneLine(
     `<button type="button" class="xp-desktop-icon xp-desktop-icon-player" data-player-open` +
     ` title="随心一听 · 打开播放器">` +
-    `<svg aria-hidden="true"><use href="#icon-music"/></svg>` +
+    `<svg aria-hidden="true"><use href="#icon-cd"/></svg>` +
     `<span class="xp-desktop-icon-label">随心一听</span></button>`);
+  /* 2026-12-20 站主要求：桌面补两枚系统图标（我的电脑 / 回收站），
+     点击行为与播放器图标类似——开一扇介绍性的 XP 小窗。 */
+  const systemIcons = [
+    { key: 'computer', name: '我的电脑', icon: 'icon-computer', desc: '查看这台 XP 桌面的信息与快捷入口。' },
+    { key: 'bin', name: '回收站', icon: 'icon-bin', desc: '删除的图标会暂时放在这里，可以还原。' }
+  ].map((s) => oneLine(
+    `<button type="button" class="xp-desktop-icon xp-desktop-icon-system" data-system-id="${esc(s.key)}"` +
+    ` title="${esc(s.desc)}">` +
+    `<svg aria-hidden="true"><use href="#${esc(s.icon)}"/></svg>` +
+    `<span class="xp-desktop-icon-label">${esc(s.name)}</span></button>`)).join('');
   const payload = apps.map((a) => ({
     id: String(a.name),
     name: String(a.name),
@@ -726,6 +736,28 @@ function desktopAppsHtml() {
     `<script>(function(){` +
     `var apps=window.XP_DESKTOP_APPS||[];var map={};` +
     `for(var i=0;i<apps.length;i++)map[apps[i].id]=apps[i];` +
+    `var sysIcons={computer:{name:'我的电脑',icon:'icon-computer',desc:'这台 XP 桌面的信息与快捷入口。'},` +
+    `bin:{name:'回收站',icon:'icon-bin',desc:'删除的桌面图标会暂时放在这里，可以还原。'}};` +
+    `function openSystem(k){var d=sysIcons[k];if(!d||!window.XPWindowManager)return;` +
+    `var body='<div class="xp-app-window-body"><div class="xp-app-window-icon">' +` +
+    `'<svg width="64" height="64" aria-hidden="true"><use href="'+'#'+d.icon+'"/></svg></div>' +` +
+    `'<h3>'+d.name+'</h3><p>'+d.desc+'</p>' +` +
+    `(k==='bin'?'<p class="xp-badge">'+binItems.length+' 个项目</p>':'') +` +
+    `'</div>';` +
+    `window.XPWindowManager.open({id:'app-sys-'+k,title:d.name,icon:d.icon,` +
+    `html:body,width:420,height:340,className:'xp-app-window'});}` +
+    `var binItems=[];var trashHidden={};` +
+    `function restoreBin(key){var b=document.querySelector('[data-app-id="'+key+'"]');` +
+    `if(b){b.hidden=false;} delete trashHidden[key];` +
+    `binItems=binItems.filter(function(x){return x!==key;});var chip=document.querySelector('[data-bin-chip="'+key+'"]');if(chip)chip.remove();}` +
+    `function toBin(key){var b=document.querySelector('[data-app-id="'+key+'"]');` +
+    `if(!b||trashHidden[key])return;trashHidden[key]=true;b.hidden=true;binItems.push(key);` +
+    `var bar=document.getElementById('xp-restore-bar');if(!bar){bar=document.createElement('div');bar.id='xp-restore-bar';document.body.appendChild(bar);}` +
+    `var chip=document.createElement('button');chip.type='button';chip.className='xp-restore-chip';` +
+    `chip.setAttribute('data-bin-chip',key);chip.textContent='还原：'+map[key].name;` +
+    `chip.title=map[key].name+' —— 从回收站还原';` +
+    `chip.addEventListener('click',function(){restoreBin(key);});bar.appendChild(chip);` +
+    `if(window.xpBeep)window.xpBeep('close');}` +
     `function openApp(d){if(!d||!window.XPWindowManager)return;` +
     `var body='<div class="xp-app-window-body">' +` +
     `'<div class="xp-app-window-icon"><svg width="64" height="64" aria-hidden="true">' +` +
@@ -740,8 +772,40 @@ function desktopAppsHtml() {
     `if(b)openApp(map[b.getAttribute('data-app-id')]);});` +
     `document.addEventListener('keydown',function(e){` +
     `if(e.key!=='Enter')return;var b=document.activeElement;` +
-    `if(b&&b.classList&&b.classList.contains('xp-desktop-icon'))` +
+    `if(!b||!b.classList||!b.classList.contains('xp-desktop-icon'))return;` +
+    `var s=b.getAttribute('data-system-id');if(s){openSystem(s);return;}` +
+    `if(b.classList.contains('xp-desktop-icon-player')){openPlayer();return;}` +
     `openApp(map[b.getAttribute('data-app-id')]);});` +
+    `document.addEventListener('click',function(e){` +
+    `var s=e.target.closest?e.target.closest('.xp-desktop-icon-system'):null;` +
+    `if(s)openSystem(s.getAttribute('data-system-id'));});` +
+    /* 桌面交互增强：拖动排序 + 右键菜单（打开/删除/刷新）。仅在工具页桌面生效。 */
+    `var grid=document.querySelector('.xp-desktop-icons');` +
+    `var dragEl=null;` +
+    `if(grid){` +
+    `var allIcons=grid.querySelectorAll('.xp-desktop-icon');` +
+    `for(var ai=0;ai<allIcons.length;ai++)allIcons[ai].draggable=true;` +
+    `grid.addEventListener('dragstart',function(e){var b=e.target.closest('.xp-desktop-icon');` +
+    `if(b){dragEl=b;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','')}catch(_){}}});` +
+    `grid.addEventListener('dragover',function(e){var b=e.target.closest('.xp-desktop-icon');` +
+    `if(b&&dragEl&&b!==dragEl){e.preventDefault();var r=b.getBoundingClientRect();` +
+    `var before=(e.clientX<r.left+r.width/2);grid.insertBefore(dragEl,before?b:b.nextSibling);}});` +
+    `grid.addEventListener('dragend',function(){dragEl=null;});` +
+    `var menu=document.createElement('div');menu.className='xp-desktop-menu';menu.hidden=true;document.body.appendChild(menu);` +
+    `grid.addEventListener('contextmenu',function(e){var b=e.target.closest('.xp-desktop-icon');` +
+    `if(!b)return;e.preventDefault();var key=b.getAttribute('data-app-id');` +
+    `var sys=b.getAttribute('data-system-id');` +
+    `menu.innerHTML='';` +
+    `function item(label,fn){var x=document.createElement('button');x.type='button';x.className='xp-desktop-menu-item';x.textContent=label;` +
+    `x.addEventListener('click',function(){fn();menu.hidden=true;});menu.appendChild(x);}` +
+    `if(sys){item('打开',function(){openSystem(sys);});}` +
+    `else if(b.classList.contains('xp-desktop-icon-player')){item('打开',function(){openPlayer();});}` +
+    `else if(key){item('打开',function(){openApp(map[key]);});item('删除',function(){toBin(key);});}` +
+    `item('刷新',function(){menu.hidden=true;});menu.hidden=false;` +
+    `menu.style.left=Math.min(e.clientX,window.innerWidth-160)+'px';` +
+    `menu.style.top=Math.min(e.clientY,window.innerHeight-120)+'px';});` +
+    `document.addEventListener('click',function(e){if(menu&&!menu.hidden&&!menu.contains(e.target))menu.hidden=true;});` +
+    `}` +
     /* 随心一听弹窗：把隐藏宿主 .xp-music-slot 整个搬进窗口 body，
        同一份 DOM/ID，不复制、不重新 initPlayer（避免重复 APlayer 实例）。
        关闭时搬回隐藏宿主——close 按钮 / 任务栏 chip / Esc 都走 MutationObserver。 */
@@ -756,7 +820,7 @@ function desktopAppsHtml() {
     `if(!slot)return;` +
     `playerSlot=slot;` +
     `var body='<div class="xp-ttp" id="xp-ttp-body"></div>';` +
-    `var win=window.XPWindowManager.open({id:TIMEOUT_ID,title:'随心一听',icon:'icon-music',` +
+    `var win=window.XPWindowManager.open({id:TIMEOUT_ID,title:'随心一听',icon:'icon-cd',` +
     `html:body,width:560,height:520,className:'xp-player-window'});` +
     `if(!win||!win.el)return;` +
     `var mount=win.el.querySelector('#xp-ttp-body');` +
@@ -784,7 +848,7 @@ function desktopAppsHtml() {
      所以把数据脚注塞进一个隐藏的 <div> 里（display:none 的父元素不参与布局）。 */
   return oneLine(
     `<div class="xp-desktop-data" hidden><script>window.XP_DESKTOP_APPS=${json(payload)};</script></div>` +
-    `<div class="xp-desktop-icons">${icons}${playerIcon}</div>` + script);
+    `<div class="xp-desktop-icons">${icons}${playerIcon}${systemIcons}</div>` + script);
 }
 
 function workGallery() {

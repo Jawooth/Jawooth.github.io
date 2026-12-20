@@ -103,6 +103,26 @@
   font-size: var(--fs-note); line-height: 1;
   color: var(--text-muted);
 }
+/* 拖到「回收站」后图标隐藏：作者样式 display:flex 会盖掉 UA 的 [hidden]，需显式声明。 */
+.xp-desktop-icon[hidden] { display: none; }
+
+/* 桌面右键菜单（2026-12-20）：XP 风格扁平菜单，仅在工具页由脚本动态插入 body。 */
+.xp-desktop-menu {
+  position: fixed; z-index: 10040;
+  min-width: 132px; padding: 3px;
+  background: var(--surface); border: 2px solid var(--xp-blue-border);
+  box-shadow: var(--win-shadow);
+}
+.xp-desktop-menu[hidden] { display: none; }
+.xp-desktop-menu-item {
+  display: block; width: 100%; padding: 5px 12px;
+  border: 0; background: transparent; color: var(--text);
+  font-size: var(--fs-ui); font-family: var(--font-ui); text-align: left;
+  cursor: default;
+}
+.xp-desktop-menu-item:hover, .xp-desktop-menu-item:focus-visible {
+  background: var(--xp-blue-border); color: #fff; outline: none;
+}
 
 @media (max-width: 640px) {
   .xp-float-window { width: calc(100vw - 16px) !important; left: 8px !important; }
