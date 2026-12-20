@@ -328,6 +328,19 @@ html.dark .profile-icon svg { filter: brightness(2.2); }
     transparent 0 50%, var(--bubble-crease) 50% 60%, transparent 60%);
   border-bottom-right-radius: 2px;
 }
+/* 便签右下角「关闭」按钮（2026-12-20）：透明覆盖在卷角上，点它关闭便签；
+   关闭后从左下角「恢复：桌面备忘」chip 点回（脚本在 xp-win-actions.js）。
+   按钮盖在 ::after/::before 卷角上（z-index:2），素色不破坏纸张外观。 */
+.xp-bubble > .xp-note-close {
+  position: absolute; right: 0; bottom: 0; z-index: 2;
+  width: 24px; height: 24px; padding: 0;
+  border: 0; border-radius: 0;
+  background: transparent; color: transparent;
+  font-size: 0; line-height: 1; cursor: pointer;
+}
+.xp-bubble > .xp-note-close:hover { background: rgba(70, 52, 0, .08); }
+.xp-bubble[hidden] { display: none; }
+
 /* 便签正文：不用斜体（点阵字再斜就糊了），字号行距微调，读起来不挤 */
 .bubble-content p { margin: 0 0 6px; font-size: var(--fs-text); line-height: 1.6; transition: opacity 0.25s; }
 /* 句子本体（含两侧符号）：整块的淡入淡出，符号跟着一起换。

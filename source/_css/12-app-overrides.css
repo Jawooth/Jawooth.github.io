@@ -127,12 +127,22 @@ html.dark .pane-subhead { color: #a8c4e8; }
    把 .main 的 min-height 扣掉这段 padding，页脚正好落在任务栏上方、全程无滚动。 */
 body:has(.app-page) .main { min-height: calc(100vh - 76px); }
 
+/* 图标靠左对齐（2026-12-20 站主要求「更仿照电脑桌面、不留页边距」）。
+   权衡：全站在 ≥1500px 时 body 左右各留 180px、.main 限宽 1440px 居中，
+   这是给两侧装饰 (.xp-decor) 和正文阅读用的；桌面页没有正文，留白只会让图标
+   整体右移、像被关在盒子里。这里只对工具页 (.app-page) 局部解除这两条约束，
+   让桌面铺满视口、图标从最左侧起排 —— 不影响首页/文章/列表页的阅读版式。 */
+@media (min-width: 1500px) {
+  body:has(.app-page) { padding-left: 0; padding-right: 0; }
+}
+body:has(.app-page) .main:has(.xp-page-fullwidth) { max-width: none; }
+
 /* ============ 工具页 XP 桌面化（2026-12-20 方案 B + 二次精修） ============
-   把「右侧便签 / 图标区 / 底部导航」组成一张桌面：
+   把「右侧便签 / 图标区」组成一张桌面：
    · 顶部注释改成右侧可关闭便签（xp-bubble 纸色 + 投影 + 轻倾斜）
-   · 图标区占主体、一屏全览（见 15-float-window.css）
-   · 播放器从任务栏移出，改桌面图标「千千静听」打开 XP 小窗
-   · 底部只留一条 XP 导航任务栏 */
+   · 图标区占主体、一屏全览、贴左对齐（见 15-float-window.css）
+   · 播放器从任务栏移出，改桌面图标「随心一听」打开 XP 小窗
+   · 底部导航状态栏已按站主要求整条移除 */
 
 /* 顶部便签：绝对定位到桌面右上角，像真便签一样浮在壁纸上，不占网格行高
    （站主要求整屏一页全览，便签若独占一行会多出 ~140px 滚动）。 */
@@ -143,7 +153,7 @@ body:has(.app-page) .main { min-height: calc(100vh - 76px); }
 }
 .xp-desktop-note {
   position: relative;
-  padding: 14px 28px 12px 16px;
+  padding: 14px 30px 16px 16px;
   font-size: var(--fs-note);
   line-height: 1.5;
   min-height: 92px;
@@ -151,14 +161,17 @@ body:has(.app-page) .main { min-height: calc(100vh - 76px); }
 .xp-desktop-note[hidden] { display: none; }
 .xp-desktop-note-title { display: block; margin-bottom: 6px; font-size: var(--fs-ui); }
 .xp-desktop-note p { margin: 0; }
+
+/* 便签关闭按钮（2026-12-20）：盖在便签右下角卷边上，点它关闭；
+   样式透明到看不出按钮，只留一个极淡的可点区域，和首页便签共用同一套。 */
 .xp-note-close {
-  position: absolute; top: 4px; right: 6px;
-  width: 20px; height: 20px; padding: 0;
-  border: 1px solid var(--xp-blue-border); border-radius: 3px;
-  background: var(--face); color: var(--text);
-  font-size: 15px; line-height: 1; cursor: pointer;
+  position: absolute; right: 0; bottom: 0; z-index: 2;
+  width: 26px; height: 26px; padding: 0;
+  border: 0; border-radius: 0;
+  background: transparent; color: transparent;
+  font-size: 0; line-height: 1; cursor: pointer;
 }
-.xp-note-close:hover { background: var(--face-hover); }
+.xp-note-close:hover { background: rgba(0,0,0,.06); }
 
 /* 底部 XP 任务栏：只剩站内导航，共用一条蓝底。 */
 .xp-desktop-taskbar {
@@ -224,6 +237,33 @@ body:has(.app-page) .main { min-height: calc(100vh - 76px); }
 }
 .xp-player-window .xp-music-slot.is-bar .mp4-controls { justify-content: center; }
 .xp-player-window .xp-music-slot.is-bar .mp4-btn { flex: 0 0 auto; }
+
+/* 随心一听歌单（2026-12-20）：只在播放器弹窗里显示，首页/侧栏/单栏底条那几处复用
+   同一个 .xp-music-slot 组件不受影响（默认 display:none）。XP 蓝高亮当前行。 */
+.mp4-playlist { display: none; }
+.xp-player-window .mp4-playlist {
+  display: block;
+  margin: 8px 10px 12px;
+  border: 1px solid var(--xp-blue-border);
+  background: var(--face);
+  max-height: 196px;
+  overflow-y: auto;
+  font-size: 12px;
+}
+.xp-player-window .mp4-pl-item {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; padding: 5px 8px;
+  border: 0; border-bottom: 1px solid rgba(0,0,0,.06);
+  background: transparent; color: var(--text);
+  text-align: left; cursor: pointer; font: inherit;
+}
+.xp-player-window .mp4-pl-item:last-child { border-bottom: 0; }
+.xp-player-window .mp4-pl-item:hover { background: var(--face-hover); }
+.xp-player-window .mp4-pl-item.is-current {
+  background: var(--xp-hover); color: #fff;
+}
+.xp-player-window .mp4-pl-num { flex: 0 0 26px; opacity: .7; text-align: right; }
+.xp-player-window .mp4-pl-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 @media (max-width: 640px) {
   .app-page .app-header { position: static; width: auto; max-width: none; }

@@ -9,6 +9,8 @@ layout: xp-page
 <!-- ========== 带 1：气泡（尾巴指向右边的「用户账户」） ========== -->
 <div class="bento-item bento-bubble tilt-note">
 <div class="xp-bubble">
+<!-- 点右下角卷角关闭便签；关闭后从左下角「恢复：桌面备忘」chip 点回（2026-12-20） -->
+<button class="xp-note-close" type="button" aria-label="关闭便签" title="关闭便签（可从左下角恢复）"></button>
 <div class="bubble-content">
 <!-- 句子在 source/_data/quotes.yml 里维护，按 rotate_seconds 自动轮换；
      两侧的「」也在那里改（quote_left / quote_right），留空即不显示符号。

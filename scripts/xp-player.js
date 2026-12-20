@@ -93,6 +93,11 @@ function markup(title, variant) {
 </a>
 </div>
 </div>
+<!-- 随心一听歌单（2026-12-20）：默认隐藏，只在播放器弹窗 .xp-player-window 里显示。
+     APlayer 本体是隐藏的，这里用本项目自己的 markup 列曲目；点击行直接切歌。
+     必须放在 .xp-music-slot **内部**，这样「随心一听」弹窗把整块 slot 搬进窗口时
+     歌单会一起跟过去；放在 slot 外面则歌单会留在 .xp-player-host 里、弹窗里看不到。 -->
+<div class="mp4-playlist" id="mp4-playlist" role="listbox" aria-label="播放列表"></div>
 </div>
 <div id="aplayer-hidden" style="display:none"></div>
 `;
@@ -496,6 +501,7 @@ const DRIVER = `
       num.textContent = total ? (i + 1) + '/' + total : '';
     }
     applyLyrics();          /* 换歌 → 切「歌词 / 大封面」形态，并重画五格 */
+    renderPlaylist();       /* 歌单当前行高亮跟着换（2026-12-20） */
     setTimeout(marquee, 0);
   }
 
@@ -728,6 +734,39 @@ const DRIVER = `
     updateSongInfo(i);
     if (isPlaying) ap.play();
   }
+  /* 随心一听歌单：把 songs（已按当前播放模式排好）渲染成可点列表，当前曲高亮。
+     只在播放器弹窗里可见（CSS .xp-player-window .mp4-playlist），不影响首页/侧栏那几处复用。 */
+  function renderPlaylist() {
+    var box = $('mp4-playlist');
+    if (!box) return;
+    var total = songs.length;
+    box.textContent = '';            /* 清空上一次的行 */
+    if (!total) return;
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < total; i++) {
+      var s = songs[i] || {};
+      var name = (s.title || '未知曲目') + (s.author ? ' - ' + s.author : '');
+      var cur = i === index;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mp4-pl-item' + (cur ? ' is-current' : '');
+      btn.setAttribute('data-i', i);
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', cur ? 'true' : 'false');
+      btn.title = name;
+      var num = document.createElement('span');
+      num.className = 'mp4-pl-num'; num.textContent = i + 1;
+      var nm = document.createElement('span');
+      nm.className = 'mp4-pl-name'; nm.textContent = name;
+      btn.appendChild(num); btn.appendChild(nm);
+      btn.addEventListener('click', function () { gotoIndex(parseInt(this.getAttribute('data-i'), 10)); });
+      frag.appendChild(btn);
+    }
+    box.appendChild(frag);
+    /* 换歌后把当前行滚进可视区 */
+    var active = box.querySelector('.mp4-pl-item.is-current');
+    if (active && box.scrollTo) box.scrollTo({ top: Math.max(0, active.offsetTop - box.clientHeight / 2 + active.offsetHeight / 2), behavior: 'smooth' });
+  }
   function prev() {
     if (!ap || !ap.list || !ap.list.audios.length) return;
     gotoIndex((index - 1 + ap.list.audios.length) % ap.list.audios.length);
@@ -753,6 +792,7 @@ const DRIVER = `
     });
     ap.list.audios.forEach(function (a, i) { if (keepKey && keyOf(a) === keepKey) k = i; });
     if (k >= 0) { ap.list.index = k; index = k; }
+    renderPlaylist();       /* 重排后歌单顺序跟着更新 */
     save();
   }
 
@@ -796,6 +836,11 @@ const DRIVER = `
     save();
   }
   function toggleMode() { setMode(mode === 'random' ? 'order' : (mode === 'order' ? 'one' : 'random')); }
+
+  /* 随心一听弹窗打开时会把 .xp-music-slot 整块搬进窗口；暴露一个重绘钩子，
+     让弹窗在挂载后主动刷一遍歌单 —— 不依赖 APlayer 初始化是否成功（某些无音频
+     环境里 new APlayer 会抛错，导致 updateSongInfo 那条路径没跑到）。 */
+  window.__XP_RENDER_PLAYLIST__ = renderPlaylist;
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPlayer);
   else initPlayer();

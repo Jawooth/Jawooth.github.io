@@ -55,6 +55,7 @@ MAPPING = {
     'icon-like-on': 'Heart',
     'icon-lock': 'Lock',
     'icon-menu': 'Text list bullets',
+    'icon-music': 'Music',       # 随心一听播放器图标：双音符（2026-12-20）
     'icon-notepad': 'Note edit',
     'icon-palette': 'Palette',
     'icon-pencil': 'Pencil',

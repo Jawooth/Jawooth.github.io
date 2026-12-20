@@ -158,8 +158,9 @@ for rel in ["works/index.html", "games/index.html", "guides/index.html"]:
 # 单栏页的页面内出口（2026-11-08，README 14.1 ②）：这几页没有侧栏、没有「浏览」卡，
 # xp_browse_bar 是它们唯一的页面内导航。丢了的话访客看完只能靠任务栏的开始菜单。
 # 2026-11-09：/categories/ 总页删除（README 14.3），从这份名单里去掉。
-for rel in ["works/index.html", "tags/index.html",
-            "games/index.html", "thanks/index.html"]:
+# 2026-12-20：/games/ 工具页已桌面化重构，导航条按要求移除，改由任务栏开始菜单 +
+# 「随心一听」桌面图标承载，不再列在这份必须有导航条的名单里。
+for rel in ["works/index.html", "tags/index.html", "thanks/index.html"]:
     s = read(rel)
     if not s:
         continue

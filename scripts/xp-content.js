@@ -709,12 +709,12 @@ function desktopAppsHtml() {
       `<span class="xp-desktop-icon-label">${esc(a.name)}</span></button>`);
   }).join('');
   /* 2026-12-20 站主要求：播放器改成桌面图标，与 apps.yml 的图标并列。
-     单击 / 双击 / Enter 都能打开「千千静听」XP 小窗（详见下方脚本）。 */
+      单击 / 双击 / Enter 都能打开「随心一听」XP 小窗（详见下方脚本）。 */
   const playerIcon = oneLine(
     `<button type="button" class="xp-desktop-icon xp-desktop-icon-player" data-player-open` +
-    ` title="千千静听 · 打开播放器">` +
-    `<svg aria-hidden="true"><use href="#icon-media-note"/></svg>` +
-    `<span class="xp-desktop-icon-label">千千静听</span></button>`);
+    ` title="随心一听 · 打开播放器">` +
+    `<svg aria-hidden="true"><use href="#icon-music"/></svg>` +
+    `<span class="xp-desktop-icon-label">随心一听</span></button>`);
   const payload = apps.map((a) => ({
     id: String(a.name),
     name: String(a.name),
@@ -742,7 +742,7 @@ function desktopAppsHtml() {
     `if(e.key!=='Enter')return;var b=document.activeElement;` +
     `if(b&&b.classList&&b.classList.contains('xp-desktop-icon'))` +
     `openApp(map[b.getAttribute('data-app-id')]);});` +
-    /* 千千静听弹窗：把隐藏宿主 .xp-music-slot 整个搬进窗口 body，
+    /* 随心一听弹窗：把隐藏宿主 .xp-music-slot 整个搬进窗口 body，
        同一份 DOM/ID，不复制、不重新 initPlayer（避免重复 APlayer 实例）。
        关闭时搬回隐藏宿主——close 按钮 / 任务栏 chip / Esc 都走 MutationObserver。 */
     `var playerBtn=document.querySelector('.xp-desktop-icon-player');` +
@@ -756,11 +756,12 @@ function desktopAppsHtml() {
     `if(!slot)return;` +
     `playerSlot=slot;` +
     `var body='<div class="xp-ttp" id="xp-ttp-body"></div>';` +
-    `var win=window.XPWindowManager.open({id:TIMEOUT_ID,title:'千千静听',icon:'icon-media-note',` +
+    `var win=window.XPWindowManager.open({id:TIMEOUT_ID,title:'随心一听',icon:'icon-music',` +
     `html:body,width:560,height:520,className:'xp-player-window'});` +
     `if(!win||!win.el)return;` +
     `var mount=win.el.querySelector('#xp-ttp-body');` +
     `if(mount)mount.appendChild(slot);` +
+    `if(window.__XP_RENDER_PLAYLIST__)window.__XP_RENDER_PLAYLIST__();` +
     `}` +
     `function returnPlayer(){` +
     `if(document.querySelector('[data-xp-window-id="'+TIMEOUT_ID+'"]'))return;` +
@@ -777,10 +778,7 @@ function desktopAppsHtml() {
     `new MutationObserver(function(){` +
     `if(!document.querySelector('[data-xp-window-id="'+TIMEOUT_ID+'"]'))returnPlayer();` +
     `}).observe(winParent,{childList:true,subtree:true});` +
-    /* 便签关闭：右上角 × 隐藏整块 .xp-desktop-note */
-    `var noteClose=document.querySelector('.xp-note-close');` +
-    `if(noteClose)noteClose.addEventListener('click',function(){` +
-    `var note=document.querySelector('.xp-desktop-note');if(note)note.hidden=true;});` +
+    /* 便签关闭/恢复统一由 /js/xp-win-actions.js 处理（每页 footer 加载），首页便签同理。 */
     `})();</script>`);
   /* 父级 .app-row 是 flex 容器：裸 <script> 会被当成 flex item 显示出来，
      所以把数据脚注塞进一个隐藏的 <div> 里（display:none 的父元素不参与布局）。 */
@@ -1646,7 +1644,30 @@ routeJs(hexo, '/js/xp-win-actions.js', () => `
   }
   document.addEventListener('click', function(e){
     var b = e.target.closest ? e.target.closest('.xp-window-btn') : null;
-    if (b) act(b);
+    if (b) { act(b); return; }
+    /* 便签关闭：点右下角卷角隐藏整块 .xp-bubble，并在「左下角恢复条」加一枚 chip 可恢复（2026-12-20 站主要求）。
+       用事件委托，首页/工具页便签、以及未来动态插入的便签都天然生效；
+       不用 .xp-window-btn 类，避免被上面 act() 误当窗口按钮。 */
+    var nc = e.target.closest ? e.target.closest('.xp-note-close') : null;
+    if (nc) {
+      var note = nc.closest('.xp-bubble');
+      if (note && !note.hidden) {
+        note.hidden = true;
+        if (window.xpBeep) window.xpBeep('close');
+        var bar = document.getElementById('xp-restore-bar');
+        if (!bar) { bar = document.createElement('div'); bar.id = 'xp-restore-bar'; document.body.appendChild(bar); }
+        var chip = document.createElement('button');
+        chip.type = 'button'; chip.className = 'xp-restore-chip';
+        chip.textContent = '恢复：桌面备忘';
+        chip.title = '桌面备忘 —— 点击恢复便签';
+        chip.setAttribute('aria-label', '恢复便签 桌面备忘');
+        chip.addEventListener('click', function () {
+          note.hidden = false; chip.remove();
+          if (window.xpBeep) window.xpBeep('open');
+        });
+        bar.appendChild(chip);
+      }
+    }
   });
   /* 键盘操作：Enter / Space 触发 */
   document.addEventListener('keydown', function(e){
