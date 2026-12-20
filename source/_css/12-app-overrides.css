@@ -76,7 +76,10 @@
 }
 /* 容器里的每一项都必须能收缩到容器宽度以内，否则卡片内容的 min-content
    会一路把 .xp-bento 撑宽（390px 下实测被撑到 443px，标题栏三键被推出屏幕）。 */
-.app-row > * { min-width: 0; display: flex; }
+/* ⚠ 必须排除 <script>：工具页 desktopAppsHtml() 的交互脚本是 .app-row 的直接
+   子元素，若被这条设成 display:flex，UA 默认的 script{display:none} 会被覆盖，
+   JS 源码就当成文本显示在窗口里（2026-12-20 实拍确认）。 */
+.app-row > *:not(script) { min-width: 0; display: flex; }
 .app-row > * > * { min-width: 0; max-width: 100%; }
 .app-row .xp-window { min-width: 0; width: 100%; }
 .app-row .xp-window-title-text { min-width: 0; }

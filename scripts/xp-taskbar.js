@@ -41,28 +41,39 @@ function pixOrThrow(id) {
   return pixelGlyph(id);
 }
 
+/* 2026-12-20：图标统一改成 <use href="#id"> 引用 sprite 里那一份 symbol。
+   原来这里内联整段 glyph body，同一枚图标在导航瓦片 / 快速启动 / 开始菜单 /
+   任务栏重复内联 3~4 次：每页多背 ~90KB HTML（加载慢），且内联副本的 <defs>
+   id 互相冲突，url(#id) 解析到哪份因浏览器而异（「有时缺色」）。
+   sprite 的 symbol 已由 xp-enhance.js 的 namespaceSpriteSymbol 加过 sp- 前缀、
+   自包含，这里统一复用它 —— 内联副本消失，缺色根除。 */
+function iconUse(id) {
+  if (!PIX_GLYPHS[id]) throw new Error(`xp-taskbar: xp-icons.js 里没有图案 "${id}"`);
+  return '<use href="#' + id + '"/>';
+}
+
 const START_ICONS = {
-  '/': pixOrThrow('nav-home'),               /* 橙墙小屋（像素） */
-  '/works/': pixOrThrow('icon-palette'),     /* 调色板，与窗口标题同一张画 */
+  '/': 'nav-home',                           /* 橙墙小屋（像素） */
+  '/works/': 'icon-palette',                 /* 调色板，与窗口标题同一张画 */
   /* 「文章」：蓝头纸 —— 导航把「文章」和「杂谈」合并成了「文字」（见
      _config.minimalism.yml 里 Essays: /blog/ 那段），这张纸**挪给「文字」用**。 */
-  '/blog/': pixOrThrow('icon-post'),         /* 蓝头纸，与窗口标题 icon-post 同一张画 */
-  '/games/': pixOrThrow('icon-wrench'),      /* 工具：菜单改叫「工具」，用扳手（m02738） */
-  '/archives/': pixOrThrow('nav-archives'),  /* 档案盒 */
+  '/blog/': 'icon-post',                     /* 蓝头纸，与窗口标题 icon-post 同一张画 */
+  '/games/': 'icon-wrench',                  /* 工具：菜单改叫「工具」，用扳手（m02738） */
+  '/archives/': 'nav-archives',              /* 档案盒 */
   /* 致谢页（/thanks/）不在导航里，所以不会出现在开始菜单；但任务栏的
      "当前页面"图标要认它，否则会退化成兜底的文档图标（2026-10-15 补）。 */
-  '/thanks/': pixOrThrow('nav-thanks'),      /* 像素爱心 */
+  '/thanks/': 'nav-thanks',                  /* 像素爱心 */
   /* 友链页：两个人像（Silk Group，icon-friends）。 */
-  '/links/': pixOrThrow('icon-friends'),
+  '/links/': 'icon-friends',
   /* 404 页（2026-12-13）：不登记就退成灰色问号兜底（截图里那个「?」）。
-     用 warning 图标的同一份画 —— 和 404 窗口标题里那颗图标保持一致。 */
-  '/404.html': pixOrThrow('icon-warn')       /* 黄底红叹号警告牌 */
+      用 warning 图标的同一份画 —— 和 404 窗口标题里那颗图标保持一致。 */
+  '/404.html': 'icon-warn'                   /* 黄底红叹号警告牌 */
 };
 /* 兜底图标：一张折角文档（导航里加了未知页面、或打开了文章/作品详情页时用）。
    配色用"白纸 + 深蓝描边"：任务栏按钮是浅灰底、开始菜单是白底，
    这种配色的对比度在两种底色上都够（2026-10-15 统一）。
    2026-10-22 起也走像素点阵（icon-fallback，画在 xp-icons.js）。 */
-const START_ICON_FALLBACK = pixOrThrow('icon-fallback');
+const START_ICON_FALLBACK = 'icon-fallback';
 
 /* 当前页面的图标：先查 START_ICONS，查不到再按「页面类型」归到对应栏目的图标。
    2026-12-14 站主要求：文章页任务栏别再显示兜底的灰问号文档，用「文字」那张橙纸；
@@ -117,7 +128,7 @@ function buildStartItems() {
     /* 外链（External: true）在新标签打开，与导航菜单行为保持一致 */
     const ext = it.External === true ? ' target="_blank" rel="noopener"' : '';
     return '    <a class="xp-start-item" href="' + url + '" role="menuitem"' + ext + '>\n' +
-      '      <svg class="xp-start-icon" viewBox="0 0 16 16" width="1.2em" height="1.2em" aria-hidden="true">' + glyph + '</svg>\n' +
+      '      <svg class="xp-start-icon" viewBox="0 0 16 16" width="1.2em" height="1.2em" aria-hidden="true">' + iconUse(glyph) + '</svg>\n' +
       '      <span class="xp-start-text">' + String(it.name) + '</span>\n' +
       '    </a>';
   }).join('\n');
@@ -168,7 +179,7 @@ function buildQuickLaunch(currentPath) {
     const ext = it.External === true ? ' target="_blank" rel="noopener"' : '';
     return '<a class="xp-quick-item" href="' + url + '" title="' + String(it.name) +
       '" aria-label="' + String(it.name) + '"' + ext + '>' +
-      '<svg viewBox="0 0 16 16" width="1.3em" height="1.3em" aria-hidden="true">' + glyph + '</svg></a>';
+      '<svg viewBox="0 0 16 16" width="1.3em" height="1.3em" aria-hidden="true">' + iconUse(glyph) + '</svg></a>';
   }).join('');
   return '    <div class="xp-quicklaunch" role="group" aria-label="快速启动">' + items + '</div>\n';
 }
@@ -178,7 +189,7 @@ function buildQuickLaunch(currentPath) {
    而常量会在模块加载时就把值定死 —— 那时配置还是空的（见上面的说明）。 */
 function taskbarHTML(currentPath, page) {
   /* 构建期就定好这一页的图标：模板里先渲染对的那个，运行时不再覆盖（见 setCurrentPage）。 */
-  const pageIconSvg = pageIcon(currentPath, page);
+  const pageIconId = pageIcon(currentPath, page);
   return `
 <!-- 阅读进度条（2026-11-05）。贴在窗口最顶端、任务栏之外的一条 3px 细线。
      放在这里而不是文章模板里：任务栏脚本每页都注入，而进度条只需要 DOM
@@ -214,7 +225,7 @@ ${buildQuickLaunch(currentPath)}  </div>
            作品 → 调色板、栏目首页 → 该栏目图标），与开始菜单里那一项**同一个图标**
            （2026-10-15 站主要求两处对应；2026-12-14 补上文章/作品详情页）。
            运行时 setCurrentPage 只在 START_ICONS 命中时才改写，不会把这里的值冲掉。 -->
-      <svg class="xp-taskbar-icon" id="xpTaskbarIcon" viewBox="0 0 16 16" width="1.2em" height="1.2em" aria-hidden="true">${pageIconSvg}</svg>
+      <svg class="xp-taskbar-icon" id="xpTaskbarIcon" viewBox="0 0 16 16" width="1.2em" height="1.2em" aria-hidden="true">${iconUse(pageIconId)}</svg>
       <span class="xp-taskbar-title" id="xpTaskbarTitle">页面</span>
     </div>
   </div>
@@ -434,7 +445,7 @@ return `
        URL 不在表里（文章 / 作品 / 游戏详情页）时**什么都不做** —— 构建期 pageIcon()
        已经按页面分类渲染好了那一枚，这里再用兜底图标覆盖会把它们打回灰问号。 */
     var iconEl = document.getElementById('xpTaskbarIcon');
-    if (iconEl && PAGE_ICONS[path]) iconEl.innerHTML = PAGE_ICONS[path];
+    if (iconEl && PAGE_ICONS[path]) iconEl.innerHTML = '<use href="#' + PAGE_ICONS[path] + '"/>';
   }
   setCurrentPage();
 
@@ -1220,7 +1231,7 @@ hexo.extend.tag.register('xp_page_icon', function (args) {
   const size = Number(args && args[1]) || 16;
   const glyph = START_ICONS[url] || START_ICON_FALLBACK;
   return '<svg viewBox="0 0 16 16" width="' + size + '" height="' + size + '" aria-hidden="true">' +
-    glyph + '</svg>';
+    iconUse(glyph) + '</svg>';
 });
 
 /* {% xp_pixel_rects nav-folder %}  →  只输出该图案的 <rect> 串（不带 <svg> 壳）。

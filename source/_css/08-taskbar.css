@@ -463,6 +463,25 @@ html.dark .xp-taskbar-item.active { background: linear-gradient(to bottom, #4a5a
   /* JS 层同样不触发（双保险）；万一触发到，也不放动画 */
   .xp-ss-bubble, .xp-ss-tip { animation: none; }
 }
+/* 移动端任务栏（2026-12-20 站主要求）：窗口按钮多时中间那一格可左右拖动，
+   右侧托盘（回顶部 / 静音 / 深浅模式 / 时钟）整体缩小，给中间让出空间。 */
+@media (max-width: 640px) {
+  .xp-taskbar-center {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;                 /* Firefox 隐藏滚动条 */
+    touch-action: pan-x;                   /* 明确交给横向手势，避免误触纵向滚动 */
+  }
+  .xp-taskbar-center::-webkit-scrollbar { display: none; }
+  .xp-taskbar-item { flex-shrink: 0; }      /* 关键：不被挤扁，才能横向溢出 */
+  .xp-taskbar-right { gap: 2px; padding: 0 4px; }
+  .xp-tray-btn { padding: 2px 2px; min-height: 20px; }
+  .xp-tray-btn svg { width: 15px; height: 15px; }
+  .xp-taskbar-clock { font-size: 11px; padding: 0 2px; }
+  .xp-clock-date { font-size: 9px; }
+}
+
 /* 手机瘦身（2026-10-19 实测：安卓上 hue-rotate 滤镜动画 + will-change 把
    GPU 干停摆 —— ticks 停在 29 秒、滑动几秒才响应）。小屏（≤640px）：
    禁掉逐帧重光栅化的滤镜动画，去掉 will-change 提示，减少阴影层数。 */

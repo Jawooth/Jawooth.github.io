@@ -526,10 +526,14 @@ html.dark .post-related-link { color: var(--link); }
 .xp-like:hover { background: var(--surface-3); border-color: var(--border-strong); color: var(--text); }
 .xp-like:focus-visible { outline: 2px solid var(--xp-hover); outline-offset: 2px; }
 .xp-like svg { display: block; }
-/* 爱心改成两张点阵图（灰心 = 未赞，红心 = 已赞），只切换显示，不改颜色 */
+/* 爱心改成两张点阵图（未赞 = 灰心，已赞 = 红心），只切换显示，不改颜色 */
 .xp-like-ico-on { display: none !important; }
 .xp-like.is-liked .xp-like-ico-off { display: none !important; }
 .xp-like.is-liked .xp-like-ico-on { display: block !important; }
+/* 黑白心（2026-12-20 站主要求）：未赞的那颗 Silk 心带灰/红渐变，
+   用 grayscale 压成纯灰阶，和已赞粉心的"同一套样式、只是没点赞"对齐。
+   只作用在未赞图标上，不影响已赞态。 */
+.xp-like:not(.is-liked) .xp-like-ico-off { filter: grayscale(1); }
 /* 已赞：纯文字/描边红，不加半透明底色 */
 .xp-like.is-liked { color: #e0455a; border-color: #e0455a; background: var(--surface-2); }
 

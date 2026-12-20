@@ -1,0 +1,15 @@
+/* ============ 16) 评论区补充提示 ============
+   Twikoo 1.6.16 对邮箱格式错误只会把输入框描红 + 禁用发送按钮，没有任何
+   文字提示。这里用 CSS 补一条：邮箱框里有内容但格式不合法时，在输入框下方
+   显示「邮箱格式不正确」。用 :not(:placeholder-shown) 排除空值（必填项空着
+   也是 :invalid，但那不是"格式错误"，不该一进页面就报）。 */
+@supports selector(:has(*)) {
+  .twikoo .tk-meta-input .el-input:has(input[name="mail"]:not(:placeholder-shown):invalid)::after {
+    content: "邮箱格式不正确，请检查后再发送";
+    display: block;
+    color: #f56c6c;
+    font-size: 12px;
+    line-height: 1.4;
+    margin-top: 4px;
+  }
+}

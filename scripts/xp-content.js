@@ -670,13 +670,13 @@ function workViewerScript() {
     `if(my===token&&document.body.contains(el))el.textContent='评论脚本加载失败，请刷新后重试。';` +
     `});}` +
     `function open(d){if(!d)return;if(!window.XPWindowManager){location.href=d.url;return;}` +
-    `window.XPWindowManager.open({id:'work-viewer',title:d.title,icon:'palette',` +
+    `window.XPWindowManager.open({id:'work-viewer',title:d.title,icon:'icon-palette',` +
     `html:d.html,width:820,height:700,className:'xp-work-viewer-window'});}` +
     `function show(d){` +
     `if(!d)return;if(!window.XPWindowManager){location.href=d.url;return;}` +
     `var has=window.XPWindowManager.list().some(function(w){return w.id==='work-viewer';});` +
-    `if(has){window.XPWindowManager.update('work-viewer',{title:d.title,icon:'palette',html:d.html,width:820,height:700});}` +
-    `else{window.XPWindowManager.open({id:'work-viewer',title:d.title,icon:'palette',html:d.html,width:820,height:700,className:'xp-work-viewer-window'});}` +
+    `if(has){window.XPWindowManager.update('work-viewer',{title:d.title,icon:'icon-palette',html:d.html,width:820,height:700});}` +
+    `else{window.XPWindowManager.open({id:'work-viewer',title:d.title,icon:'icon-palette',html:d.html,width:820,height:700,className:'xp-work-viewer-window'});}` +
     `++token;mountComments(d);}` +
     `document.addEventListener('click',function(e){` +
     `var t=e.target;if(!t||!t.closest)return;` +
