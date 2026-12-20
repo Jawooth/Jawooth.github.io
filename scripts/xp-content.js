@@ -708,6 +708,13 @@ function desktopAppsHtml() {
       `<svg aria-hidden="true"><use href="#${esc(icon)}"/></svg>` +
       `<span class="xp-desktop-icon-label">${esc(a.name)}</span></button>`);
   }).join('');
+  /* 2026-12-20 站主要求：播放器改成桌面图标，与 apps.yml 的图标并列。
+     单击 / 双击 / Enter 都能打开「千千静听」XP 小窗（详见下方脚本）。 */
+  const playerIcon = oneLine(
+    `<button type="button" class="xp-desktop-icon xp-desktop-icon-player" data-player-open` +
+    ` title="千千静听 · 打开播放器">` +
+    `<svg aria-hidden="true"><use href="#icon-media-note"/></svg>` +
+    `<span class="xp-desktop-icon-label">千千静听</span></button>`);
   const payload = apps.map((a) => ({
     id: String(a.name),
     name: String(a.name),
@@ -735,12 +742,51 @@ function desktopAppsHtml() {
     `if(e.key!=='Enter')return;var b=document.activeElement;` +
     `if(b&&b.classList&&b.classList.contains('xp-desktop-icon'))` +
     `openApp(map[b.getAttribute('data-app-id')]);});` +
+    /* 千千静听弹窗：把隐藏宿主 .xp-music-slot 整个搬进窗口 body，
+       同一份 DOM/ID，不复制、不重新 initPlayer（避免重复 APlayer 实例）。
+       关闭时搬回隐藏宿主——close 按钮 / 任务栏 chip / Esc 都走 MutationObserver。 */
+    `var playerBtn=document.querySelector('.xp-desktop-icon-player');` +
+    /* .xp-player-host 在本脚本之后才解析，不能在 parse 期取，改到打开时再查。 */
+    `var TIMEOUT_ID='xp-player-popup';` +
+    `var playerSlot=null;  /* 记住播放器节点：窗口关闭时整块被 remove，querySelector 找不到已脱离文档的节点 */` +
+    `function openPlayer(){` +
+    `var playerHost=document.querySelector('.xp-player-host');` +
+    `if(!window.XPWindowManager||!playerHost)return;` +
+    `var slot=playerHost.querySelector('.xp-music-slot')||playerSlot;` +
+    `if(!slot)return;` +
+    `playerSlot=slot;` +
+    `var body='<div class="xp-ttp" id="xp-ttp-body"></div>';` +
+    `var win=window.XPWindowManager.open({id:TIMEOUT_ID,title:'千千静听',icon:'icon-media-note',` +
+    `html:body,width:560,height:520,className:'xp-player-window'});` +
+    `if(!win||!win.el)return;` +
+    `var mount=win.el.querySelector('#xp-ttp-body');` +
+    `if(mount)mount.appendChild(slot);` +
+    `}` +
+    `function returnPlayer(){` +
+    `if(document.querySelector('[data-xp-window-id="'+TIMEOUT_ID+'"]'))return;` +
+    `var playerHost=document.querySelector('.xp-player-host');` +
+    `if(playerSlot&&playerHost){playerHost.appendChild(playerSlot);playerSlot=null;}` +
+    `}` +
+    `if(playerBtn){` +
+    `playerBtn.addEventListener('click',openPlayer);` +
+    `playerBtn.addEventListener('dblclick',function(e){e.stopPropagation();openPlayer();});` +
+    `}` +
+    `document.addEventListener('keydown',function(e){` +
+    `if(e.key==='Enter'&&document.activeElement===playerBtn)openPlayer();});` +
+    `var winParent=document.body;` +
+    `new MutationObserver(function(){` +
+    `if(!document.querySelector('[data-xp-window-id="'+TIMEOUT_ID+'"]'))returnPlayer();` +
+    `}).observe(winParent,{childList:true,subtree:true});` +
+    /* 便签关闭：右上角 × 隐藏整块 .xp-desktop-note */
+    `var noteClose=document.querySelector('.xp-note-close');` +
+    `if(noteClose)noteClose.addEventListener('click',function(){` +
+    `var note=document.querySelector('.xp-desktop-note');if(note)note.hidden=true;});` +
     `})();</script>`);
   /* 父级 .app-row 是 flex 容器：裸 <script> 会被当成 flex item 显示出来，
      所以把数据脚注塞进一个隐藏的 <div> 里（display:none 的父元素不参与布局）。 */
   return oneLine(
     `<div class="xp-desktop-data" hidden><script>window.XP_DESKTOP_APPS=${json(payload)};</script></div>` +
-    `<div class="xp-desktop-icons">${icons}</div>` + script);
+    `<div class="xp-desktop-icons">${icons}${playerIcon}</div>` + script);
 }
 
 function workGallery() {

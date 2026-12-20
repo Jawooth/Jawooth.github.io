@@ -65,17 +65,17 @@
 .xp-desktop-icons {
   display: grid;
   grid-auto-flow: column;
-  grid-template-rows: repeat(6, minmax(88px, auto));
-  grid-auto-columns: 92px;
-  gap: 10px 14px;
-  padding: 16px 20px 22px;
+  grid-template-rows: repeat(6, minmax(74px, auto));
+  grid-auto-columns: 88px;
+  gap: 6px 12px;
+  padding: 10px 16px 12px;
   justify-content: start;
   align-content: start;
 }
 .xp-desktop-icon {
-  width: 92px; height: 88px;
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px;
-  padding: 8px 4px; border: 1px solid transparent; border-radius: 3px;
+  width: 88px; height: 74px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px;
+  padding: 6px 4px; border: 1px solid transparent; border-radius: 3px;
   background: transparent; color: var(--text);
   font-size: var(--fs-ui); text-align: center; cursor: default;
   user-select: none;
@@ -83,10 +83,18 @@
 .xp-desktop-icon:hover, .xp-desktop-icon:focus-visible {
   background: rgba(220, 235, 255, 0.35); border-color: rgba(80, 130, 200, 0.55); outline: none;
 }
-.xp-desktop-icon svg { width: 40px; height: 40px; }
+.xp-desktop-icon svg { width: 36px; height: 36px; }
 .xp-desktop-icon-label {
   word-break: break-all; line-height: 1.2;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  /* 2026-12-20 站主要求：标题白字 + 黑描边，与桌面背景明显区分。
+     ⚠ 不要用 -webkit-text-stroke：描边是从字形边缘向内/向外各画一半，
+     16px 的字会被黑边吃掉大半、变成空心发黑。改用八个方向的 text-shadow
+     拼出 1px 黑描边，再叠一层柔光，白字填充保持完整。 */
+  color: #fff;
+  -webkit-text-stroke: 0;
+  text-shadow:
+    -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000,
+    0 1px 2px rgba(0, 0, 0, .9), 0 0 3px rgba(0, 0, 0, .8);
 }
 /* 「开发中」改成小角标，不再把整个图标变灰半透明。 */
 .xp-desktop-icon[data-status="planned"]::after {
@@ -100,10 +108,11 @@
   .xp-float-window { width: calc(100vw - 16px) !important; left: 8px !important; }
   .xp-work-viewer-inner { padding: 12px 14px 18px; }
   .xp-desktop-icons {
-    grid-template-rows: repeat(6, minmax(80px, auto));
-    grid-auto-columns: 84px;
-    padding: 12px;
+    grid-template-rows: repeat(6, minmax(70px, auto));
+    grid-auto-columns: 80px;
+    gap: 4px 8px;
+    padding: 8px;
   }
-  .xp-desktop-icon { width: 84px; height: 80px; }
-  .xp-desktop-icon svg { width: 36px; height: 36px; }
+  .xp-desktop-icon { width: 80px; height: 70px; }
+  .xp-desktop-icon svg { width: 32px; height: 32px; }
 }

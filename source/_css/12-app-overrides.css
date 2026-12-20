@@ -122,17 +122,45 @@ html.dark .pane-subhead { color: #a8c4e8; }
   .app-row { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* ============ 工具页 XP 桌面化（2026-12-20 方案 B） ============
-   把「顶部注释 / 图标区 / 底部导航 / 播放器」组成一张桌面：
-   · 顶部注释收成左上角的小提示窗，不再通栏
-   · 图标区占主体，XP 原生竖排（见 15-float-window.css）
-   · 底部导航条 + 播放器合并成一条 XP 任务栏 */
+/* 整屏一页全览：.main 默认 min-height:100vh，但 body 有 20px 上 + 56px 下 padding，
+   合计 976px > 900px 视口 → 出现 76px 滚动。工具页内容本身只占 ~610px，
+   把 .main 的 min-height 扣掉这段 padding，页脚正好落在任务栏上方、全程无滚动。 */
+body:has(.app-page) .main { min-height: calc(100vh - 76px); }
 
-/* 顶部提示窗：靠左、宽度随内容，像桌面左上角的一张便签。 */
-.app-page .app-header { justify-self: start; width: fit-content; max-width: 620px; }
-.app-page .app-header .xp-window-body { padding: 8px 12px; }
+/* ============ 工具页 XP 桌面化（2026-12-20 方案 B + 二次精修） ============
+   把「右侧便签 / 图标区 / 底部导航」组成一张桌面：
+   · 顶部注释改成右侧可关闭便签（xp-bubble 纸色 + 投影 + 轻倾斜）
+   · 图标区占主体、一屏全览（见 15-float-window.css）
+   · 播放器从任务栏移出，改桌面图标「千千静听」打开 XP 小窗
+   · 底部只留一条 XP 导航任务栏 */
 
-/* 底部 XP 任务栏：左侧站内导航，右侧媒体播放器，共用一条蓝底。 */
+/* 顶部便签：绝对定位到桌面右上角，像真便签一样浮在壁纸上，不占网格行高
+   （站主要求整屏一页全览，便签若独占一行会多出 ~140px 滚动）。 */
+.app-page { position: relative; }
+.app-page .app-header {
+  position: absolute; top: 8px; right: 12px; z-index: 5;
+  width: 260px; max-width: 40vw;
+}
+.xp-desktop-note {
+  position: relative;
+  padding: 14px 28px 12px 16px;
+  font-size: var(--fs-note);
+  line-height: 1.5;
+  min-height: 92px;
+}
+.xp-desktop-note[hidden] { display: none; }
+.xp-desktop-note-title { display: block; margin-bottom: 6px; font-size: var(--fs-ui); }
+.xp-desktop-note p { margin: 0; }
+.xp-note-close {
+  position: absolute; top: 4px; right: 6px;
+  width: 20px; height: 20px; padding: 0;
+  border: 1px solid var(--xp-blue-border); border-radius: 3px;
+  background: var(--face); color: var(--text);
+  font-size: 15px; line-height: 1; cursor: pointer;
+}
+.xp-note-close:hover { background: var(--face-hover); }
+
+/* 底部 XP 任务栏：只剩站内导航，共用一条蓝底。 */
 .xp-desktop-taskbar {
   grid-column: 1 / -1;
   display: flex;
@@ -154,9 +182,8 @@ html.dark .pane-subhead { color: #a8c4e8; }
   width: auto; margin: 0; padding: 2px 4px;
   background: transparent; border: none;
 }
-.xp-desktop-taskbar-player { flex: 1 1 auto; min-width: 0; padding: 3px 6px; }
-/* xp_music bar 直接输出 .xp-music-slot（不再套 .xp-page-player），铺满任务栏右侧。 */
-.xp-desktop-taskbar-player > .xp-music-slot { width: 100%; }
+/* 工具页任务栏里的导航按钮自己就是说明，去掉「前往」引导词（2026-12-20）。 */
+.xp-desktop-taskbar-nav .xp-browse-label { display: none; }
 
 @media (max-width: 900px) {
   .xp-desktop-taskbar { flex-direction: column; }
@@ -164,5 +191,40 @@ html.dark .pane-subhead { color: #a8c4e8; }
     border-right: none;
     border-bottom: 1px solid rgba(255, 255, 255, 0.35);
   }
-  .xp-desktop-taskbar-player > .xp-music-slot { width: 100%; }
+}
+
+/* 播放器隐藏宿主：播放器 DOM 平时挂在这里（隐藏），点桌面图标后整体搬进弹窗。 */
+.xp-player-host { display: none; }
+
+/* 千千静听弹窗：把横条播放器旋转成竖版，塞进黑底绿字外壳。
+   播放器 DOM 是同一份（ID 不复制），这里只做视觉重排：
+   · 屏幕区变高、歌词五格铺开
+   · 控制按钮放大、进度条拉宽 */
+.xp-player-window .xp-float-body { padding: 0; overflow: auto; }
+.xp-player-window .xp-ttp { padding: 0; }
+.xp-player-window .xp-music-slot.is-bar > .mp4-floating {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+.xp-player-window .xp-music-slot.is-bar .mp4-brand { max-width: none; }
+.xp-player-window .xp-music-slot.is-bar .mp4-screen {
+  /* 04-home.css 的 is-bar 版写的是 flex:1 1 300px —— 横条里是宽度，
+     这里 .mp4-floating 改成 column 后就变成 300px 高，连 height:210 都被顶掉。 */
+  flex: 0 0 210px; height: 210px; max-width: none;
+}
+.xp-player-window .xp-music-slot.is-bar .mp4-progress-wrap {
+  /* 同理：flex:0 1 220px 在竖排里会撑出 220px 的巨高空白，
+     把进度条和按钮挤出可视区。竖排里改回按内容高度、铺满宽度。 */
+  flex: 0 0 auto; width: 100%; max-width: none; min-width: 0;
+}
+.xp-player-window .xp-music-slot.is-bar .mp4-controls { justify-content: center; }
+.xp-player-window .xp-music-slot.is-bar .mp4-btn { flex: 0 0 auto; }
+
+@media (max-width: 640px) {
+  .app-page .app-header { position: static; width: auto; max-width: none; }
 }
