@@ -122,10 +122,13 @@ html.dark .pane-subhead { color: #a8c4e8; }
   .app-row { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* 整屏一页全览：.main 默认 min-height:100vh，但 body 有 20px 上 + 56px 下 padding，
-   合计 976px > 900px 视口 → 出现 76px 滚动。工具页内容本身只占 ~610px，
-   把 .main 的 min-height 扣掉这段 padding，页脚正好落在任务栏上方、全程无滚动。 */
-body:has(.app-page) .main { min-height: calc(100vh - 76px); }
+/* 站主要求①（2026-12-21）：工具页整页无滚动、一屏全览。
+   图标网格按视口高度 auto-fill 排版（见 15-float-window.css），行数随高度增减，
+   矮屏就多排一列、绝不撑出纵向滚动条。这里把 body 上下留白与 .main 最小高度收紧，
+   让文档总高恰好落在视口内（底部任务栏是 fixed，另留 36px 给它）。 */
+body:has(.app-page) { padding-top: 8px; padding-bottom: 8px; }
+body:has(.app-page) .main { min-height: 0; }
+body:has(.app-page) footer { padding-top: 4px; padding-bottom: 4px; }
 
 /* 图标靠左对齐（2026-12-20 站主要求「更仿照电脑桌面、不留页边距」）。
    权衡：全站在 ≥1500px 时 body 左右各留 180px、.main 限宽 1440px 居中，
@@ -203,12 +206,19 @@ body:has(.app-page) .main:has(.xp-page-fullwidth) { max-width: none; }
 .xp-desktop-taskbar-nav .xp-browse-label { display: none; }
 
 /* 站主要求④：「我的电脑」打开的用户账户卡，复用首页 .profile-* 样式，
-   这里补一个窗口内的排版容器（宽度自适应，头像 + 文字两栏）。 */
-.xp-computer-window .xp-app-window-body { padding: 10px 14px; }
-.xp-computer-card .profile-content { gap: 12px; align-items: flex-start; }
-.xp-computer-card .profile-avatar { width: 72px; height: 72px; }
-.xp-computer-card .profile-text h2.username { font-size: 22px; }
-.xp-computer-card .profile-icons { margin-top: 8px; }
+   这里补一个窗口内的排版容器（宽度自适应，头像 + 文字两栏）。
+   站主要求⑥（2026-12-21）：头像过小 → 放大到 128px，并让窗口更宽更高，
+   文字/图标行随之加大，视觉与首页账户卡一致。 */
+.xp-computer-window .xp-app-window-body { padding: 14px 18px; }
+.xp-computer-card .profile-content { gap: 18px; align-items: center; }
+.xp-computer-card .profile-avatar {
+  width: 128px; height: 128px; max-width: none;
+  object-fit: contain; margin: 0;
+}
+.xp-computer-card .profile-text h2.username { font-size: 26px; }
+.xp-computer-card .profile-icons { margin-top: 12px; gap: 9px; }
+.xp-computer-card .profile-icon { width: 38px; height: 38px; }
+.xp-computer-card .profile-icon svg { width: 27px; height: 27px; }
 
 /* 站主要求③：回收站窗口内可点条目还原，视觉类似 XP 回收站文件列表。 */
 .xp-bin-window .xp-app-window-icon { margin-bottom: 4px; }

@@ -335,9 +335,15 @@ const iconStripCache = new Map();
 
 /* 有些图标是浏览器里现造的，服务端扫 HTML 扫不到：
    - icon-copy：主题 main.js 给每段代码块 clone 的复制按钮；
-   - icon-warn / icon-critical：xp-taskbar.js 运行时报错弹窗。
+   - icon-warn / icon-critical：xp-taskbar.js 运行时报错弹窗；
+   - icon-social-*：工具页「我的电脑」账户卡里，社交图标是构建期经 JSON 注入脚本
+     再在浏览器里拼进 DOM 的，href 被转义成 href=\"#...\"，服务端正则扫不到，
+     不加进 ICON_ALWAYS 会在弹窗里渲染成 5 个空方块（2026-12-21 实测）。
    这几个无论如何都塞进 sprite，否则运行时 <use> 指向空。 */
-const ICON_ALWAYS = ['icon-copy', 'icon-warn', 'icon-critical'];
+const ICON_ALWAYS = ['icon-copy', 'icon-warn', 'icon-critical',
+  'icon-social-github', 'icon-social-email', 'icon-social-bilibili',
+  'icon-social-redbook', 'icon-social-x', 'icon-social-weibo',
+  'icon-social-pixiv', 'icon-social-web'];
 
 hexo.extend.filter.register('after_render:html', (str) => {
   const used = new Set((str.match(/<use href="#([a-z][a-z0-9-]*)"/g) || [])

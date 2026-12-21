@@ -1,0 +1,30 @@
+# 友链申请 Worker 部署配置
+# ------------------------------------------------------------------
+# 用法见同目录 README.md。要点：
+#   - 这是独立 Worker，和 Twikoo 后端共用 comment.jawooth.de5.net 域名，
+#     靠更具体的路由 /friend-apply/* 区分，不动 Twikoo Worker。
+#   - KV namespace_id 需你在 Cloudflare 建好 KV 后回填（两种环境各一个）。
+#   - 三个密钥用 `wrangler secret put ...` 设置，不写进本文件（避免泄露）。
+
+name = "friend-apply"
+main = "src/index.js"
+compatibility_date = "2026-12-21"
+
+# 允许的前端来源（本地预览 4010 + 正式域名）。改域名时同步改这里。
+[vars]
+ALLOWED_ORIGINS = "https://jawooth.de5.net,http://127.0.0.1:4010"
+MAX_PER_DAY = "5"
+# MAIL_FROM = "Friend Apply <onboarding@resend.dev>"   # 可选，Resend 发件人
+
+# ---- KV 命名空间（把 id 换成你自己的，见 README 第 2 步）----
+[[kv_namespaces]]
+binding = "FRIEND_APPLY_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+# preview_id = "REPLACE_WITH_YOUR_PREVIEW_KV_NAMESPACE_ID"
+
+# ---- 路由：绑到评论域名下，比 Twikoo 的 /* 更具体，优先命中 ----
+# zone_id 是 jawooth.de5.net 这个 zone 的 ID（Cloudflare 面板右侧可见）。
+# 若你更想用 workers.dev 域名调试，先注释掉这段，用 wrangler dev 本地测。
+# [[routes]]
+# pattern = "comment.jawooth.de5.net/friend-apply/*"
+# zone_id = "REPLACE_WITH_YOUR_ZONE_ID"

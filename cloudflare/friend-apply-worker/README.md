@@ -1,0 +1,124 @@
+# 友链申请后端（Cloudflare Worker）部署说明
+
+给静态站加一个真正的「友链申请」提交端点。访客在 `/links/` 填表 → POST 到本 Worker →
+存进 KV → 可选邮件通知你 → **你审核后手工写进 `source/_data/friends.yml`**（友链不自动上线，防垃圾）。
+
+和现有 Twikoo 评论后端**共用 `comment.jawooth.de5.net` 域名**，但用更具体的路由
+`/friend-apply/*` 区分；Cloudflare「路由最具体者优先」，所以不会抢 Twikoo 的评论请求。
+
+---
+
+## 一、准备工作（你在 Cloudflare 面板 + 本机做）
+
+### 1. 建 KV 命名空间
+Cloudflare 面板 → **Workers & Pages → KV → Create namespace**，建两个（生产 + 预览）：
+- `friend-apply-kv`
+- `friend-apply-kv-preview`
+
+记下各自的 **Namespace ID**。
+
+### 2. 装 wrangler 并登录
+```bash
+cd cloudflare/friend-apply-worker
+npm install -g wrangler
+npx wrangler login        # 浏览器授权你的 Cloudflare 账户
+```
+
+### 3. 回填配置
+编辑 `wrangler.toml`：
+- 把 `[[kv_namespaces]]` 的 `id` / `preview_id` 换成第 1 步的 Namespace ID；
+- 把 `[[routes]]` 的 `zone_id` 换成 `jawooth.de5.net` 这个 zone 的 ID
+  （Cloudflare 面板 → 该站点 → 右侧 Overview 底部可见）；
+- 确认 `ALLOWED_ORIGINS` 含你的站点正式域名（默认已填 `https://jawooth.de5.net`）。
+
+### 4. 设置密钥（不写进文件，避免泄露）
+```bash
+npx wrangler secret put ADMIN_TOKEN       # 必填：拉审核列表用的令牌，自己设一个长随机串
+npx wrangler secret put RESEND_API_KEY    # 可选：Resend 邮件通知 API key（不配就跳过发信）
+npx wrangler secret put NOTIFY_EMAIL      # 可选：通知收件邮箱（与上一条一起配才生效）
+```
+> 邮件通知是可选的：不配 Resend 也能正常收申请，只是没有邮件提醒，
+> 需要你主动去 `/friend-apply/list` 看。想省事又没 Resend 账号，可跳过这三条里的后两条。
+
+### 5. 本地调试（可选，先验证再上线）
+```bash
+npx wrangler dev
+# 另开终端测：
+curl -X POST http://127.0.0.1:8787/friend-apply \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"测试站","url":"https://example.com","desc":"测试"}'
+# 应返回 {"ok":true,"id":"..."}
+curl http://127.0.0.1:8787/friend-apply/health
+```
+
+### 6. 部署
+```bash
+npx wrangler deploy
+```
+部署成功后，路由 `comment.jawooth.de5.net/friend-apply/*` 就指向本 Worker。
+
+### 7. 打开站点表单
+编辑仓库根目录 `_config.minimalism.yml` 末尾：
+```yaml
+friend_apply:
+  endpoint: https://comment.jawooth.de5.net/friend-apply
+```
+然后正常重建发布（双击「1 开始使用.cmd」→ 2 本地看 / 3 发布，或 push 走 CI）。
+**这一步很重要**：不填 endpoint，表单会自动退回 mailto 模式。
+
+---
+
+## 二、审核流程（你日常要做的事）
+
+### 看申请列表
+浏览器打开（把 `<令牌>` 换成你设的 ADMIN_TOKEN）：
+```
+https://comment.jawooth.de5.net/friend-apply/list?token=<你的ADMIN_TOKEN>
+```
+返回 JSON，按时间倒序列出所有申请（`status` 目前都是 `pending`）。
+
+### 通过一条
+1. 在列表里核对 `name` / `url` / `icon` / `desc`；
+2. 手工把条目加进 `source/_data/friends.yml` 的 `friends:` 列表：
+   ```yaml
+   friends:
+     - name: 对方站名
+       url: https://对方网址
+       icon: https://对方图标        # 或留空用首字母兜底
+       desc: 一句话简介
+   ```
+3. 重建发布，对方就出现在友链页了。
+
+### 拒绝 / 清理
+KV 里每条申请键是 `apply:<uuid>`。暂时没做「一键删除」端点；要清理可在
+Cloudflare 面板 KV 里删对应键，或以后加个 `/friend-apply/reject` 端点（按需）。
+申请有 60 秒冷却、每 IP 每天 5 条上限、蜜罐字段反垃圾，正常不会被灌爆。
+
+---
+
+## 三、端到端自检清单
+
+- [ ] `curl https://comment.jawooth.de5.net/friend-apply/health` 返回 `{"ok":true,...}`
+- [ ] `/links/` 表单有「联系邮箱」字段（说明 endpoint 生效，不是 mailto 兜底）
+- [ ] 填表提交 → 提示「提交成功」，KV 里多一条 `apply:` 记录
+- [ ] 带 token 访问 `/friend-apply/list` 能看到刚提交的记录
+- [ ] 60 秒内重复提交被拒（429）
+- [ ] 配了 Resend 的话，提交后收到通知邮件
+- [ ] Twikoo 评论功能不受影响（`/` 路由仍归 Twikoo）
+
+---
+
+## 四、故障排查
+
+| 现象 | 原因 / 处理 |
+|---|---|
+| 表单还是 mailto 模式 | `_config.minimalism.yml` 的 `friend_apply.endpoint` 没填或没重建 |
+| 提交报 CORS 错 | `ALLOWED_ORIGINS` 没含你的站点域名，或改了域名没同步 |
+| 提交 401/503（list） | `ADMIN_TOKEN` secret 没设，或 token 不对 |
+| 提交成功但没邮件 | Resend 两个 secret 没配齐，或发件人域名未验证 |
+| 评论挂了 | 路由配错抢了 `/*`；确认本 Worker 路由是 `/friend-apply/*` 而非 `/*` |
+| KV 报错 | wrangler.toml 的 namespace id 没回填，或 KV 没建 |
+
+## 五、协议与致谢
+本 Worker 代码为本站自写，无第三方依赖；邮件通知走 Resend（如启用，按其服务条款）。
+图标库协议说明见站点 `/thanks/` 页。

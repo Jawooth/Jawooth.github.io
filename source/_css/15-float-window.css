@@ -60,15 +60,18 @@
 .xp-work-viewer-apply:hover { background: var(--face-hover); }
 
 /* 工具页 XP 桌面图标（2026-12-20 方案 B）：双击打开窗口，单击仅聚焦。
-    XP 原生桌面是「左上起、一列排满再换下一列」，这里用 grid-auto-flow:column
-    固定每列行数；站主要求⑤：图标顺延向下填满该列（留少量页边距）再换列，
-    故把每列行数从 6 提到 9 —— 当前 9 枚图标（2 系统 + 6 工具 + 播放器）
-    正好竖排一列排满，而不是硬凑 6 行就新起一列。
-    不再设 min-height:60vh —— 那是把图标拉成竖长条的根因。 */
+    XP 原生桌面是「左上起、一列排满再换下一列」，用 grid-auto-flow:column 固定每列行数。
+   站主要求⑤：图标顺延向下填满该列（留少量页边距）再换列，不要动不动就新起一行。
+   站主要求①（2026-12-21）：整页不滚动 —— 每列行数改为按视口高度自适应：
+     可用高度 = 100vh − 顶部留白 − 底部任务栏(36px) − 页脚(~50px) − 网格上下 padding；
+     行数 = floor(可用高度 / 行高 74px)，最少 3 行、最多 14 行。
+     宽屏 900px 高排一列 10 行，矮屏 720px 排 ~7 行 × 两列，始终不溢出视口。 */
 .xp-desktop-icons {
+  --xp-icon-row: 74px;
   display: grid;
   grid-auto-flow: column;
-  grid-template-rows: repeat(9, minmax(74px, auto));
+  grid-template-rows: repeat(
+    clamp(3, calc((100vh - 210px) / var(--xp-icon-row)), 14), var(--xp-icon-row));
   grid-auto-columns: 88px;
   gap: 6px 12px;
   padding: 10px 16px 12px;
@@ -165,7 +168,9 @@
   .xp-float-window { width: calc(100vw - 16px) !important; left: 8px !important; }
   .xp-work-viewer-inner { padding: 12px 14px 18px; }
   .xp-desktop-icons {
-    grid-template-rows: repeat(9, minmax(70px, auto));
+    --xp-icon-row: 70px;
+    grid-template-rows: repeat(
+      clamp(3, calc((100vh - 150px) / var(--xp-icon-row)), 14), var(--xp-icon-row));
     grid-auto-columns: 80px;
     gap: 4px 8px;
     padding: 8px;

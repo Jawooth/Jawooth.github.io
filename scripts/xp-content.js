@@ -763,14 +763,14 @@ function desktopAppsHtml() {
     `function openSystem(k){var d=sysIcons[k];if(!d||!window.XPWindowManager)return;` +
     `if(k==='computer'){` +
     `window.XPWindowManager.open({id:'app-sys-computer',title:'用户账户',icon:'icon-computer',` +
-    `html:computerBody(),width:520,height:420,className:'xp-app-window xp-computer-window'});return;}` +
+    `html:computerBody(),width:640,height:460,className:'xp-app-window xp-computer-window'});return;}` +
     `if(k==='bin'){` +
     `var body='<div class="xp-app-window-body xp-bin-window">' +` +
     `'<div class="xp-app-window-icon"><svg width="64" height="64" aria-hidden="true"><use href="#icon-bin"/></svg></div>' +` +
     `'<h3>回收站</h3><p>'+d.desc+'</p>' +` +
     `'<div class="xp-bin-list">' + (binItems.length?binItems.map(function(key){` +
-    `var nm=sysIcons[key]?sysIcons[key].name:(map[key]?map[key].name:key);` +
-    `return '<button type="button" class="xp-bin-item" data-restore="'+key+'"><svg width="20" height="20" aria-hidden="true"><use href="'+'#'+((sysIcons[key]&&sysIcons[key].icon)||(map[key]&&map[key].icon)||'icon-fallback')+'"/></svg><span>'+nm+'</span><em>还原</em></button>';` +
+    `var nm=nameFor(key);` +
+    `return '<button type="button" class="xp-bin-item" data-restore="'+key+'"><svg width="20" height="20" aria-hidden="true"><use href="'+'#'+iconFor(key)+'"/></svg><span>'+nm+'</span><em>还原</em></button>';` +
     `}).join(''):'<p class="xp-bin-empty">回收站是空的</p>') + '</div>' +` +
     `'</div>';` +
     `var win=window.XPWindowManager.open({id:'app-sys-bin',title:d.name,icon:d.icon,` +
@@ -787,13 +787,22 @@ function desktopAppsHtml() {
     `html:body,width:420,height:340,className:'xp-app-window'});}` +
     `var binItems=[];var trashHidden={};var sysHidden={};` +
     /* 站主要求③：删除的图标只能在回收站里还原（不再有左下角 restore chip）。 */
+    `function iconFor(key){` +
+    `if(key==='player')return 'icon-cd';` +
+    `return (sysIcons[key]&&sysIcons[key].icon)||(map[key]&&map[key].icon)||'icon-fallback';}` +
+    `function nameFor(key){` +
+    `if(key==='player')return '随心一听';` +
+    `return sysIcons[key]?sysIcons[key].name:(map[key]?map[key].name:key);}` +
+    `function findIcon(key){` +
+    `if(key==='player')return document.querySelector('.xp-desktop-icon-player');` +
+    `return document.querySelector('[data-app-id="'+key+'"]')||document.querySelector('[data-system-id="'+key+'"]');}` +
     `function restoreBin(key){` +
-    `var b=document.querySelector('[data-app-id="'+key+'"]')||document.querySelector('[data-system-id="'+key+'"]');` +
+    `var b=findIcon(key);` +
     `if(b)b.hidden=false; delete trashHidden[key];delete sysHidden[key];` +
     `binItems=binItems.filter(function(x){return x!==key;});` +
     `if(window.xpBeep)window.xpBeep('open');}` +
     `function toBin(key,isSys){` +
-    `var b=isSys?document.querySelector('[data-system-id="'+key+'"]'):document.querySelector('[data-app-id="'+key+'"]');` +
+    `var b=isSys?document.querySelector('[data-system-id="'+key+'"]'):findIcon(key);` +
     `if(!b)return;` +
     `if(isSys){if(sysHidden[key])return;sysHidden[key]=true;}else{if(trashHidden[key])return;trashHidden[key]=true;}` +
     `b.hidden=true;binItems.push(key);` +
@@ -842,8 +851,11 @@ function desktopAppsHtml() {
     `menu.innerHTML='';` +
     `function item(label,fn){var x=document.createElement('button');x.type='button';x.className='xp-desktop-menu-item';x.textContent=label;` +
     `x.addEventListener('click',function(){fn();menu.hidden=true;});menu.appendChild(x);}` +
-    `if(sys){item('打开',function(){openSystem(sys);});item('删除',function(){toBin(sys,true);});}` +
-    `else if(b.classList.contains('xp-desktop-icon-player')){item('打开',function(){openPlayer();});}` +
+    /* 站主要求②：回收站是系统功能，不可删除；我的电脑仍可删除（触发关机）。 */
+    `if(sys){item('打开',function(){openSystem(sys);});` +
+    `if(sys!=='bin')item('删除',function(){toBin(sys,true);});}` +
+    `else if(b.classList.contains('xp-desktop-icon-player')){` +
+    `item('打开',function(){openPlayer();});item('删除',function(){toBin('player',false);});}` +
     /* 2026-12-21：未实装工具不提供「打开」（点了没反应是坏体验），但保留桌面管理
        性质的删除/刷新（用户仍可整理桌面图标）。 */
     `else if(key){var d=map[key];if(d&&d.online)item('打开',function(){openApp(d);});item('删除',function(){toBin(key,false);});}` +
@@ -1053,6 +1065,11 @@ function friendApplyHtml() {
   const siteUrl = String((hexo.config && hexo.config.url) || '').replace(/\/$/, '');
   const avatar = String(prof.avatar || '').trim();
   const desc = String(prof.tagline || prof.bio || '').trim();
+  /* 站主要求（2026-12-21）：站内提交接入 Cloudflare Worker 后端。
+     endpoint 从主题配置 friend_apply.endpoint 读；没配就退回 mailto，
+     保证后端没部署时表单依旧可用。详见 cloudflare/friend-apply-worker/README.md。 */
+  const faCfg = (hexo.theme.config && hexo.theme.config.friend_apply) || {};
+  const endpoint = String(faCfg.endpoint || '').trim();
   const template = [
     '- name: ' + siteName,
     '  url: ' + siteUrl,
@@ -1070,15 +1087,22 @@ function friendApplyHtml() {
   else if (typeof emails === 'string') to = emails;
   to = String(to).replace(/^\s*[^:：]*[:：]\s*/, '').trim();
   if (!/^[^@\s]+@[^@\s]+$/.test(to)) to = '2917129582@qq.com';
-  const applyCfg = JSON.stringify({ to: to, siteName: siteName }).replace(/</g, '\\u003c');
+  const applyCfg = JSON.stringify({
+    to: to, siteName: siteName, endpoint: endpoint,
+  }).replace(/</g, '\\u003c');
+  const hasBackend = endpoint && /^https?:\/\//i.test(endpoint);
   return oneLine(
     `<div class="friend-apply">` +
-    `<p>想交换友链？填好下面几项，点「发送申请」会打开你的邮件客户端发给站长（图标可留空）；也可以复制内容自己发。</p>` +
+    `<p>想交换友链？填好下面几项，点「发送申请」即可提交给站长审核${hasBackend ? '（图标、联系邮箱可留空）' : '（会打开你的邮件客户端；图标可留空）'}。</p>` +
     `<form class="friend-apply-form" id="friend-apply-form" autocomplete="off">` +
-    `<label class="friend-apply-field"><span>站名</span><input name="name" type="text" required placeholder="你的站点名称"></label>` +
-    `<label class="friend-apply-field"><span>网址</span><input name="url" type="url" required placeholder="https://..."></label>` +
-    `<label class="friend-apply-field"><span>图标（可选）</span><input name="icon" type="text" placeholder="https://.../favicon.ico"></label>` +
-    `<label class="friend-apply-field"><span>简介</span><textarea name="desc" rows="2" placeholder="一句话介绍你的站点"></textarea></label>` +
+    `<label class="friend-apply-field"><span>站名</span><input name="name" type="text" required maxlength="40" placeholder="你的站点名称"></label>` +
+    `<label class="friend-apply-field"><span>网址</span><input name="url" type="url" required maxlength="300" placeholder="https://..."></label>` +
+    `<label class="friend-apply-field"><span>图标（可选）</span><input name="icon" type="text" maxlength="300" placeholder="https://.../favicon.ico"></label>` +
+    `<label class="friend-apply-field"><span>简介</span><textarea name="desc" rows="2" maxlength="200" placeholder="一句话介绍你的站点"></textarea></label>` +
+    (hasBackend
+      ? `<label class="friend-apply-field"><span>联系邮箱（可选）</span><input name="contact" type="email" maxlength="120" placeholder="用于审核结果通知"></label>` +
+        `<label class="friend-apply-hp" aria-hidden="true"><span>请勿填写</span><input name="website" type="text" tabindex="-1" autocomplete="off"></label>`
+      : '') +
     `<div class="friend-apply-actions">` +
     `<button type="button" class="xp-btn xp-btn-small" id="friend-apply-send">发送申请</button>` +
     `<button type="button" class="xp-btn xp-btn-small" id="friend-apply-copy">复制内容</button>` +
@@ -1097,13 +1121,25 @@ function friendApplyHtml() {
     `return {subject:subject,body:body};}` +
     `var send=document.getElementById('friend-apply-send');` +
     `if(send)send.addEventListener('click',function(){var b=build();if(!b)return;` +
-    `say('正在打开邮件客户端…');window.location.href='mailto:'+C.to+'?subject='+encodeURIComponent(b.subject)+'&body='+encodeURIComponent(b.body);});` +
+    (hasBackend
+      ? `send.disabled=true;say('正在提交…');` +
+        `fetch(C.endpoint,{method:'POST',headers:{'Content-Type':'application/json'},` +
+        `body:JSON.stringify({name:val('name'),url:val('url'),icon:val('icon'),desc:val('desc'),contact:val('contact'),website:val('website')})})` +
+        `.then(function(r){return r.json().catch(function(){return {ok:false,error:'服务器返回异常'};}).then(function(j){return {status:r.status,j:j};});})` +
+        `.then(function(x){if(x.j.ok){say('提交成功！站长审核后会联系你。');f.reset();}` +
+        `else{say('提交失败：'+(x.j.error||('HTTP '+x.status)));}})` +
+        `.catch(function(){say('网络异常，提交失败；请用下方模板手动发送。');})` +
+        `.finally(function(){send.disabled=false;});`
+      : `say('正在打开邮件客户端…');window.location.href='mailto:'+C.to+'?subject='+encodeURIComponent(b.subject)+'&body='+encodeURIComponent(b.body);`) +
+    `});` +
     `var cp=document.getElementById('friend-apply-copy');` +
     `if(cp)cp.addEventListener('click',function(){var b=build();if(!b)return;` +
-    `var txt='收件人：'+C.to+'\\n主题：'+b.subject+'\\n'+b.body;` +
+    `var txt=(C.to?'收件人：'+C.to+'\\n':'')+'主题：'+b.subject+'\\n'+b.body;` +
     `if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){say('已复制，粘贴到邮箱即可');},function(){say('复制失败，请手动选择下方文本');});}` +
     `else{say('当前浏览器不支持自动复制，请手动选择下方文本');}});})();</script>` +
-    `<p class="friend-apply-note">本站是静态站点、没有后端，申请通过你的邮件客户端发送；站长邮箱也见首页图标行。</p>` +
+    `<p class="friend-apply-note">${hasBackend
+      ? '申请会提交到本站后端，仅站长可见；审核通过后才会显示在友链页。'
+      : '本站是静态站点、没有后端，申请通过你的邮件客户端发送；站长邮箱也见首页图标行。'}</p>` +
     `</div>`
   );
 }

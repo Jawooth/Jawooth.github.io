@@ -99,6 +99,13 @@
 .friend-apply-status { min-height: 1em; margin: 4px 0 0 !important; color: var(--xp-blue-border, #0054e3); }
 .friend-apply-raw { margin-top: 6px; font-size: var(--fs-note); color: var(--text-muted); }
 .friend-apply-raw summary { cursor: pointer; }
+/* 蜜罐字段：真人看不到（离屏 + 不可聚焦），机器人会自动填，命中即静默丢弃 */
+.friend-apply-hp {
+  position: absolute !important; left: -9999px !important; top: 0 !important;
+  width: 1px !important; height: 1px !important; overflow: hidden !important;
+  opacity: 0 !important; pointer-events: none !important;
+}
+.friend-apply-status.is-error { color: #c0392b; }
 
 /* ---- 搞笑广告位（整活，不是真广告） ---- */
 .friend-ads { display: flex; flex-wrap: wrap; gap: 10px; }
