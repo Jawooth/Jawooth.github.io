@@ -1,5 +1,5 @@
 # 小游戏 / 小工具清单（唯一真源）
-# status: online(已上线，卡片可点) | planned(开发中，卡片为不可点的空状态)
+# status: online(已上线，图标可交互) | planned(未实装，图标不可打开、不可聚焦)
 # icon 对应页面内 <symbol id="icon-*"> 的 id
 - name: 打砖块
   desc: 经典打砖块小游戏

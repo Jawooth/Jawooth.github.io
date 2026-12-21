@@ -469,7 +469,7 @@ function appsCards(only) {
         `<div class="app-info"><h4 class="app-title">${esc(a.name)}</h4><p class="app-desc">${esc(a.desc)}</p></div>` +
         (online
           ? `<a class="app-link" href="${esc(a.url)}" aria-label="${esc(a.name)}"></a>`
-          : '<span class="xp-badge">开发中</span>') +
+          : '') +
         `</div></div>`
       );
     }).join('');
@@ -704,7 +704,9 @@ function desktopAppsHtml() {
     const icon = a.icon || 'icon-fallback';
     return oneLine(
       `<button type="button" class="xp-desktop-icon" data-app-id="${esc(key)}"` +
-      ` data-status="${esc(a.status || 'planned')}" title="${esc(a.desc || a.name)}">` +
+      ` data-status="${esc(a.status || 'planned')}" title="${esc(a.desc || a.name)}"` +
+      /* 2026-12-21 站主要求：未实装工具不可交互——不进 Tab 焦点、标记为禁用态。 */
+      (a.status === 'online' && a.url ? '' : ` aria-disabled="true" tabindex="-1"`) + `>` +
       `<svg aria-hidden="true"><use href="#${esc(icon)}"/></svg>` +
       `<span class="xp-desktop-icon-label">${esc(a.name)}</span></button>`);
   }).join('');
@@ -732,6 +734,7 @@ function desktopAppsHtml() {
     name: String(a.name),
     desc: String(a.desc || ''),
     status: String(a.status || 'planned'),
+    online: Boolean(a.status === 'online' && a.url),
     icon: String(a.icon || 'icon-fallback')
   }));
   /* 站主要求④：给「我的电脑」弹窗用的精简用户账户数据，构建期从 profile.yml 取，
@@ -794,11 +797,13 @@ function desktopAppsHtml() {
     `chip.addEventListener('click',function(){restoreBin(key);});bar.appendChild(chip);` +
     `if(window.xpBeep)window.xpBeep('close');}` +
     `function openApp(d){if(!d||!window.XPWindowManager)return;` +
+    /* 2026-12-21 站主要求：未实装（planned）工具完全不可交互——不弹「开发中」窗。
+       所有打开入口（双击 / Enter / 右键）都走这里统一拦截。 */
+    `if(!d.online)return;` +
     `var body='<div class="xp-app-window-body">' +` +
     `'<div class="xp-app-window-icon"><svg width="64" height="64" aria-hidden="true">' +` +
     `'<use href="'+'#'+d.icon+'"/></svg></div>' +` +
     `'<h3>'+d.name+'</h3><p>'+d.desc+'</p>' +` +
-    `(d.status==='planned'?'<p class="xp-badge">开发中 · 敬请期待</p>':'') +` +
     `'</div>';` +
     `window.XPWindowManager.open({id:'app-'+d.id,title:d.name,icon:d.icon,` +
     `html:body,width:420,height:340,className:'xp-app-window'});}` +
@@ -836,7 +841,9 @@ function desktopAppsHtml() {
     `if(sys){item('打开',function(){openSystem(sys);});` +
     `if(sys==='bin'){binItems.forEach(function(k){item('还原：'+(map[k]?map[k].name:k),function(){restoreBin(k);});});}}` +
     `else if(b.classList.contains('xp-desktop-icon-player')){item('打开',function(){openPlayer();});}` +
-    `else if(key){item('打开',function(){openApp(map[key]);});item('删除',function(){toBin(key);});}` +
+    /* 2026-12-21：未实装工具不提供「打开」（点了没反应是坏体验），但保留桌面管理
+       性质的删除/刷新（用户仍可整理桌面图标）。 */
+    `else if(key){var d=map[key];if(d&&d.online)item('打开',function(){openApp(d);});item('删除',function(){toBin(key);});}` +
     `item('刷新',function(){menu.hidden=true;});menu.hidden=false;` +
     `menu.style.left=Math.min(e.clientX,window.innerWidth-160)+'px';` +
     `menu.style.top=Math.min(e.clientY,window.innerHeight-120)+'px';});` +
