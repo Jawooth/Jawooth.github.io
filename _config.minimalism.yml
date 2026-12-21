@@ -93,7 +93,7 @@ comment:
 # 留空则表单自动退回 mailto（邮件客户端）方式，不影响站点使用。
 # 部署 Worker 后填：https://comment.jawooth.de5.net/friend-apply
 friend_apply:
-  endpoint:
+  endpoint: https://comment.jawooth.de5.net/friend-apply
 
 # 页脚底部链接（致谢入口在侧栏与首页通栏，页脚不放）
 bottom_link:

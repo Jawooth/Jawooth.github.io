@@ -19,12 +19,17 @@ MAX_PER_DAY = "5"
 # ---- KV 命名空间（把 id 换成你自己的，见 README 第 2 步）----
 [[kv_namespaces]]
 binding = "FRIEND_APPLY_KV"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
-# preview_id = "REPLACE_WITH_YOUR_PREVIEW_KV_NAMESPACE_ID"
+id = "b3c3f1a8f04342d99b8970421e3488cd"          # friend-apply-kv（生产）
+preview_id = "2363e871318a47389b75fe3b65cb0ae9"   # friend-apply-kv-preview（预览）
 
 # ---- 路由：绑到评论域名下，比 Twikoo 的 /* 更具体，优先命中 ----
-# zone_id 是 jawooth.de5.net 这个 zone 的 ID（Cloudflare 面板右侧可见）。
-# 若你更想用 workers.dev 域名调试，先注释掉这段，用 wrangler dev 本地测。
-# [[routes]]
-# pattern = "comment.jawooth.de5.net/friend-apply/*"
-# zone_id = "REPLACE_WITH_YOUR_ZONE_ID"
+# zone_id 是 jawooth.de5.net 这个 zone 的 ID（与 D:\tools\twikoo 里 Twikoo Worker 同一个 zone）。
+# 注意：Cloudflare 的 `*` 至少吃掉一个字符，所以 `/friend-apply/*` 匹配不到裸路径
+# `/friend-apply`（会被 Twikoo 的 /* 接走）。因此额外挂一条精确路由。
+[[routes]]
+pattern = "comment.jawooth.de5.net/friend-apply"
+zone_id = "611577830f76ffb42209dcf35014ce90"
+
+[[routes]]
+pattern = "comment.jawooth.de5.net/friend-apply/*"
+zone_id = "611577830f76ffb42209dcf35014ce90"
