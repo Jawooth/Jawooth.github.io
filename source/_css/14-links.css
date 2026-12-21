@@ -83,6 +83,23 @@
 }
 .friend-apply p.friend-apply-note { font-size: var(--fs-note); color: var(--text-muted); }
 
+/* ---- 站内友链申请表（站主要求⑥） ---- */
+.friend-apply-form { display: flex; flex-direction: column; gap: 8px; }
+.friend-apply-field { display: flex; align-items: center; gap: 8px; font-size: var(--fs-text); }
+.friend-apply-field > span { flex: 0 0 88px; color: var(--text-muted); }
+.friend-apply-field input,
+.friend-apply-field textarea {
+  flex: 1 1 auto; min-width: 0;
+  padding: 5px 8px; border: 1px solid var(--border); border-radius: 3px;
+  background: var(--surface); color: var(--text);
+  font: inherit; font-size: var(--fs-text);
+}
+.friend-apply-field textarea { resize: vertical; }
+.friend-apply-actions { display: flex; gap: 8px; margin-top: 4px; }
+.friend-apply-status { min-height: 1em; margin: 4px 0 0 !important; color: var(--xp-blue-border, #0054e3); }
+.friend-apply-raw { margin-top: 6px; font-size: var(--fs-note); color: var(--text-muted); }
+.friend-apply-raw summary { cursor: pointer; }
+
 /* ---- 搞笑广告位（整活，不是真广告） ---- */
 .friend-ads { display: flex; flex-wrap: wrap; gap: 10px; }
 .friend-ads-right { flex-direction: column; }

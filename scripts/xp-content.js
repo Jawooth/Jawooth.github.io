@@ -737,64 +737,68 @@ function desktopAppsHtml() {
     online: Boolean(a.status === 'online' && a.url),
     icon: String(a.icon || 'icon-fallback')
   }));
-  /* 站主要求④：给「我的电脑」弹窗用的精简用户账户数据，构建期从 profile.yml 取，
-     避免运行时依赖首页 DOM。只挑需要的字段，串成 JSON 常量。 */
-  const pd = profileData();
-  const miniProfile = {
-    avatar: profileValue('avatar'),
-    names: Array.isArray(pd.names) ? pd.names : [],
-    tagline: profileValue('tagline'),
-    intro: Array.isArray(pd.intro) ? pd.intro : [],
-    contacts: (() => {
-      const out = {};
-      ['github', 'bilibili', 'xiaohongshu', 'x', 'weibo', 'pixiv', 'website'].forEach((k) => {
-        const v = profileValue('contacts.' + k);
-        if (v) out[k] = v;
-      });
-      return out;
-    })()
-  };
+  /* 站主要求①（2026-12-21）：「我的电脑」打开后与首页「用户账户」完全相同。
+     最忠实的做法是在构建期直接复用首页那套 tag 的渲染函数，生成逐字相同的
+     .profile-content 片段（头像 / 标题 / 段落 / 社交图标行，含多邮箱弹窗），
+     作为字符串常量注入本页脚本。这样 profile.yml 改一处，两处同步变化。 */
+  const avatarSrc = profileValue('avatar');
+  const profileCardHtml = oneLine(
+    '<div class="profile-content">' +
+    `<img id="xp-avatar" class="profile-avatar" src="${esc(avatarSrc)}" alt="${esc(profileNames()[0] || '')} 的头像" width="256" height="256">` +
+    '<div class="profile-text">' +
+    profileTitleHtml() +
+    profileLinesHtml('intro') +
+    '<div class="profile-icons">' + profileIconsHtml() + '</div>' +
+    '</div></div>'
+  );
   const script = oneLine(
     `<script>(function(){` +
-    `var apps=window.XP_DESKTOP_APPS||[];var map={};var XP_PROFILE=${json(miniProfile)};` +
+    `var apps=window.XP_DESKTOP_APPS||[];var map={};var XP_PROFILE_CARD=${json(profileCardHtml)};` +
     `for(var i=0;i<apps.length;i++)map[apps[i].id]=apps[i];` +
     `var sysIcons={computer:{name:'我的电脑',icon:'icon-computer',desc:'这台 XP 桌面的信息与快捷入口。'},` +
     `bin:{name:'回收站',icon:'icon-bin',desc:'删除的桌面图标会暂时放在这里，可以还原。'}};` +
-    /* 站主要求④：「我的电脑」打开首页的「用户账户」内容（头像/昵称/简介），
-       不在本页复制一份完整首页 DOM 造成重复 ID，只拼精简的账户资料卡。 */
-    `function computerBody(){var p=XP_PROFILE;` +
-    `var av=p.avatar?'<img class="profile-avatar" src="'+p.avatar+'" alt="头像">':'';` +
-    `var links='';var c=p.contacts||{};var L={github:'GitHub',bilibili:'哔哩哔哩',xiaohongshu:'小红书',x:'X',weibo:'微博',pixiv:'Pixiv',website:'个人站点'};` +
-    `Object.keys(L).forEach(function(k){if(c[k])links+='<a class="meta-chip" href="'+c[k]+'" target="_blank" rel="noopener"><strong>'+L[k]+'</strong></a>';});` +
-    `return '<div class="xp-app-window-body xp-computer-card">' +` +
-    `'<div class="profile-content">'+av+'<div class="profile-text">' +` +
-    `'<h2 class="username">'+((p.names&&p.names[0])||'奇世俗人')+'</h2>' +` +
-    `'<p>'+(p.tagline||'')+'</p>'+(p.intro||[]).map(function(t){return '<p>'+t+'</p>';}).join('') +` +
-    `(links?'<div class="profile-icons">'+links+'</div>':'') +` +
-    `'</div></div></div>';}` +
+    /* 站主要求①：「我的电脑」打开首页的「用户账户」——直接注入构建期生成的
+       同源账户卡 HTML（含头像/标题/段落/社交图标行），与首页逐字一致。 */
+    `function computerBody(){return '<div class="xp-app-window-body xp-computer-card">'+XP_PROFILE_CARD+'</div>';}` +
     `function openSystem(k){var d=sysIcons[k];if(!d||!window.XPWindowManager)return;` +
     `if(k==='computer'){` +
     `window.XPWindowManager.open({id:'app-sys-computer',title:'用户账户',icon:'icon-computer',` +
     `html:computerBody(),width:520,height:420,className:'xp-app-window xp-computer-window'});return;}` +
+    `if(k==='bin'){` +
+    `var body='<div class="xp-app-window-body xp-bin-window">' +` +
+    `'<div class="xp-app-window-icon"><svg width="64" height="64" aria-hidden="true"><use href="#icon-bin"/></svg></div>' +` +
+    `'<h3>回收站</h3><p>'+d.desc+'</p>' +` +
+    `'<div class="xp-bin-list">' + (binItems.length?binItems.map(function(key){` +
+    `var nm=sysIcons[key]?sysIcons[key].name:(map[key]?map[key].name:key);` +
+    `return '<button type="button" class="xp-bin-item" data-restore="'+key+'"><svg width="20" height="20" aria-hidden="true"><use href="'+'#'+((sysIcons[key]&&sysIcons[key].icon)||(map[key]&&map[key].icon)||'icon-fallback')+'"/></svg><span>'+nm+'</span><em>还原</em></button>';` +
+    `}).join(''):'<p class="xp-bin-empty">回收站是空的</p>') + '</div>' +` +
+    `'</div>';` +
+    `var win=window.XPWindowManager.open({id:'app-sys-bin',title:d.name,icon:d.icon,` +
+    `html:body,width:420,height:340,className:'xp-app-window'});` +
+    `if(win&&win.el){var bl=win.el.querySelectorAll('.xp-bin-item');for(var bi=0;bi<bl.length;bi++){` +
+    `(function(el){el.addEventListener('click',function(){` +
+    `restoreBin(el.getAttribute('data-restore'));window.XPWindowManager.close('app-sys-bin');` +
+    `openSystem('bin');});})(bl[bi]);}}return;}` +
     `var body='<div class="xp-app-window-body"><div class="xp-app-window-icon">' +` +
     `'<svg width="64" height="64" aria-hidden="true"><use href="'+'#'+d.icon+'"/></svg></div>' +` +
     `'<h3>'+d.name+'</h3><p>'+d.desc+'</p>' +` +
-    `(k==='bin'?'<p class="xp-badge">'+binItems.length+' 个项目</p>':'') +` +
     `'</div>';` +
     `window.XPWindowManager.open({id:'app-sys-'+k,title:d.name,icon:d.icon,` +
     `html:body,width:420,height:340,className:'xp-app-window'});}` +
-    `var binItems=[];var trashHidden={};` +
-    /* 站主要求②：回收站里可点条目直接还原，不必再从左下角找 chip。 */
-    `function restoreBin(key){var b=document.querySelector('[data-app-id="'+key+'"]');` +
-    `if(b){b.hidden=false;} delete trashHidden[key];` +
-    `binItems=binItems.filter(function(x){return x!==key;});var chip=document.querySelector('[data-bin-chip="'+key+'"]');if(chip)chip.remove();}` +
-    `function toBin(key){var b=document.querySelector('[data-app-id="'+key+'"]');` +
-    `if(!b||trashHidden[key])return;trashHidden[key]=true;b.hidden=true;binItems.push(key);` +
-    `var bar=document.getElementById('xp-restore-bar');if(!bar){bar=document.createElement('div');bar.id='xp-restore-bar';document.body.appendChild(bar);}` +
-    `var chip=document.createElement('button');chip.type='button';chip.className='xp-restore-chip';` +
-    `chip.setAttribute('data-bin-chip',key);chip.textContent='还原：'+map[key].name;` +
-    `chip.title=map[key].name+' —— 从回收站还原';` +
-    `chip.addEventListener('click',function(){restoreBin(key);});bar.appendChild(chip);` +
+    `var binItems=[];var trashHidden={};var sysHidden={};` +
+    /* 站主要求③：删除的图标只能在回收站里还原（不再有左下角 restore chip）。 */
+    `function restoreBin(key){` +
+    `var b=document.querySelector('[data-app-id="'+key+'"]')||document.querySelector('[data-system-id="'+key+'"]');` +
+    `if(b)b.hidden=false; delete trashHidden[key];delete sysHidden[key];` +
+    `binItems=binItems.filter(function(x){return x!==key;});` +
+    `if(window.xpBeep)window.xpBeep('open');}` +
+    `function toBin(key,isSys){` +
+    `var b=isSys?document.querySelector('[data-system-id="'+key+'"]'):document.querySelector('[data-app-id="'+key+'"]');` +
+    `if(!b)return;` +
+    `if(isSys){if(sysHidden[key])return;sysHidden[key]=true;}else{if(trashHidden[key])return;trashHidden[key]=true;}` +
+    `b.hidden=true;binItems.push(key);` +
+    /* 站主要求④：删除「我的电脑」触发与「关机」一致的报错→蓝屏流程。 */
+    `if(isSys&&key==='computer'&&window.XP_SHUTDOWN_EGG){setTimeout(function(){window.XP_SHUTDOWN_EGG();},300);}` +
     `if(window.xpBeep)window.xpBeep('close');}` +
     `function openApp(d){if(!d||!window.XPWindowManager)return;` +
     /* 2026-12-21 站主要求：未实装（planned）工具完全不可交互——不弹「开发中」窗。
@@ -838,12 +842,11 @@ function desktopAppsHtml() {
     `menu.innerHTML='';` +
     `function item(label,fn){var x=document.createElement('button');x.type='button';x.className='xp-desktop-menu-item';x.textContent=label;` +
     `x.addEventListener('click',function(){fn();menu.hidden=true;});menu.appendChild(x);}` +
-    `if(sys){item('打开',function(){openSystem(sys);});` +
-    `if(sys==='bin'){binItems.forEach(function(k){item('还原：'+(map[k]?map[k].name:k),function(){restoreBin(k);});});}}` +
+    `if(sys){item('打开',function(){openSystem(sys);});item('删除',function(){toBin(sys,true);});}` +
     `else if(b.classList.contains('xp-desktop-icon-player')){item('打开',function(){openPlayer();});}` +
     /* 2026-12-21：未实装工具不提供「打开」（点了没反应是坏体验），但保留桌面管理
        性质的删除/刷新（用户仍可整理桌面图标）。 */
-    `else if(key){var d=map[key];if(d&&d.online)item('打开',function(){openApp(d);});item('删除',function(){toBin(key);});}` +
+    `else if(key){var d=map[key];if(d&&d.online)item('打开',function(){openApp(d);});item('删除',function(){toBin(key,false);});}` +
     `item('刷新',function(){menu.hidden=true;});menu.hidden=false;` +
     `menu.style.left=Math.min(e.clientX,window.innerWidth-160)+'px';` +
     `menu.style.top=Math.min(e.clientY,window.innerHeight-120)+'px';});` +
@@ -1056,11 +1059,51 @@ function friendApplyHtml() {
     (avatar ? '  icon: ' + (/^https?:/i.test(avatar) ? avatar : siteUrl + avatar) : '  icon: # 你的站点图标地址'),
     '  desc: ' + (desc || '一句话介绍你的站点')
   ].join('\n');
+  /* 站主要求⑥：站内直接提交友链申请。本站是纯静态站（GitHub Pages）无后端，
+     所以用「表单 → mailto 打开访客邮件客户端 + 一键复制兜底」实现站内提交体验；
+     收件邮箱取 profile.yml contacts.email 第一项（去「主要：」标签前缀），失败兜底 QQ 邮箱。
+     < 转义成 \u003c 防止站名里的字符提前闭合 <script>。 */
+  let to = '';
+  const contacts = prof.contacts || {};
+  const emails = contacts.email;
+  if (Array.isArray(emails)) to = String(emails[0] || '');
+  else if (typeof emails === 'string') to = emails;
+  to = String(to).replace(/^\s*[^:：]*[:：]\s*/, '').trim();
+  if (!/^[^@\s]+@[^@\s]+$/.test(to)) to = '2917129582@qq.com';
+  const applyCfg = JSON.stringify({ to: to, siteName: siteName }).replace(/</g, '\\u003c');
   return oneLine(
     `<div class="friend-apply">` +
-    `<p>想交换友链？把下面这段填好发给我就行（图标可留空，会自动用首字母兜底）：</p>` +
-    `<pre class="friend-template"><code>${esc(template)}</code></pre>` +
-    `<p class="friend-apply-note">本站信息取自 profile.yml 与站点配置；联系方式见首页图标行。</p>` +
+    `<p>想交换友链？填好下面几项，点「发送申请」会打开你的邮件客户端发给站长（图标可留空）；也可以复制内容自己发。</p>` +
+    `<form class="friend-apply-form" id="friend-apply-form" autocomplete="off">` +
+    `<label class="friend-apply-field"><span>站名</span><input name="name" type="text" required placeholder="你的站点名称"></label>` +
+    `<label class="friend-apply-field"><span>网址</span><input name="url" type="url" required placeholder="https://..."></label>` +
+    `<label class="friend-apply-field"><span>图标（可选）</span><input name="icon" type="text" placeholder="https://.../favicon.ico"></label>` +
+    `<label class="friend-apply-field"><span>简介</span><textarea name="desc" rows="2" placeholder="一句话介绍你的站点"></textarea></label>` +
+    `<div class="friend-apply-actions">` +
+    `<button type="button" class="xp-btn xp-btn-small" id="friend-apply-send">发送申请</button>` +
+    `<button type="button" class="xp-btn xp-btn-small" id="friend-apply-copy">复制内容</button>` +
+    `</div>` +
+    `<p class="friend-apply-status" id="friend-apply-status" aria-live="polite"></p>` +
+    `</form>` +
+    `<details class="friend-apply-raw"><summary>或手动复制这段模板</summary>` +
+    `<pre class="friend-template"><code>${esc(template)}</code></pre></details>` +
+    `<script>(function(){var C=${applyCfg};var f=document.getElementById('friend-apply-form');if(!f)return;` +
+    `var st=document.getElementById('friend-apply-status');function say(m){if(st)st.textContent=m;}` +
+    `function val(n){var el=f.elements[n];return el?String(el.value||'').trim():'';}` +
+    `function build(){var nm=val('name'),u=val('url'),ic=val('icon'),de=val('desc');` +
+    `if(!nm||!u){say('请填写站名和网址');return null;}` +
+    `var subject='友链申请 - '+nm;` +
+    `var body='站名：'+nm+'\\n网址：'+u+'\\n图标：'+(ic||'(留空)')+'\\n简介：'+(de||'(未填)')+'\\n\\n来自 '+C.siteName+' 的友链页申请表。';` +
+    `return {subject:subject,body:body};}` +
+    `var send=document.getElementById('friend-apply-send');` +
+    `if(send)send.addEventListener('click',function(){var b=build();if(!b)return;` +
+    `say('正在打开邮件客户端…');window.location.href='mailto:'+C.to+'?subject='+encodeURIComponent(b.subject)+'&body='+encodeURIComponent(b.body);});` +
+    `var cp=document.getElementById('friend-apply-copy');` +
+    `if(cp)cp.addEventListener('click',function(){var b=build();if(!b)return;` +
+    `var txt='收件人：'+C.to+'\\n主题：'+b.subject+'\\n'+b.body;` +
+    `if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){say('已复制，粘贴到邮箱即可');},function(){say('复制失败，请手动选择下方文本');});}` +
+    `else{say('当前浏览器不支持自动复制，请手动选择下方文本');}});})();</script>` +
+    `<p class="friend-apply-note">本站是静态站点、没有后端，申请通过你的邮件客户端发送；站长邮箱也见首页图标行。</p>` +
     `</div>`
   );
 }
@@ -2220,8 +2263,10 @@ hexo.extend.tag.register('xp_profile', (args) => {
   return v == null ? '' : esc(v);
 });
 
-/* 首页大标题整体：「 网名> 来了！」；多个网名时附带轮换配置（脚本在页面底部统一处理） */
-hexo.extend.tag.register('xp_profile_title', () => {
+/* 首页大标题整体：「 网名> 来了！」；多个网名时附带轮换配置（脚本在页面底部统一处理）。
+   抽成具名函数是为了让工具页「我的电脑」弹窗能复用同一份渲染（站主要求①：与首页
+   用户账户卡完全相同）。tag 注册仍在下面，行为不变。 */
+function profileTitleHtml() {
   const list = profileNames();
   const suffix = profileValue('name_suffix') || '来了，';
   const rotate = Number(profileValue('name_rotate_seconds')) || 0;
@@ -2229,11 +2274,11 @@ hexo.extend.tag.register('xp_profile_title', () => {
     ? ` data-names="${esc(JSON.stringify(list))}" data-rotate="${rotate}"`
     : '';
   return oneLine(`<span class="username" id="xpName"${cfg}>${esc(list[0] || '')}</span> ${esc(suffix)}`);
-});
+}
+hexo.extend.tag.register('xp_profile_title', profileTitleHtml);
 
 /* 段落列表：{% xp_profile_lines intro %} 或 {% xp_profile_lines about.paragraphs %} */
-hexo.extend.tag.register('xp_profile_lines', (args) => {
-  const key = args[0] || 'intro';
+function profileLinesHtml(key) {
   const v = profileValue(key);
   const list = Array.isArray(v) ? v : (v ? [v] : []);
   if (key === 'intro') {
@@ -2241,7 +2286,8 @@ hexo.extend.tag.register('xp_profile_lines', (args) => {
     if (tagline) list.unshift(tagline);
   }
   return profileParagraphs(list);
-});
+}
+hexo.extend.tag.register('xp_profile_lines', (args) => profileLinesHtml(args[0] || 'intro'));
 
 hexo.extend.tag.register('xp_profile_chips', (args) => profileChips(profileValue(args[0] || 'chips')));
 
@@ -2311,7 +2357,7 @@ function profileEmails() {
 
 /* 只渲染 profile.yml 里填了地址的平台。    邮箱：只有一个地址时，图标直接就是 mailto 链接；         有多个地址时，点击图标弹出一个列出所有地址的小窗（见 xp-enhance.js）。
 */
-hexo.extend.tag.register('xp_profile_icons', () => {
+function profileIconsHtml() {
   const contacts = profileData().contacts || {};
   const emails = profileEmails();
   const html = Object.keys(PROFILE_ICONS).filter((k) => {
@@ -2377,7 +2423,8 @@ xp-window / .xp-window-title / .xp-window-btn），
   }
 
   return oneLine(html.join(''));
-});
+}
+hexo.extend.tag.register('xp_profile_icons', profileIconsHtml);
 
 /* ---------------------------------------------------------------- 相关文章（2026-11-05） */
 /* 按「共享分类 / 共享标签」打分，取前 N 篇。

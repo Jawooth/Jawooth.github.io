@@ -34,6 +34,12 @@ RAW = 'https://raw.githubusercontent.com/SimonPistache/famfamfam-silk-svg/master
 # 2026-12-17 站主要求：播放器图标（icon-media-*）回退到 IconPark 平面蓝色线条版，
 # 故从 Silk 表移除，让它们回落到 smooth-glyphs.js。
 MAPPING = {
+    # 2026-12-21 站主要求：工具页三枚系统/播放器图标改用 famfamfam-silk-svg 现成图，
+    # 不再手绘。CD.svg 原件的 conic-gradient 高光靠 foreignObject 实现，在 sprite
+    # 的 <symbol>/<use> 管线里不渲染，故缓存里放的是剔除高光后的 sprite-safe 版本。
+    'icon-cd': 'CD (sprite-safe)',
+    'icon-computer': 'Computer',
+    'icon-bin': 'Bin',
     'icon-arrow-left': 'Arrow Left',
     'icon-arrow-right': 'Arrow Right',
     'icon-brick': 'Bricks',

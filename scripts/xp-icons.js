@@ -172,35 +172,10 @@ GLYPHS['icon-warn'] = '<g>'
   + '<circle cx="24" cy="35.5" r="5" fill="#ef5b52"/>'
   + '</g>';
 
-/* 2026-12-20 站主要求：播放器桌面图标换成 famfamfam-silk-svg  sixth row 4th
-   column 那枚「蓝色光盘」。原始 CD.svg 的中心高光用 <foreignObject> + CSS
-   conic-gradient 实现，在 <symbol>/<use> 的 sprite 管线里不会渲染，甚至可能
-   盖成一块白盘。这里用纯 SVG 扇形 + 线性色块重画同一观感（浅蓝扇面 + 深蓝
-   外环 + 中心孔），放在 48 空间与其余 GLYPHS 同一坐标系。 */
-GLYPHS['icon-cd'] = '<g>'
-  + '<circle cx="24" cy="24" r="21" fill="#cfe8fb" stroke="#94bce7" stroke-width="1.5"/>'
-  + '<path d="M24 24 L24 3 A21 21 0 0 1 41.5 9.5 Z" fill="#ffffff" opacity=".95"/>'
-  + '<path d="M24 24 L41.5 9.5 A21 21 0 0 1 44 30 Z" fill="#a9d3f8" opacity=".85"/>'
-  + '<path d="M24 24 L44 30 A21 21 0 0 1 30 44 Z" fill="#e8f6ff" opacity=".85"/>'
-  + '<circle cx="24" cy="24" r="7" fill="#94bce7"/>'
-  + '<circle cx="24" cy="24" r="4.5" fill="#ffffff"/>'
-  + '<circle cx="24" cy="24" r="2.5" fill="#94bce7"/>'
-  + '</g>';
-
-/* 2026-12-20 站主要求：工具页桌面新增「我的电脑」「回收站」两枚系统图标，
-   风格与 icon-cd 一致（48 空间手绘，纯 SVG，经同一条 sprite 管线输出）。 */
-GLYPHS['icon-computer'] = '<g>'
-  + '<rect x="5" y="5" width="38" height="28" rx="3" fill="#d9e2ec" stroke="#6b7f99" stroke-width="2"/>'
-  + '<rect x="8" y="8" width="32" height="22" rx="1" fill="#3f8cf3"/>'
-  + '<path d="M8 8 H40 V14 H8 Z" fill="#7cc0fa" opacity=".6"/>'
-  + '<path d="M24 33 V39" stroke="#6b7f99" stroke-width="3"/>'
-  + '<path d="M14 40 H34 L31 43 H17 Z" fill="#b8c4d2" stroke="#6b7f99" stroke-width="1.5"/>'
-  + '<circle cx="40" cy="30" r="1.5" fill="#5cc27a"/>'
-  + '</g>';
-GLYPHS['icon-bin'] = '<g>'
-  + '<rect x="12" y="7" width="24" height="4" rx="2" fill="#b8c4d2" stroke="#6b7f99" stroke-width="1.5"/>'
-  + '<path d="M10 12 H38 L35 42 H13 Z" fill="#d9e2ec" stroke="#6b7f99" stroke-width="2"/>'
-  + '<path d="M17 13 L18.5 41 M24 13 V41 M31 13 L29.5 41" stroke="#9fb0c4" stroke-width="1.5"/>'
-  + '</g>';
+/* 2026-12-21 站主要求：icon-cd / icon-computer / icon-bin 改用 famfamfam-silk-svg
+   现成图标，已纳入 SILK_GLYPHS → SILK_SCALED → GLYPHS 管线（见 emit-silk.py 的
+   MAPPING）。原先这三枚是手绘覆盖，现删除覆盖让 Silk 版本生效。
+   CD.svg 原件的 conic-gradient 高光靠 foreignObject 实现，sprite 里不渲染，
+   故用剔除高光后的 sprite-safe 缓存版（docs/_silk-download-cache/）。 */
 
 module.exports = { pixelSymbol, pixelGlyph, GLYPHS, PALETTE };

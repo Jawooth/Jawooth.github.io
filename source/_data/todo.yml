@@ -16,3 +16,31 @@
   state: todo
 - text: 给产儿整同人游戏
   state: todo
+# ---- 仿桌面工具 / 改造清单（2026-12-21 站主要求⑧，按优先级） ----
+# 第 1 批（低成本高收益）
+- text: 实设计算器（DOM 按键 + 小型表达式解析）
+  state: todo
+- text: 实装记事本（textarea + localStorage + 导出 txt）
+  state: todo
+- text: 控制面板（整合壁纸 / 深浅色 / 字号 / 音效开关）
+  state: todo
+- text: 日历 / 桌面时钟小工具
+  state: todo
+- text: 命令提示符（黑底绿字 + 站内跳转 / 彩蛋命令）
+  state: todo
+# 第 2 批（内容结合与整蛊）
+- text: 文件资源管理器（把文章当文件浏览）
+  state: todo
+- text: 任务管理器（Ctrl+Alt+Del + 结束任务）
+  state: todo
+- text: 任务栏快速启动栏 + 托盘图标扩充
+  state: todo
+# 第 3 批（大功能，逐个上）
+- text: 扫雷 / 纸牌
+  state: todo
+- text: 画图（存 PNG / 设为壁纸）
+  state: todo
+- text: IE 浏览器（iframe 打开站内页 / 友链）
+  state: todo
+- text: 回收站拖拽增强（拖图标进回收站 / 清空）
+  state: todo

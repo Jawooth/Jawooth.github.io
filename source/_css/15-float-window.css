@@ -60,12 +60,15 @@
 .xp-work-viewer-apply:hover { background: var(--face-hover); }
 
 /* 工具页 XP 桌面图标（2026-12-20 方案 B）：双击打开窗口，单击仅聚焦。
-   XP 原生桌面是「左上起、一列排满再换下一列」，这里用 grid-auto-flow:column
-   固定每列 6 行；不再设 min-height:60vh —— 那是把图标拉成竖长条的根因。 */
+    XP 原生桌面是「左上起、一列排满再换下一列」，这里用 grid-auto-flow:column
+    固定每列行数；站主要求⑤：图标顺延向下填满该列（留少量页边距）再换列，
+    故把每列行数从 6 提到 9 —— 当前 9 枚图标（2 系统 + 6 工具 + 播放器）
+    正好竖排一列排满，而不是硬凑 6 行就新起一列。
+    不再设 min-height:60vh —— 那是把图标拉成竖长条的根因。 */
 .xp-desktop-icons {
   display: grid;
   grid-auto-flow: column;
-  grid-template-rows: repeat(6, minmax(74px, auto));
+  grid-template-rows: repeat(9, minmax(74px, auto));
   grid-auto-columns: 88px;
   gap: 6px 12px;
   padding: 10px 16px 12px;
@@ -162,7 +165,7 @@
   .xp-float-window { width: calc(100vw - 16px) !important; left: 8px !important; }
   .xp-work-viewer-inner { padding: 12px 14px 18px; }
   .xp-desktop-icons {
-    grid-template-rows: repeat(6, minmax(70px, auto));
+    grid-template-rows: repeat(9, minmax(70px, auto));
     grid-auto-columns: 80px;
     gap: 4px 8px;
     padding: 8px;

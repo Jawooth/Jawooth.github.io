@@ -210,6 +210,26 @@ body:has(.app-page) .main:has(.xp-page-fullwidth) { max-width: none; }
 .xp-computer-card .profile-text h2.username { font-size: 22px; }
 .xp-computer-card .profile-icons { margin-top: 8px; }
 
+/* 站主要求③：回收站窗口内可点条目还原，视觉类似 XP 回收站文件列表。 */
+.xp-bin-window .xp-app-window-icon { margin-bottom: 4px; }
+.xp-bin-list {
+  margin-top: 12px; max-height: 200px; overflow-y: auto;
+  border: 1px solid var(--xp-blue-border, #0054e3);
+  background: #fff;
+}
+.xp-bin-item {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 6px 8px; border: 0; border-bottom: 1px solid #e3e3e3;
+  background: transparent; color: #111; font: inherit; font-size: 13px;
+  cursor: pointer; text-align: left;
+}
+.xp-bin-item:last-child { border-bottom: 0; }
+.xp-bin-item:hover, .xp-bin-item:focus { background: var(--xp-hover, #e5f1ff); outline: none; }
+.xp-bin-item svg { flex: 0 0 auto; }
+.xp-bin-item span { flex: 1 1 auto; }
+.xp-bin-item em { font-style: normal; color: #0054e3; font-size: 12px; }
+.xp-bin-empty { margin: 0; padding: 14px; color: var(--text-muted, #616161); text-align: center; }
+
 @media (max-width: 900px) {
   .xp-desktop-taskbar { flex-direction: column; }
   .xp-desktop-taskbar-nav {
