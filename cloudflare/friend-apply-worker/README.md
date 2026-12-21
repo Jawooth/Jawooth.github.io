@@ -132,7 +132,9 @@ Cloudflare 面板 KV 里删对应键，或以后加个 `/friend-apply/reject` �
   `friend-apply-kv-preview` = `2363e871318a47389b75fe3b65cb0ae9`（预览）。已回填 `wrangler.toml`。
 - `ADMIN_TOKEN` 随机串存在 **`cloudflare/friend-apply-worker/admin-token.txt`**（已加入本目录 `.gitignore`，不提交）。
   丢了就在面板重新 `wrangler secret put ADMIN_TOKEN` 换一个。
-- 邮件通知**暂未启用**（没有 Resend 账号），申请仍然正常入库，去 `/friend-apply/list` 看即可。
+- 邮件通知**已启用**：走 Resend，发件人用测试地址 `onboarding@resend.dev`（没有验证域名，
+  所以只能发给 Resend 账号所有者本人），收件人 = `NOTIFY_EMAIL`（QQ 邮箱，容易进垃圾箱）。
+  secret 为 `RESEND_API_KEY` + `NOTIFY_EMAIL`；`MAIL_FROM` 保持 `wrangler.toml` 里的默认注释即可。
 
 ### 踩到的坑：`/friend-apply` 裸路径必须单独一条路由
 
