@@ -295,18 +295,14 @@
 
 
 
-  <script src="/js/xp-post.js?v=f5b0884c" defer></script><script src="/js/xp-like.js?v=5dd488e4" defer></script><script src="/js/xp-focus.js?v=902b7b53" defer></script><script src="/js/xp-desk.js?v=32431c79" defer></script><script src="/js/xp-search.js?v=637875d3" defer></script>
+  <script src="/js/xp-post.js?v=f5b0884c" defer></script><script src="/js/xp-desk.js?v=32431c79" defer></script><script src="/js/xp-like.js?v=5dd488e4" defer></script><script src="/js/xp-focus.js?v=902b7b53" defer></script><script src="/js/xp-search.js?v=637875d3" defer></script>
 
-<!-- 阅读进度条（2026-11-05）。贴在窗口最顶端、任务栏之外的一条 3px 细线。
-     放在这里而不是文章模板里：任务栏脚本每页都注入，而进度条只需要 DOM
-     里有一个元素 —— 有没有正文由 initReadBar() 判断，没有就不显示。
-     用 CSS 变量控制高度，方便和任务栏的缩放保持一致。 -->
+
 <div class="xp-readbar" id="xpReadBar" role="progressbar" aria-label="阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
   <div class="xp-readbar-fill" id="xpReadFill"></div>
 </div>
-<!-- XP 底部任务栏 -->
-<!-- 托盘气球通知（2026-11-08）：回访提示。逻辑在下面 balloonInit()；
-     默认 hidden，只有「上次访问之后有新文章且没提示过」才会显示。 -->
+
+
 <div class="xp-balloon" id="xpBalloon" role="status" aria-live="polite" hidden>
   <button type="button" class="xp-balloon-close" id="xpBalloonClose" aria-label="关闭通知">×</button>
   <p class="xp-balloon-text" id="xpBalloonText"></p>
@@ -314,8 +310,7 @@
 <div class="xp-taskbar">
   <div class="xp-taskbar-left">
     <button class="xp-start-btn" id="xpStartBtn" type="button" title="开始菜单" aria-haspopup="true" aria-expanded="false" aria-controls="xpStartMenu">
-      <!-- 2026-12-13：开始徽标从 Win10/11 平铺方块（pixOrThrow('tray-start')）换成 XP 飘旗。
-           手绘矢量，左列下沉 + 整体微斜，19px 下才有「飘」的观感；不依赖 emit-smooth 重跑。 -->
+      
       <svg class="xp-start-icon" viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true"><g transform="rotate(-5 12 12)"><path fill="#E2452F" d="M2.6 7.4 C6 5.2 9 7.6 11.2 6.0 L11.2 13.0 C9 14.8 6 12.2 2.6 14.4 Z"/><path fill="#79B62C" d="M12.6 4.6 C15.6 2.6 18.8 5.0 21.6 3.4 L21.6 10.4 C18.8 12.2 15.6 9.6 12.6 11.4 Z"/><path fill="#1E5FD0" d="M2.6 15.6 C6 13.4 9 15.8 11.2 14.2 L11.2 21.2 C9 23.0 6 20.4 2.6 22.4 Z"/><path fill="#F0AE14" d="M12.6 12.8 C15.6 10.8 18.8 13.2 21.6 11.6 L21.6 18.6 C18.8 20.4 15.6 17.8 12.6 19.6 Z"/></g></svg>
       <span class="xp-start-text">开始</span>
     </button>
@@ -323,27 +318,17 @@
   </div>
 
   <div class="xp-taskbar-center">
-    <!-- 2026-11-08：这一格从摆设升级成真的「窗口按钮」（XP 核心行为）——
-         窗口最小化后摘掉 .active，点它还原；窗口在桌面时点它 = 最小化。
-         行为在下面 taskItemToggle()，状态同步在 xp-content.js 的 syncPageWin()。 -->
+    
     <div class="xp-taskbar-item active" id="xpTaskbarItem" role="button" tabindex="0"
          aria-label="窗口按钮：点击最小化或还原当前页面窗口">
-      <!-- 图标内容：构建期由 pageIcon() 按当前路径与页面分类决定（文章 → 橙纸、
-           作品 → 调色板、栏目首页 → 该栏目图标），与开始菜单里那一项**同一个图标**
-           （2026-10-15 站主要求两处对应；2026-12-14 补上文章/作品详情页）。
-           运行时 setCurrentPage 只在 START_ICONS 命中时才改写，不会把这里的值冲掉。 -->
+      
       <svg class="xp-taskbar-icon" id="xpTaskbarIcon" viewBox="0 0 16 16" width="1.2em" height="1.2em" aria-hidden="true"><use href="#icon-post"/></svg>
       <span class="xp-taskbar-title" id="xpTaskbarTitle">页面</span>
     </div>
   </div>
 
   <div class="xp-taskbar-right">
-    <!-- 回到顶部（2026-11-05 站主按优先度批准的功能之一）。
-         做成托盘小按钮而不是页脚浮球：本站的常驻 chrome 就是任务栏，
-         浮球会压内容（播放器就为此从右下角浮层改成页内），托盘天然不占地。
-         默认 hidden，滚动超过一屏才出现 —— 在页面顶部时它没有意义。
-         箭头手绘、不走图标管线：node_modules 里 icon-park 的包是空的，
-         现在无法重跑 emit-smooth，加新 id 会构建失败（管线说明见 tools/README.md「图标」一节）。 -->
+    
     <button class="xp-tray-btn" id="xpTopBtn" type="button" title="回到顶部" aria-label="回到顶部" hidden>
       <svg viewBox="0 0 16 16" width="1.2em" height="1.2em" aria-hidden="true"><path d="M8 3.2L3.1 8h2.6v4.8h4.6V8h2.6z" fill="currentColor"/></svg>
     </button>
@@ -370,7 +355,7 @@
   </div>
 </div>
 
-<!-- 开始菜单（默认隐藏） -->
+
 <div class="xp-start-menu" id="xpStartMenu" role="menu" aria-label="开始菜单">
   <div class="xp-start-menu-header">
     <span class="xp-start-menu-user">
