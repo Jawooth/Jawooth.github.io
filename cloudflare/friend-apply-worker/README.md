@@ -122,3 +122,51 @@ Cloudflare 面板 KV 里删对应键，或以后加个 `/friend-apply/reject` �
 ## 五、协议与致谢
 本 Worker 代码为本站自写，无第三方依赖；邮件通知走 Resend（如启用，按其服务条款）。
 图标库协议说明见站点 `/thanks/` 页。
+
+---
+
+## 六、部署实况（2026-12-21 已完成）
+
+- 账号 `2917129582@qq.com`，Worker 名 `friend-apply`，当前版本路由见下。
+- KV：`friend-apply-kv` = `b3c3f1a8f04342d99b8970421e3488cd`（生产）；
+  `friend-apply-kv-preview` = `2363e871318a47389b75fe3b65cb0ae9`（预览）。已回填 `wrangler.toml`。
+- `ADMIN_TOKEN` 随机串存在 **`cloudflare/friend-apply-worker/admin-token.txt`**（已加入本目录 `.gitignore`，不提交）。
+  丢了就在面板重新 `wrangler secret put ADMIN_TOKEN` 换一个。
+- 邮件通知**暂未启用**（没有 Resend 账号），申请仍然正常入库，去 `/friend-apply/list` 看即可。
+
+### 踩到的坑：`/friend-apply` 裸路径必须单独一条路由
+
+Cloudflare 路由的 `*` **至少吃掉一个字符**，`comment.jawooth.de5.net/friend-apply/*`
+匹配不到不带尾斜杠的 `/friend-apply`，那条请求会被 Twikoo 的 `/*` 接走（返回
+`{"code":100,...}` 而不是 `{"ok":true,id}`）。所以 `wrangler.toml` 里挂了两条：
+
+```toml
+[[routes]]
+pattern = "comment.jawooth.de5.net/friend-apply"     # 裸路径，必须单独一条
+zone_id = "611577830f76ffb42209dcf35014ce90"
+
+[[routes]]
+pattern = "comment.jawooth.de5.net/friend-apply/*"   # 子路径 / health / list
+zone_id = "611577830f76ffb42209dcf35014ce90"
+```
+
+`zone_id` = `jawooth.de5.net` 的 zone（和 `D:\tools\twikoo` 里 Twikoo Worker 同一个）。
+
+### 自检结果（实测通过）
+
+| 检查 | 结果 |
+|---|---|
+| `GET /friend-apply/health` | `{"ok":true,"service":"friend-apply"}` |
+| `OPTIONS /friend-apply` 预检 | 204 + `Access-Control-Allow-Origin: https://jawooth.de5.net` |
+| 正常提交 | 200 `{"ok":true,"id":"..."}`，KV 多一条 `apply:` 记录 |
+| 空站名 / `ftp://` 网址 | 400 并返回中文错误 |
+| 60 秒内重复提交 | 429 `提交太频繁` |
+| 蜜罐 `website` 有值 | 200 `{"ok":true,"id":"ok"}`，不入库 |
+| 无 token 拉列表 | 401 `无权访问` |
+| `comment.jawooth.de5.net/` | 仍返回 Twikoo 的 `code:100`，评论不受影响 |
+| 线上 `/links/` | 已出现「联系邮箱」字段，mailto 兜底消失 |
+
+> 推 GitHub 时本机 Clash 的 7897 端口是死的（所有代理请求 000），`git push` 会报
+> `TLS connect error: unexpected eof`。绕行方式：
+> `git -c http.proxy= -c https.proxy= -c http.sslBackend=schannel push origin master`
+> （不改你的全局 git 配置）。
