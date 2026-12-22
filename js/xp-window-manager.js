@@ -7,6 +7,12 @@
   var MAX = '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x="1" y="1" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>';
   var CLOSE = '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>';
 
+  function escAttr(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
   var layer = null;
   var taskbarCenter = null;
   var windows = [];      /* { id, el, chip, title } */
@@ -130,7 +136,9 @@
     if (!layer) return null;
 
     var title = String(opts.title || '窗口');
-    var icon = opts.icon ? '<svg class="inline-icon" aria-hidden="true"><use href="#' + opts.icon + '"/></svg>' : '';
+    var safeTitle = escAttr(title);
+    var safeIcon = opts.icon ? escAttr(opts.icon) : '';
+    var icon = safeIcon ? '<svg class="inline-icon" aria-hidden="true"><use href="#' + safeIcon + '"/></svg>' : '';
     var el = document.createElement('div');
     el.className = 'xp-window xp-float-window' + (opts.className ? ' ' + opts.className : '');
     el.setAttribute('role', 'dialog');
@@ -139,7 +147,7 @@
     el.dataset.xpWindowId = id;
     el.innerHTML =
       '<div class="xp-window-title">' +
-      '<span class="xp-window-title-text">' + icon + '<span class="xp-float-title-text">' + title + '</span></span>' +
+      '<span class="xp-window-title-text">' + icon + '<span class="xp-float-title-text">' + safeTitle + '</span></span>' +
       '<span class="xp-window-btns" role="group" aria-label="窗口操作">' +
       button('', 'min', '最小化', MIN) + button('', 'max', '最大化', MAX) +
       button('close', 'close', '关闭', CLOSE) +
@@ -152,7 +160,7 @@
     chip.setAttribute('tabindex', '0');
     chip.setAttribute('aria-label', '窗口按钮：' + title);
     chip.setAttribute('title', title);
-    chip.innerHTML = (icon || '') + '<span class="xp-taskbar-title">' + title + '</span>';
+    chip.innerHTML = (icon || '') + '<span class="xp-taskbar-title">' + safeTitle + '</span>';
 
     var win = { id: id, el: el, chip: chip, title: title,
                 width: opts.width || 760, height: opts.height || 640 };
