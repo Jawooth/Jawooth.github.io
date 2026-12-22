@@ -117,12 +117,12 @@ D:\tools\hexo
 | 首页便签、装饰、待办、桌面图标     | 句子、待办、卡片标题                                  | `source\_data\quotes.yml` `decor.yml` `todo.yml` `apps.yml`                                                   |
 | 首页「致谢 & 参考」卡片       | 卡片里的项目名与灰色说明                                | `source\index.md` 的 `credits-list` 段                                                                          |
 | 首页头部窗口标题            | 「搜索 · 关于本站 · 致谢」                            | `source\index.md` 的 `xp-window-title`                                                                         |
-| 全站导航名称与图标、页脚底部链接与图标 | 首页 / 绘画 / 文字 / 游戏 / 归档 / 友链                | `_config.minimalism.yml` 的 `menu:` / `bottom_link:`                                                           |
+| 全站导航名称与图标、页脚底部链接与图标 | 首页 / 绘画 / 文字 / 游戏 / 归档 / 友链                 | `_config.minimalism.yml` 的 `menu:` / `bottom_link:`                                                           |
 | 侧栏卡片标题              | 站内搜索 / 最近文章 / 标签云 / 小站数据 / 争取在死之前做完 / 浏览    | `scripts\xp-content.js` 里对应的 `xp_widget_*` 注册处                                                                |
 | 作品页头部说明、窗口标题        | 作品集标题与统计                                    | `source\works\index.md`                                                                                       |
 | 标签页说明               | 「共 N 个标签，点进去看…」                             | `source\tags\index.md`                                                                                        |
 | 游戏页窗口标题             | 游戏 / 工具                                     | `source\games\index.md`                                                                                       |
-| 友链页标题、申请友链模板       | 名称 / 地址 / 图标 / 简介（模板取自 profile.yml 与站点配置） | `source\links\index.md`、`source\_data\friends.yml`                                                     |
+| 友链页标题、申请友链模板        | 名称 / 地址 / 图标 / 简介（模板取自 profile.yml 与站点配置）   | `source\links\index.md`、`source\_data\friends.yml`                                                            |
 | 404 页文案             | 迷路的提示                                       | `source\404.md`                                                                                               |
 | 致谢页全部条目与协议说明        | 开源项目清单与用途                                   | `source\thanks\index.md`                                                                                      |
 | 版权 / 页脚文字           | 「Powered by…」、页脚底部链接                        | `themes\minimalism\layout\includes\footer.ejs` 与 `_config.minimalism.yml` 的 `bottom_source:` / `bottom_link:` |

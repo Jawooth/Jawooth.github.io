@@ -71,9 +71,10 @@ friend_apply:
 ## 二、审核流程（你日常要做的事）
 
 ### 看申请列表
-浏览器打开（把 `<令牌>` 换成你设的 ADMIN_TOKEN）：
-```
-https://comment.jawooth.de5.net/friend-apply/list?token=<你的ADMIN_TOKEN>
+浏览器直接打开会有 401（列表接口只认 `X-Admin-Token` 请求头，不再接受网址里的 `?token=`，避免令牌留在浏览器历史、日志和聊天记录里）。
+在终端里带请求头查看（把 `<你的ADMIN_TOKEN>` 换成你设的令牌；令牌只存在 Cloudflare 的 secret 里，不要写进文件或网址）：
+```bash
+curl -H "X-Admin-Token: <你的ADMIN_TOKEN>" https://comment.jawooth.de5.net/friend-apply/list
 ```
 返回 JSON，按时间倒序列出所有申请（`status` 目前都是 `pending`）。
 
@@ -101,7 +102,7 @@ Cloudflare 面板 KV 里删对应键，或以后加个 `/friend-apply/reject` �
 - [ ] `curl https://comment.jawooth.de5.net/friend-apply/health` 返回 `{"ok":true,...}`
 - [ ] `/links/` 表单有「联系邮箱」字段（说明 endpoint 生效，不是 mailto 兜底）
 - [ ] 填表提交 → 提示「提交成功」，KV 里多一条 `apply:` 记录
-- [ ] 带 token 访问 `/friend-apply/list` 能看到刚提交的记录
+- [ ] 带 `X-Admin-Token` 请求头访问 `/friend-apply/list` 能看到刚提交的记录
 - [ ] 60 秒内重复提交被拒（429）
 - [ ] 配了 Resend 的话，提交后收到通知邮件
 - [ ] Twikoo 评论功能不受影响（`/` 路由仍归 Twikoo）
@@ -130,8 +131,8 @@ Cloudflare 面板 KV 里删对应键，或以后加个 `/friend-apply/reject` �
 - 账号 `2917129582@qq.com`，Worker 名 `friend-apply`，当前版本路由见下。
 - KV：`friend-apply-kv` = `b3c3f1a8f04342d99b8970421e3488cd`（生产）；
   `friend-apply-kv-preview` = `2363e871318a47389b75fe3b65cb0ae9`（预览）。已回填 `wrangler.toml`。
-- `ADMIN_TOKEN` 随机串存在 **`cloudflare/friend-apply-worker/admin-token.txt`**（已加入本目录 `.gitignore`，不提交）。
-  丢了就在面板重新 `wrangler secret put ADMIN_TOKEN` 换一个。
+- `ADMIN_TOKEN` 只保存在 Cloudflare Worker 的 secret 里，本地文件（含 `admin-token.txt`）都已清除；
+  丢了或怀疑泄露就在面板重新 `npx wrangler secret put ADMIN_TOKEN` 换一个（并重新部署 Worker）。
 - 邮件通知**已启用**：走 Resend，发件人用测试地址 `onboarding@resend.dev`（没有验证域名，
   所以只能发给 Resend 账号所有者本人），收件人 = `NOTIFY_EMAIL`（QQ 邮箱，容易进垃圾箱）。
   secret 为 `RESEND_API_KEY` + `NOTIFY_EMAIL`；`MAIL_FROM` 保持 `wrangler.toml` 里的默认注释即可。

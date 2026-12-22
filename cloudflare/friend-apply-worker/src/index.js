@@ -48,7 +48,10 @@ function corsHeaders(env, request) {
   const allowed = String(env.ALLOWED_ORIGINS || env.SITE_ORIGIN || '')
     .split(',').map((s) => s.trim()).filter(Boolean);
   const origin = request.headers.get('Origin') || '';
-  const allow = allowed.indexOf(origin) >= 0 ? origin : (allowed[0] || '*');
+  if (!allowed.length) {
+    return { 'Access-Control-Allow-Origin': 'null', 'Vary': 'Origin' };
+  }
+  const allow = allowed.indexOf(origin) >= 0 ? origin : allowed[0];
   return {
     'Access-Control-Allow-Origin': allow,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -121,7 +124,7 @@ async function sendNotify(env, record) {
     '审核后请到 /friend-apply/list 查看，手工写入 friends.yml。',
   ].join('\n');
   try {
-    await fetch('https://api.resend.com/emails', {
+    const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         'Authorization': 'Bearer ' + env.RESEND_API_KEY,
@@ -134,6 +137,7 @@ async function sendNotify(env, record) {
         text,
       }),
     });
+    if (!res.ok) console.error('Resend notify failed:', res.status);
   } catch (_) { /* 通知失败不阻断提交 */ }
 }
 
@@ -202,8 +206,7 @@ async function handleList(request, env) {
   if (!env.ADMIN_TOKEN) {
     return json({ ok: false, error: '管理员令牌未配置' }, 503, cors);
   }
-  const token = request.headers.get('X-Admin-Token')
-    || new URL(request.url).searchParams.get('token') || '';
+  const token = request.headers.get('X-Admin-Token') || '';
   if (token !== env.ADMIN_TOKEN) {
     return json({ ok: false, error: '无权访问' }, 401, cors);
   }

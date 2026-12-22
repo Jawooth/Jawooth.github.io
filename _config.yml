@@ -233,4 +233,4 @@ deploy:
   type: 'git'
   repo: 'https://github.com/Jawooth/Jawooth.github.io.git'
   branch: gh-pages
-  ignore_hidden: false
+  ignore_hidden: true

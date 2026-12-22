@@ -35,6 +35,7 @@ desktop.ini
 
 # Syncthing 的本地同步标记，不属于文章或站点资源
 **/.stfolder/
+**/.stignore
 
 # 日志与临时文件
 *.log

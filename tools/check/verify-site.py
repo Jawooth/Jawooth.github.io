@@ -687,6 +687,7 @@ if not no_xp and not bad_order and os.path.exists(XP_SRC):
 # npmmirror 的 audit 端点是 404，「没有漏洞」会是假象 —— 必须显式走官方源。
 # 这些顾问都是**构建期本地**的传递依赖风险（glob DoS 之类）；GitHub Pages
 # 只服务静态文件，访客面不受影响，所以这里只提醒、不判失败。
+# 具体漏洞条数随上游修复变化，以实时 npm audit 输出为准。
 # 用法：verify-site.py --no-audit 可跳过（离线环境）。
 if "--no-audit" in sys.argv:
     print("\n== 依赖审计（--no-audit，已跳过） ==")
